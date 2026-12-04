@@ -122,6 +122,13 @@ class BurnSection extends ConsumerWidget {
     final weight = weights.isEmpty ? 70000 : weights.first.value;
     final goal = t?.targetKcal ?? 0;
     final left = goal - b.burned;
+    // Gaining or keeping: no burn target — a surplus (or balance) to keep,
+    // and any burn beyond what the plan covers to eat back.
+    final keep = t != null && !t.burnToGoal;
+    final extra = keep ? eatBack(t, b.burned) : 0;
+    final calorieGoal = ref.watch(
+      settingsProvider.select((s) => s.valueOrNull?.calorieGoal),
+    );
     final parts = b.parts;
     final activities =
         ref.watch(todayActivitiesProvider).valueOrNull ?? const <ActivityRow>[];
@@ -160,18 +167,30 @@ class BurnSection extends ConsumerWidget {
                   Expanded(
                     child: _Big(label: 'Burned', value: _n.format(b.burned)),
                   ),
-                  Expanded(
-                    child: _Big(
-                      label: 'Target',
-                      value: t == null ? '—' : _n.format(goal),
+                  if (keep) ...[
+                    Expanded(
+                      child: _Big(
+                        label: 'Plan covers',
+                        value: _n.format(t.allowanceKcal),
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _Big(
-                      label: 'To go',
-                      value: t == null ? '—' : _n.format(left < 0 ? 0 : left),
+                    Expanded(
+                      child: _Big(label: 'Eat back', value: _n.format(extra)),
                     ),
-                  ),
+                  ] else ...[
+                    Expanded(
+                      child: _Big(
+                        label: 'Target',
+                        value: t == null ? '—' : _n.format(goal),
+                      ),
+                    ),
+                    Expanded(
+                      child: _Big(
+                        label: 'To go',
+                        value: t == null ? '—' : _n.format(left < 0 ? 0 : left),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               if (t != null && goal > 0) ...[
@@ -190,6 +209,17 @@ class BurnSection extends ConsumerWidget {
               Text(
                 t == null
                     ? 'Set your height, age and goal for a target made for you.'
+                    : keep
+                    ? (extra > 0
+                          ? 'You burned ${_n.format(extra)} kcal more than '
+                                'your plan covers — eat it back today to '
+                                '${t.goalText}.'
+                          : 'No need to burn calories to ${t.goalText} — '
+                                'eat your '
+                                '${calorieGoal == null ? 'calorie goal' : '${_n.format(calorieGoal)} kcal'}'
+                                '. Train for strength; burn beyond '
+                                '${_n.format(t.allowanceKcal)} kcal is eaten '
+                                'back.')
                     : goal == 0
                     ? 'What you eat already fits your goal to ${t.goalText}: '
                           'anything you burn is extra.'
@@ -266,7 +296,53 @@ class BurnSection extends ConsumerWidget {
             ],
           ),
         ),
-        if (t != null) ...[
+        if (keep) ...[
+          const SizedBox(height: 12),
+          _Fold(
+            id: 'sum',
+            title: 'Why there is no burn target',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Sum(
+                  'Your calorie goal',
+                  '${_n.format(calorieGoal ?? t.intakeKcal)} kcal',
+                ),
+                _Sum(
+                  'Your body uses at rest and through the day',
+                  '− ${_n.format(t.baseKcal)} kcal',
+                ),
+                if (t.goalKcalPerDay > 0)
+                  _Sum(
+                    'Surplus to ${t.goalText}',
+                    '− ${_n.format(t.goalKcalPerDay)} kcal',
+                  ),
+                const Divider(height: 16),
+                _Sum(
+                  'Activity your goal already covers',
+                  '${_n.format(t.allowanceKcal)} kcal',
+                  bold: true,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  t.goalKcalPerDay > 0
+                      ? 'Gaining needs a steady surplus, not burning. Your '
+                            'calorie goal is what you use in a day plus the '
+                            'surplus, workouts and steps included. Burn more '
+                            'than the plan covers and eat the difference, or '
+                            'the surplus shrinks. Lift 2–4 times a week so '
+                            'the gain is muscle, and walk 7,000+ steps.'
+                      : 'Keeping your weight means eating what you use. Burn '
+                            'more than the plan covers and eat the difference.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (t != null && t.burnToGoal) ...[
           const SizedBox(height: 12),
           // The sum, in this person's numbers.
           _Fold(
@@ -313,7 +389,7 @@ class BurnSection extends ConsumerWidget {
             ),
           ),
         ],
-        if (t != null && left > 0) ...[
+        if (t != null && t.burnToGoal && left > 0) ...[
           const SizedBox(height: 12),
           // What the rest would take, for this body.
           _Fold(

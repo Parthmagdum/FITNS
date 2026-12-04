@@ -37,30 +37,44 @@ const gainPaces = [250, 500];
 const kcalPerKg = 7700;
 
 /// The daily calorie gap for a goal, signed (negative: eat less than you
-/// burn), as the weight guide sets it: a moderate 300 kcal for the gentle
-/// pace, 500 for the steady one — about 0.25 and 0.5 kg a week. Losing is
-/// also kept to about 1 % of body weight a week, the most that comes off as
-/// fat rather than muscle.
+/// burn): losing, a 350 kcal deficit for the gentle pace or 500 for the
+/// steady one (about 0.3 and 0.5 kg a week); gaining, a lean 300 or 500
+/// kcal surplus (0.25–0.5 kg a week). Losing is also kept to about 1 % of
+/// body weight a week, the most that comes off as fat rather than muscle.
 int goalDailyKcal(WeightGoal goal, int weeklyChangeGrams, int weightGrams) {
-  final gap = weeklyChangeGrams <= 250 ? 300 : 500;
+  final gentle = weeklyChangeGrams <= 250;
   return switch (goal) {
     WeightGoal.maintain => 0,
     WeightGoal.lose => -math.min(
-      gap,
+      gentle ? 350 : 500,
       (weightGrams * 0.01 * kcalPerKg / 1000 / 7).round(),
     ),
-    WeightGoal.gain => gap,
+    WeightGoal.gain => gentle ? 300 : 500,
   };
 }
 
 /// What a daily calorie gap of [kcal] does to the weight, grams a week.
 int weeklyGramsFor(int kcal) => (kcal * 7 * 1000 / kcalPerKg).round();
 
-/// The protein range the guide gives, 1.6–2.2 g per kg a day.
-({int low, int high}) proteinRange(int weightGrams) => (
-  low: (weightGrams / 1000 * 1.6).round(),
-  high: (weightGrams / 1000 * 2.2).round(),
-);
+/// The protein range for a goal, g a day: 1.8–2.2 g per kg losing (keeps
+/// muscle in a deficit), 1.6–2.0 gaining, 1.4–1.8 keeping. Without a goal,
+/// the whole 1.6–2.2.
+({int low, int high}) proteinRange(int weightGrams, [WeightGoal? goal]) {
+  final (lo, hi) = switch (goal) {
+    WeightGoal.lose => (1.8, 2.2),
+    WeightGoal.gain => (1.6, 2.0),
+    WeightGoal.maintain => (1.4, 1.8),
+    null => (1.6, 2.2),
+  };
+  return (
+    low: (weightGrams / 1000 * lo).round(),
+    high: (weightGrams / 1000 * hi).round(),
+  );
+}
+
+/// Fat per kg of body weight a day (0.8–1.0 g supports hormones and
+/// vitamin uptake); the middle of it.
+const fatPerKg = 0.9;
 
 /// Daily targets for a goal, and how long it should take.
 class Plan {
@@ -154,13 +168,13 @@ double restingKcal({
 /// Works out the daily targets for [input].
 ///
 /// Calories: resting energy (Mifflin-St Jeor) × activity — the TDEE — less
-/// (or plus) 300 or 500 kcal a day, as the weight guide sets it. Losing is
-/// capped at 1 % of body weight a week and never below 1,500 kcal (men) or
-/// 1,200 (women) without a doctor; gaining at 500 kcal over, past which the
-/// extra is mostly fat. Protein is per kilo — 2.0 g losing (to
-/// keep muscle), 1.8 gaining, 1.6 keeping — of the lighter of current and
-/// target weight, so a large body doesn't get an absurd figure. Fat is a
-/// quarter of the calories; carbs the rest.
+/// 350 or 500 kcal a day to lose, plus 300 or 500 to gain. Losing is capped
+/// at 1 % of body weight a week and never below 1,500 kcal (men) or 1,200
+/// (women); under 18 there is no deficit at all. Gaining stays at 500 kcal
+/// over at most, past which the extra is mostly fat. Protein is per kilo —
+/// 2.0 g losing (to keep muscle), 1.8 gaining, 1.6 keeping — of the lighter
+/// of current and target weight, so a large body doesn't get an absurd
+/// figure. Fat is 0.9 g per kilo; carbs the rest.
 Plan makePlan(PlanInput input) {
   final kg = input.weightGrams / 1000;
   final maintenance =
@@ -198,6 +212,11 @@ Plan makePlan(PlanInput input) {
 
   final floor = input.sex == Sex.male ? 1500 : 1200;
   var daily = maintenance + gap;
+  if (input.age < 18 && gap < 0) {
+    // Still growing: no deficit. Eat for maintenance and move more.
+    daily = maintenance;
+    pace = 0;
+  }
   if (daily < floor) {
     daily = floor;
     pace = math.min(0, ((floor - maintenance) * 7 * 1000 / kcalPerKg).round());
@@ -216,7 +235,7 @@ Plan makePlan(PlanInput input) {
     WeightGoal.maintain => 1.6,
   };
   final protein = (refKg * perKg).round();
-  final fat = (daily * 0.25 / 9).round();
+  final fat = (refKg * fatPerKg).round();
   final carbs = math.max(50, ((daily - protein * 4 - fat * 9) / 4).round());
 
   final water = ((kg * 35 / 250).round() * 250).clamp(1500, 4500);
@@ -256,8 +275,12 @@ Plan makePlan(PlanInput input) {
   }
   if (input.age < 18) {
     notes.add(
-      'Under 18 you are still growing: check with a doctor before cutting '
-      'calories.',
+      input.goal == WeightGoal.lose
+          ? 'Under 18 you are still growing, so the plan keeps you at '
+                'maintenance — no calorie deficit. Move more, eat whole '
+                'foods, and talk to a parent or doctor about your weight.'
+          : 'Under 18 you are still growing: check with a parent or doctor '
+                'before changing how much you eat.',
     );
   }
 

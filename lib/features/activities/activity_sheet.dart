@@ -33,6 +33,7 @@ IconData activityIcon(ActivityKind kind) => switch (kind) {
 /// typed in from a watch. True if one was logged.
 Future<bool> showLogActivitySheet(BuildContext context) async =>
     await showModalBottomSheet<bool>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       builder: (_) => const _ActivitySheet(),

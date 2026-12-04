@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.1.28 — 2026-12-04
+
+**Fixes**
+- **Glass, switching pages:** the coloured strip down the side of a page
+  is gone. Every wallpaper now checks where it is after each frame and
+  repaints if anything moved it, so it can't be left out of place.
+- **Sheets above the tab bar:** Log body, a food's servings, water and every
+  other sheet now open over the tab bar instead of under it (Save was
+  hidden), and under Glass they are solid, with nothing showing through.
+
+**Gaining doesn't mean burning**
+- Only losing weight has a burn target. Gaining (and keeping) shows what
+  your calorie goal already covers for activity; burn more than that and
+  FITNS tells you how much to **eat back** to keep your surplus.
+- Plans follow the guide more closely: lose with a 350 or 500 kcal deficit
+  (never below 1,200 / 1,500 kcal), gain with a 300 or 500 kcal surplus,
+  fat 0.9 g per kg, carbs the rest. Under 18, no deficit at all. Open Your
+  goal & plan and save it again to get the new numbers.
+
+**Progress photos, rebuilt**
+- Body tab: a strip of your latest photos with an Add tile, and one tap to
+  compare the first and latest.
+- Gallery: hold a photo (or tap Select) to pick several, then delete them
+  together or compare two.
+- Viewer: pinch or double-tap to zoom and drag around; swipe or tap a
+  thumbnail for the next; Compare, Date, Pose and Delete buttons always in
+  view.
+
 ## 0.1.27 — 2026-12-04
 
 **Steps count properly**

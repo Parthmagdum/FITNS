@@ -9,6 +9,7 @@ import 'body_format.dart';
 
 /// Log a weigh-in and/or measurements — every value shares one moment.
 Future<void> showBodyLogSheet(BuildContext context) => showModalBottomSheet(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   builder: (_) => const _BodyLogSheet(),

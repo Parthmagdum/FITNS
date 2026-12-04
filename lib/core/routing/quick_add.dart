@@ -470,6 +470,7 @@ Future<void> showQuickAddSheet(
 }) {
   final from = origin ?? MediaQuery.sizeOf(context).bottomRight(Offset.zero);
   return showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     builder: (sheet) {

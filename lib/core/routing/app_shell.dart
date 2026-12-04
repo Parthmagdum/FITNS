@@ -179,6 +179,7 @@ extension on AppShell {
 Future<void> _offerButton(BuildContext context, WidgetRef ref) {
   HapticFeedback.mediumImpact();
   return showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     builder: (sheet) {
       final theme = Theme.of(sheet);

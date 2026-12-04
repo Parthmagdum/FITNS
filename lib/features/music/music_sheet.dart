@@ -64,6 +64,7 @@ class MusicButton extends ConsumerWidget {
 }
 
 Future<void> showMusicSheet(BuildContext context) => showModalBottomSheet<void>(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   showDragHandle: true,

@@ -189,6 +189,7 @@ Future<void> showSuggestionSheet(
 ) {
   final rest = ref.read(settingsProvider).valueOrNull?.defaultRestSeconds ?? 90;
   return showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     isScrollControlled: true,
     builder: (sheet) {

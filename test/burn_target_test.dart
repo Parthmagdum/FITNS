@@ -39,13 +39,28 @@ void main() {
     expect(t.targetKcal, 2000 - 2136 + 500);
   });
 
-  test('keeping or gaining weight needs less, never below zero', () {
-    expect(target(goal: WeightGoal.maintain, eaten: 1800).targetKcal, 0);
-    expect(target(goal: WeightGoal.maintain, eaten: 2600).targetKcal, 464);
-    final gain = target(goal: WeightGoal.gain, eaten: 2600, pace: 250);
+  test('keeping or gaining weight has no burn target: burn beyond what '
+      'the plan covers is eaten back', () {
+    final keep = target(goal: WeightGoal.maintain, eaten: 2600);
+    expect(keep.targetKcal, 0);
+    expect(keep.burnToGoal, isFalse);
+    final gain = target(
+      goal: WeightGoal.gain,
+      eaten: 1000,
+      calorieGoal: 2900,
+      pace: 250,
+    );
     expect(gain.goalKcalPerDay, 300);
-    expect(gain.targetKcal, 2600 - 2136 - 300);
+    expect(gain.targetKcal, 0);
+    // 2,900 − 2,136 − 300: the activity the calorie goal already pays for.
+    expect(gain.allowanceKcal, 464);
+    expect(eatBack(gain, 300), 0);
+    expect(eatBack(gain, 600), 136);
     expect(gain.goalText, 'gain about 0.25 kg a week');
+    // Losing has one, and nothing to eat back.
+    final lose = target(eaten: 2500, calorieGoal: 2000);
+    expect(lose.burnToGoal, isTrue);
+    expect(eatBack(lose, 2000), 0);
   });
 
   test('losing is kept to a 500 kcal gap, however fast asked', () {

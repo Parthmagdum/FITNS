@@ -10,6 +10,7 @@ Future<int?> showCustomExerciseSheet(
   BuildContext context, {
   String initialName = '',
 }) => showModalBottomSheet<int>(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   builder: (_) => _CustomExerciseSheet(initialName: initialName.trim()),

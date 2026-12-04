@@ -1,0 +1,5 @@
+- Glass: no more strip at the side of pages when switching
+- Sheets open above the tab bar and are solid
+- Gaining has no burn target: eat back what you burn beyond the plan
+- Plans follow the guide: 350/500 deficit, 300/500 surplus, fat 0.9 g/kg
+- Progress photos rebuilt: zoom, select several to delete or compare

@@ -88,6 +88,7 @@ class CycleCard extends ConsumerWidget {
     WidgetRef ref,
     List<DateTime> starts,
   ) => showModalBottomSheet<void>(
+    useRootNavigator: true,
     context: context,
     showDragHandle: true,
     builder: (context) => Consumer(

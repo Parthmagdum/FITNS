@@ -18,6 +18,12 @@ import '../plan/plan.dart';
 /// [intakeKcal] is what's eaten today, or the day's calorie goal while less
 /// than that has been eaten — so the morning shows the day's plan, and a
 /// big dinner raises it.
+///
+/// Only **losing** has a burn target. Gaining needs a surplus kept, and
+/// keeping needs balance: burning more just means eating more. For those
+/// [targetKcal] is 0 and [allowanceKcal] says how much activity the day's
+/// calorie goal already covers — anything burned beyond it is to be eaten
+/// back ([eatBack]).
 typedef BurnTarget = ({
   int baseKcal,
   int goalKcalPerDay,
@@ -29,7 +35,18 @@ typedef BurnTarget = ({
 
   /// "lose 0.5 kg a week", "keep your weight", "gain 0.25 kg a week".
   String goalText,
+
+  /// Losing: activity has a target to reach.
+  bool burnToGoal,
+
+  /// Gaining or keeping: the activity the calorie goal already pays for.
+  int allowanceKcal,
 });
+
+/// Gaining or keeping: what to eat on top of the calorie goal after burning
+/// [burnedKcal] — the burn beyond what the goal already covers.
+int eatBack(BurnTarget t, int burnedKcal) =>
+    t.burnToGoal ? 0 : math.max(0, burnedKcal - t.allowanceKcal);
 
 /// Everyday living on top of resting energy, exercise left out.
 const dailyLivingFactor = 1.2;
@@ -65,6 +82,7 @@ BurnTarget burnTarget({
   // The guide's nominal paces: 300 kcal ≈ 0.25 kg a week, 500 ≈ 0.5.
   final kg = switch (goalPerDay.abs()) {
     300 => '0.25',
+    350 => '0.3',
     500 => '0.5',
     _ => (pace.abs() / 1000).toStringAsFixed(2),
   };
@@ -73,7 +91,11 @@ BurnTarget burnTarget({
     goalKcalPerDay: goalPerDay,
     intakeKcal: intake,
     intakeIsPlan: planned > eatenKcal,
-    targetKcal: math.max(0, intake - base - goalPerDay),
+    targetKcal: goal == WeightGoal.lose
+        ? math.max(0, intake - base - goalPerDay)
+        : 0,
+    burnToGoal: goal == WeightGoal.lose,
+    allowanceKcal: math.max(0, (calorieGoal ?? intake) - base - goalPerDay),
     goalText: switch (goal) {
       WeightGoal.maintain => 'keep your weight',
       WeightGoal.lose => 'lose about $kg kg a week',

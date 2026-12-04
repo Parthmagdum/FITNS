@@ -87,6 +87,7 @@ String weightList(Equipment e, List<OwnedWeight> owned, UnitSystem units) {
 /// Creates a place, or edits (and can delete) [place].
 Future<void> showPlaceSheet(BuildContext context, {PlaceRow? place}) =>
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       builder: (_) => _PlaceSheet(place: place),

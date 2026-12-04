@@ -9,6 +9,7 @@ import '../../data/providers.dart';
 /// amount typed in. Resolves to ml, or null if dismissed.
 Future<int?> showAddWaterSheet(BuildContext context) =>
     showModalBottomSheet<int>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       builder: (_) => const _AddWaterSheet(),

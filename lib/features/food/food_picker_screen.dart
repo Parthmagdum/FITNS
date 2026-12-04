@@ -130,6 +130,7 @@ class _FoodPickerScreenState extends ConsumerState<FoodPickerScreen> {
 
   Future<void> _manage(FoodRow food) async {
     final action = await showModalBottomSheet<String>(
+      useRootNavigator: true,
       context: context,
       builder: (context) => SafeArea(
         child: Column(

@@ -101,7 +101,8 @@ void main() {
       expect(p.weeklyChangeGrams, -455);
       // 2 g per kg of the target, 76 kg.
       expect(p.proteinG, 152);
-      expect(p.fatG, (2288 * 0.25 / 9).round());
+      // 0.9 g a kg of the target, 76 kg.
+      expect(p.fatG, 68);
       expect(
         p.proteinG * 4 + p.carbsG * 4 + p.fatG * 9,
         closeTo(p.dailyKcal, 6),
@@ -323,5 +324,27 @@ void main() {
       expect(a.items.first.item.targetReps, 12);
       expect(a.items.last.exercise.seedKey, 'treadmill');
     });
+  });
+
+  test('under 18, losing gets no deficit', () {
+    final p = makePlan(
+      const PlanInput(
+        weightGrams: 70000,
+        heightMm: 1700,
+        age: 16,
+        sex: Sex.male,
+        activity: ActivityLevel.moderate,
+        goal: WeightGoal.lose,
+      ),
+    );
+    expect(p.dailyKcal, p.maintenanceKcal);
+    expect(p.weeklyChangeGrams, 0);
+    expect(p.notes.single, contains('no calorie deficit'));
+  });
+
+  test('the gentle loss is a 350 kcal deficit, the gentle gain +300', () {
+    expect(goalDailyKcal(WeightGoal.lose, 250, 90000), -350);
+    expect(goalDailyKcal(WeightGoal.gain, 250, 60000), 300);
+    expect(goalDailyKcal(WeightGoal.gain, 500, 60000), 500);
   });
 }

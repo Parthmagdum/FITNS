@@ -11,6 +11,7 @@ import 'workout_art.dart';
 /// the user is training — best first, and the way back to the routine's own.
 Future<void> showSwapSheet(BuildContext context, WorkoutEntry entry) =>
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

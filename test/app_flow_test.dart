@@ -2074,4 +2074,118 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
+
+  testWidgets('gaining has no burn target: the plan covers activity, and '
+      'burning past it is eaten back', (tester) async {
+    final now = DateTime.now();
+    await pumpApp(
+      tester,
+      seed: (db) async {
+        await db.updateSettings(
+          const SettingsCompanion(
+            heightMm: Value(1800),
+            birthYear: Value(1996),
+            sex: Value(Sex.male),
+            weightGoal: Value(WeightGoal.gain),
+            weeklyChangeGrams: Value(500),
+            calorieGoal: Value(3000),
+          ),
+        );
+        await db.addBodyEntries(now.subtract(const Duration(days: 1)), {
+          BodyMetric.weight: 80000,
+        });
+        await db.addBikeRide(
+          BikeRidesCompanion.insert(
+            startedAt: now.subtract(const Duration(minutes: 50)),
+            endedAt: now.subtract(const Duration(minutes: 10)),
+            movingSeconds: 2400,
+            revolutions: 2400,
+            distanceMeters: 12000,
+            kcal: 600,
+          ),
+        );
+      },
+    );
+    // Today's pill: just what's burned, no "of" a target.
+    expect(find.textContaining('600 / '), findsNothing);
+    await tester.tap(find.byKey(const Key('burn-pill')));
+    await settle(tester);
+    // 3,000 − 2,136 − 500 = 364 covered; 600 burned → 236 to eat back.
+    expect(find.text('Plan covers'), findsOneWidget);
+    expect(find.text('Eat back'), findsOneWidget);
+    expect(find.text('236'), findsOneWidget);
+    expect(find.textContaining('eat it back today'), findsOneWidget);
+    expect(find.text('How your target is worked out'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('sheets open above the tab bar', (tester) async {
+    await pumpApp(
+      tester,
+      seed: (db) => db.updateSettings(
+        const SettingsCompanion(
+          themeMode: Value('glass'),
+          navStyle: Value('bar'),
+        ),
+      ),
+    );
+    await goToTab(tester, 'Body');
+    await tester.tap(find.byType(FloatingActionButton).last);
+    await settle(tester);
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    // On the app's own navigator, over the shell and its bar.
+    final root = tester.state<NavigatorState>(find.byType(Navigator).first);
+    expect(Navigator.of(tester.element(sheet)), root);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('photos: select several in the gallery and delete them; the '
+      'viewer has its buttons in view', (tester) async {
+    final db = await pumpApp(
+      tester,
+      seed: (db) async {
+        for (var i = 0; i < 4; i++) {
+          await db.addProgressPhoto(
+            '/nowhere/$i.jpg',
+            at: DateTime(2026, 11, 1 + i * 7, 9),
+            pose: 'front',
+          );
+        }
+      },
+    );
+    await goToTab(tester, 'Body');
+    await scrollToMiddle(tester, find.byKey(const Key('photos-all')));
+    await tester.tap(find.byKey(const Key('photos-all')));
+    await settle(tester);
+    final photos = (await tester.runAsync(
+      () => db.watchProgressPhotos().first,
+    ))!;
+    // Hold one to start picking, tap another.
+    await tester.longPress(find.byKey(Key('photo-${photos[0].id}')));
+    await settle(tester);
+    await tester.tap(find.byKey(Key('photo-${photos[1].id}')));
+    await settle(tester);
+    expect(find.text('2 selected'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('photos-delete-selected')));
+    await settle(tester);
+    expect(find.text('Delete 2 photos?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await settle(tester);
+    expect(
+      (await tester.runAsync(() => db.watchProgressPhotos().first))!,
+      hasLength(2),
+    );
+    // A photo full screen: zoomable, with Compare / Date / Pose / Delete.
+    await tester.tap(find.byKey(Key('photo-${photos[3].id}')));
+    await settle(tester);
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    for (final k in ['compare', 'date', 'pose', 'delete']) {
+      expect(find.byKey(Key('viewer-$k')), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
 }

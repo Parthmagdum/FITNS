@@ -85,6 +85,7 @@ class SleepCard extends ConsumerWidget {
 
 /// Logs a night, and lists the last two weeks (long-press to delete).
 Future<void> showSleepSheet(BuildContext context) => showModalBottomSheet(
+  useRootNavigator: true,
   context: context,
   isScrollControlled: true,
   showDragHandle: true,

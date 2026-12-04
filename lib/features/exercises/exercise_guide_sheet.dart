@@ -14,6 +14,7 @@ import 'exercise_icons.dart';
 /// Opens the step-by-step guide for [exercise].
 Future<void> showExerciseGuide(BuildContext context, ExerciseRow exercise) =>
     showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

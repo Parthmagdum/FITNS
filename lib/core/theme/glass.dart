@@ -433,15 +433,46 @@ class RenderGlassWallpaper extends RenderProxyBox {
     markNeedsPaint();
   }
 
+  /// Where on screen the last paint put this box. Layers that only shift
+  /// (a page sliding, a scroll view moving its pages, a route animating)
+  /// don't repaint, so after every frame each wallpaper checks it is still
+  /// there — and repaints its slice if not. Whatever moved it.
+  Offset? _paintedAt;
+
+  static final _live = <RenderGlassWallpaper>{};
+  static var _watching = false;
+
+  static void _checkAll(Duration _) {
+    for (final w in _live) {
+      if (!w.attached || !w.hasSize || w._paintedAt == null) continue;
+      final Offset now;
+      try {
+        now = w.localToGlobal(Offset.zero);
+      } catch (_) {
+        continue;
+      }
+      if (!now.isFinite) continue;
+      if ((now - w._paintedAt!).distanceSquared > 0.25) w.markNeedsPaint();
+    }
+  }
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
     GlassWallpaper._moved.addListener(markNeedsPaint);
+    _live.add(this);
+    if (!_watching) {
+      _watching = true;
+      // Runs after each frame's paint; a repaint it asks for comes the very
+      // next frame.
+      WidgetsBinding.instance.addPersistentFrameCallback(_checkAll);
+    }
   }
 
   @override
   void detach() {
     GlassWallpaper._moved.removeListener(markNeedsPaint);
+    _live.remove(this);
     super.detach();
   }
 
@@ -450,6 +481,7 @@ class RenderGlassWallpaper extends RenderProxyBox {
     final canvas = context.canvas;
     final rect = offset & size;
     final origin = localToGlobal(Offset.zero);
+    _paintedAt = origin;
     if (_backdrop.pools.isEmpty || _screen.isEmpty || !origin.isFinite) {
       // A plain page: one flat fill, nothing worth caching.
       canvas.drawRect(rect, Paint()..color = _backdrop.base);

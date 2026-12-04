@@ -442,13 +442,15 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
     floatingActionButtonTheme: t.floatingActionButtonTheme.copyWith(
       shape: stadium,
     ),
+    // Sheets and dialogs are solid: frosted, the page behind showed
+    // through their text.
     bottomSheetTheme: t.bottomSheetTheme.copyWith(
-      backgroundColor: tone.floating,
-      modalBackgroundColor: tone.floating,
+      backgroundColor: Color.alphaBlend(tone.floating, backdrop.base),
+      modalBackgroundColor: Color.alphaBlend(tone.floating, backdrop.base),
       modalBarrierColor: tone.barrier,
     ),
     dialogTheme: t.dialogTheme.copyWith(
-      backgroundColor: tone.floating,
+      backgroundColor: Color.alphaBlend(tone.floating, backdrop.base),
       barrierColor: tone.barrier,
     ),
     popupMenuTheme: PopupMenuThemeData(color: tone.solidFrost),

@@ -161,6 +161,7 @@ class MealCombosSection extends ConsumerWidget {
   }) {
     final total = lines.fold(0, (s, l) => s + l.$3);
     return showModalBottomSheet<void>(
+      useRootNavigator: true,
       context: context,
       isScrollControlled: true,
       builder: (sheet) {

@@ -118,15 +118,17 @@ class WeightGuideScreen extends ConsumerWidget {
           _Bullets(const [
             (
               'A moderate deficit',
-              'Eat 300–500 kcal a day below your TDEE. Skip crash diets: '
+              'Eat 350–500 kcal a day below your TDEE, about 0.3–0.5 kg a '
+                  'week. Skip crash diets: '
                   'below about 1,200 kcal a day for women or 1,500 for men, '
                   'without a doctor, brings tiredness, muscle loss and '
                   'rebound weight gain.',
             ),
             (
               'Protein first',
-              '1.6–2.2 g per kg of body weight a day. It keeps you full and '
-                  'protects muscle while the fat comes off.',
+              '1.8–2.2 g per kg of body weight a day. It keeps you full and '
+                  'protects muscle while the fat comes off. Fats 0.8–1 g per '
+                  'kg; carbs make up the rest.',
             ),
             (
               'Strength training 2–4 times a week',
@@ -154,18 +156,26 @@ class WeightGuideScreen extends ConsumerWidget {
           _Bullets(const [
             (
               'A controlled surplus',
-              'Eat 300–500 kcal a day above your TDEE. Eating far more '
-                  "doesn't build muscle faster — it mostly adds fat.",
+              'Eat 300–500 kcal a day above your TDEE, about 0.25–0.5 kg a '
+                  "week. Eating far more doesn't build muscle faster — it "
+                  'mostly adds fat.',
             ),
             (
               'Hit your protein',
-              '1.6–2.2 g per kg of body weight a day, the building blocks '
-                  'for repair and growth.',
+              '1.6–2.0 g per kg of body weight a day, the building blocks '
+                  'for repair and growth. Fats 0.8–1 g per kg.',
             ),
             (
               'Progressive strength training 3–4 times a week',
               'Add weight or reps over time. Without it, extra calories are '
                   'stored mostly as fat.',
+            ),
+            (
+              'No burn target',
+              "You don't need to burn calories to gain. What you burn is "
+                  'already in your TDEE; burn more than usual and eat it back, '
+                  'or the surplus shrinks. FITNS shows this on the Workouts '
+                  'tab.',
             ),
             (
               'Keep cardio light',
@@ -277,7 +287,7 @@ class _YourNumbers extends StatelessWidget {
           row(
             'To lose',
             '${n.format(atLeast(tdee - 500))}–'
-                '${n.format(atLeast(tdee - 300))} kcal',
+                '${n.format(atLeast(tdee - 350))} kcal',
           ),
           row(
             'To gain',
@@ -340,7 +350,7 @@ class _GoalTable extends StatelessWidget {
           item(
             Icons.trending_down,
             'Lose weight',
-            'Deficit: eat 300–500 kcal less than your TDEE',
+            'Deficit: eat 350–500 kcal less than your TDEE',
             '−0.25 to −0.5 kg a week',
             'fat loss, keeping muscle',
           ),
