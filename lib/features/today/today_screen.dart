@@ -45,6 +45,14 @@ class TodayScreen extends ConsumerWidget {
           onPressed: () => context.push('/progress'),
           icon: const Icon(Icons.insights),
         ),
+        // Settings and themes, one tap from the first page — whatever the
+        // tab bar or the FITNS button holds.
+        IconButton(
+          key: const Key('today-settings'),
+          tooltip: 'Settings',
+          onPressed: () => context.go('/settings'),
+          icon: const Icon(Icons.settings_outlined),
+        ),
       ],
       children: [
         Padding(
@@ -77,6 +85,7 @@ class TodayScreen extends ConsumerWidget {
         const CycleCard(),
         const GoalCard(),
         const SizedBox(height: 12),
+        const StepBatteryNotice(),
         const StepsCard(),
         const CyclingCard(),
         const SectionLabel('Food'),

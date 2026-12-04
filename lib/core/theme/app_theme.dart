@@ -529,13 +529,85 @@ class _BackdropTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => inner.buildTransitions(
-    route,
-    context,
-    animation,
-    secondaryAnimation,
-    PageBackdrop(child: child),
+  ) => _WallpaperFollows(
+    animation: animation,
+    secondaryAnimation: secondaryAnimation,
+    child: inner.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      PageBackdrop(child: child),
+    ),
   );
+}
+
+/// Repaints the wallpapers on every frame of a route transition, and once
+/// it settles. Layers that only shift keep the wallpaper slice they were
+/// painted with; without this, a page that slid in (or the one beneath,
+/// sliding aside) kept a slice from mid-slide — black down one side.
+class _WallpaperFollows extends StatefulWidget {
+  const _WallpaperFollows({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final Widget child;
+
+  @override
+  State<_WallpaperFollows> createState() => _WallpaperFollowsState();
+}
+
+class _WallpaperFollowsState extends State<_WallpaperFollows> {
+  @override
+  void initState() {
+    super.initState();
+    _listen(widget.animation, widget.secondaryAnimation);
+  }
+
+  @override
+  void didUpdateWidget(_WallpaperFollows old) {
+    super.didUpdateWidget(old);
+    if (old.animation != widget.animation ||
+        old.secondaryAnimation != widget.secondaryAnimation) {
+      _forget(old.animation, old.secondaryAnimation);
+      _listen(widget.animation, widget.secondaryAnimation);
+    }
+  }
+
+  @override
+  void dispose() {
+    _forget(widget.animation, widget.secondaryAnimation);
+    // The page beneath is uncovered as this one goes.
+    GlassWallpaper.moved();
+    super.dispose();
+  }
+
+  void _listen(Animation<double> a, Animation<double> b) {
+    a.addListener(GlassWallpaper.moved);
+    b.addListener(GlassWallpaper.moved);
+    a.addStatusListener(_settled);
+    b.addStatusListener(_settled);
+  }
+
+  void _forget(Animation<double> a, Animation<double> b) {
+    a.removeListener(GlassWallpaper.moved);
+    b.removeListener(GlassWallpaper.moved);
+    a.removeStatusListener(_settled);
+    b.removeStatusListener(_settled);
+  }
+
+  /// Once a transition ends, after its last frame's layout.
+  void _settled(AnimationStatus status) {
+    if (status.isAnimating) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => GlassWallpaper.moved());
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 extension FitnsColors on ThemeData {

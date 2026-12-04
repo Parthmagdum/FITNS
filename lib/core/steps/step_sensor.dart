@@ -64,6 +64,30 @@ class StepSensor {
     }
   }
 
+  /// Whether Android's battery optimization still applies to FITNS. Phones
+  /// with aggressive battery savers kill the all-day step service then, and
+  /// steps go uncounted.
+  Future<bool> batteryRestricted() async {
+    try {
+      return await _methods.invokeMethod<bool>('batteryRestricted') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Asks Android to let FITNS run in the background (a system dialog).
+  Future<void> allowBackground() async {
+    try {
+      await _methods.invokeMethod<void>('allowBackground');
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException {
+      // Same.
+    }
+  }
+
   /// Readings the background service took since the last drain, oldest
   /// first. Draining empties the log.
   Future<List<StepReading>> drainLog() async {

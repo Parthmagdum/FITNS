@@ -649,6 +649,10 @@ class ProgressPhotos extends Table {
   IntColumn get id => integer().autoIncrement()();
   DateTimeColumn get takenAt => dateTime()();
   TextColumn get path => text()();
+
+  /// 'front', 'side' or 'back' — photos are compared pose with pose.
+  /// Null: not said. Schema v21.
+  TextColumn get pose => text().nullable()();
 }
 
 /// The first day of a period. Only ever kept on the phone. Schema v9.

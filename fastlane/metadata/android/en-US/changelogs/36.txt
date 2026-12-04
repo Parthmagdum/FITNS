@@ -1,0 +1,5 @@
+- Steps count properly: short and uneven walks count, nothing lost when the detector sleeps; battery saver warning
+- Glass: no more black strip at the side of pages
+- The "Set up" tag no longer sticks on the FITNS button
+- Settings button on Today; Themes & appearance in one place
+- Progress photos redone: Before/Now, compare with a slider, poses, real dates, gallery and viewer

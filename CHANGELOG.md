@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.1.27 — 2026-12-04
+
+**Steps count properly**
+- The filter that keeps bike and bus vibration out of your steps was far too
+  strict: short walks (a few steps to the kitchen) and uneven walking were
+  thrown away, and on phones that pause the step detector while asleep, real
+  steps were taken off. Now short and uneven walks count, and whenever the
+  detector misses steps the phone's own step counter is trusted instead.
+- **Battery saver warning:** on phones whose battery saver stops background
+  apps (ColorOS, MIUI, One UI…), Today and Settings offer one tap to let
+  FITNS keep counting with the app closed.
+
+**Fixes**
+- **Glass:** no more black strip down the side of a page after opening a
+  page or switching from the FITNS button — the wallpaper now follows every
+  page transition, and can never show black at an edge.
+- **FITNS button:** the "Set up" tag no longer sticks to the button while a
+  workout waits to be started; only a running workout shows its clock.
+
+**Settings and themes**
+- A **settings button** on Today, top right.
+- **Themes & appearance** is Settings' first card: one page with every
+  theme (previewed), Glass's wallpaper, the accent colour and navigation.
+
+**Progress photos, redone**
+- **Before / Now** on the Body tab: your first and newest photo of the same
+  pose, how far apart they are and your weight change. Tap to compare.
+- **Compare** two photos side by side, with a **slider** across them, or
+  **fading** one into the other — and pick any two photos.
+- **Poses:** tag photos front, side or back; photos compare pose with pose.
+- **Real dates:** a photo from the gallery keeps the day it was taken (not
+  the day you added it), and any date can be changed.
+- **All photos** by month, filtered by pose, and a full-screen viewer:
+  pinch to zoom, swipe through, weight on that day, change date or pose,
+  delete.
+
 ## 0.1.26 — 2026-11-28
 
 **Fixes**

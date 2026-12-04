@@ -124,7 +124,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -238,6 +238,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 20) {
         await m.addColumn(settings, settings.restRing);
         await m.addColumn(settings, settings.accentColor);
+      }
+      // Files before v9 got the photos table whole, pose included.
+      if (from < 21 && from >= 9) {
+        await m.addColumn(progressPhotos, progressPhotos.pose);
       }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
@@ -1806,13 +1810,32 @@ class AppDatabase extends _$AppDatabase {
 
   // ── Progress photos ────────────────────────────────────────────────────────
 
-  Future<int> addProgressPhoto(String path, {DateTime? at}) =>
+  Future<int> addProgressPhoto(String path, {DateTime? at, String? pose}) =>
       into(progressPhotos).insert(
         ProgressPhotosCompanion.insert(
           takenAt: at ?? DateTime.now(),
           path: path,
+          pose: Value(pose),
         ),
       );
+
+  /// A new date or pose for a photo; [pose] null leaves it as it is,
+  /// [clearPose] takes it away.
+  Future<void> updateProgressPhoto(
+    int id, {
+    DateTime? takenAt,
+    String? pose,
+    bool clearPose = false,
+  }) => (update(progressPhotos)..where((p) => p.id.equals(id))).write(
+    ProgressPhotosCompanion(
+      takenAt: takenAt == null ? const Value.absent() : Value(takenAt),
+      pose: clearPose
+          ? const Value(null)
+          : pose == null
+          ? const Value.absent()
+          : Value(pose),
+    ),
+  );
 
   Future<void> deleteProgressPhoto(int id) =>
       (delete(progressPhotos)..where((p) => p.id.equals(id))).go();

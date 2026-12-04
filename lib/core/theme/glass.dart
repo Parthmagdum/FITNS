@@ -3,6 +3,7 @@
 // Yash Patil). See CREDITS.md.
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -454,18 +455,29 @@ class RenderGlassWallpaper extends RenderProxyBox {
       canvas.drawRect(rect, Paint()..color = _backdrop.base);
     } else {
       final image = _WallpaperCache.imageFor(_backdrop, _screen);
-      // The slice of the screen-sized wallpaper this box covers.
-      final src = Rect.fromLTWH(
-        origin.dx * image.width / _screen.width,
-        origin.dy * image.height / _screen.height,
-        size.width * image.width / _screen.width,
-        size.height * image.height / _screen.height,
-      );
-      canvas.drawImageRect(
-        image,
-        src,
+      // The screen-sized wallpaper, placed so this box shows the slice it
+      // covers. Clamped at the edges: a box that is (or was, when this
+      // paint was cached) partly off screen — a page mid-transition —
+      // stretches the wallpaper's edge instead of showing black beyond it.
+      final sx = _screen.width / image.width;
+      final sy = _screen.height / image.height;
+      final matrix = Float64List(16)
+        ..[0] = sx
+        ..[5] = sy
+        ..[10] = 1
+        ..[12] = offset.dx - origin.dx
+        ..[13] = offset.dy - origin.dy
+        ..[15] = 1;
+      canvas.drawRect(
         rect,
-        Paint()..filterQuality = FilterQuality.low,
+        Paint()
+          ..shader = ImageShader(
+            image,
+            TileMode.clamp,
+            TileMode.clamp,
+            matrix,
+            filterQuality: FilterQuality.low,
+          ),
       );
     }
     super.paint(context, offset);

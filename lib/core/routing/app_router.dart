@@ -123,6 +123,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/settings/goals', builder: (_, _) => const GoalsScreen()),
       GoRoute(
+        path: '/settings/appearance',
+        builder: (_, _) => const AppearanceScreen(),
+      ),
+      GoRoute(
         path: '/settings/navigation',
         builder: (_, _) => const NavigationSettingsScreen(),
       ),

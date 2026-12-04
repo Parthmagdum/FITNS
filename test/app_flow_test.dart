@@ -121,6 +121,12 @@ Future<void> scrollToMiddle(
 
 /// Opens [tab] the way a user does: a tap on the tab bar, or with the FITNS
 /// button, a tap on it and then the tab in its sheet.
+/// Settings' first card: Themes & appearance.
+Future<void> openAppearance(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('appearance')));
+  await settle(tester);
+}
+
 Future<void> goToTab(WidgetTester tester, String tab) async {
   // With the tab bar on (a new install), the bar.
   if (find.byKey(const Key('quick-add')).evaluate().isEmpty) {
@@ -1244,11 +1250,13 @@ void main() {
     final db = await pumpApp(tester);
     await goToTab(tester, 'Settings');
     await settle(tester);
-    await scrollToMiddle(tester, find.text('Glass'));
-    await tester.tap(find.text('Glass'));
+    await openAppearance(tester);
+    await tester.tap(find.byKey(const Key('theme-glass')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.themeMode, 'glass');
     expect(find.textContaining('Liquid Glass'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
 
     for (final tab in ['Today', 'Workouts', 'Food', 'Body', 'Settings']) {
       await goToTab(tester, tab);
@@ -1457,6 +1465,10 @@ void main() {
     final db = await pumpApp(tester);
     expect(find.byKey(const Key('workout-badge')), findsNothing);
     final id = (await tester.runAsync(() => db.startWorkout()))!;
+    await settle(tester);
+    // Still being set up: nothing on the button yet.
+    expect(find.byKey(const Key('workout-badge')), findsNothing);
+    await tester.runAsync(() => db.beginWorkout(id));
     await settle(tester);
     expect(find.byKey(const Key('workout-badge')), findsOneWidget);
     // Nothing else along the bottom: the badge sits on the button.
@@ -1912,10 +1924,13 @@ void main() {
     expect(Theme.of(page()).brightness, Brightness.light);
     expect(find.byType(GlassWallpaper), findsWidgets);
     await goToTab(tester, 'Settings');
+    await openAppearance(tester);
     await scrollToMiddle(tester, find.byKey(const Key('glass-bg-ocean')));
     await tester.tap(find.byKey(const Key('glass-bg-ocean')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.glassBackdrop, 'ocean');
+    await tester.pageBack();
+    await settle(tester);
     expect(AppSurface.of(page()).backdrop, GlassBackdrop.ocean);
     expect(Theme.of(page()).brightness, Brightness.dark);
     expect(tester.takeException(), isNull);
@@ -1958,10 +1973,13 @@ void main() {
   ) async {
     final db = await pumpApp(tester);
     await goToTab(tester, 'Settings');
+    await openAppearance(tester);
     await scrollToMiddle(tester, find.byKey(const Key('accent-blue')));
     await tester.tap(find.byKey(const Key('accent-blue')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.accentColor, 'blue');
+    await tester.pageBack();
+    await settle(tester);
     expect(
       Theme.of(
         tester.element(find.byKey(const Key('quick-add'))),
@@ -1995,6 +2013,64 @@ void main() {
     final fab = tester.getRect(find.byType(FloatingActionButton).last);
     final bar = tester.getRect(find.byType(FloatingTabBar));
     expect(fab.bottom, lessThanOrEqualTo(bar.top + 1));
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('progress photos: Before and Now by pose, with the weight '
+      'change, open a comparison', (tester) async {
+    await pumpApp(
+      tester,
+      seed: (db) async {
+        await db.addBodyEntries(DateTime(2026, 10, 1, 8), {
+          BodyMetric.weight: 60000,
+        });
+        await db.addBodyEntries(DateTime(2026, 11, 12, 8), {
+          BodyMetric.weight: 62500,
+        });
+        await db.addProgressPhoto(
+          '/nowhere/a.jpg',
+          at: DateTime(2026, 10, 1, 9),
+          pose: 'front',
+        );
+        await db.addProgressPhoto(
+          '/nowhere/b.jpg',
+          at: DateTime(2026, 10, 20, 9),
+          pose: 'side',
+        );
+        await db.addProgressPhoto(
+          '/nowhere/c.jpg',
+          at: DateTime(2026, 11, 12, 9),
+          pose: 'front',
+        );
+      },
+    );
+    await goToTab(tester, 'Body');
+    await scrollToMiddle(tester, find.byKey(const Key('photo-hero')));
+    // Front with front: the side photo between them is skipped.
+    expect(find.text('6 weeks apart · +2.5 kg'), findsOneWidget);
+    expect(find.text('See all (3)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('photo-hero')));
+    await settle(tester);
+    expect(find.text('6 weeks apart'), findsOneWidget);
+    expect(find.textContaining('60 kg → 62.5 kg'), findsOneWidget);
+    await tester.tap(find.text('Slider'));
+    await settle(tester);
+    expect(find.byKey(const Key('compare-slider')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('the gear on Today opens Settings, whose first card holds '
+      'every theme', (tester) async {
+    final db = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('today-settings')));
+    await settle(tester);
+    await openAppearance(tester);
+    expect(find.text('Themes & appearance'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('theme-dark')));
+    await settle(tester);
+    expect((await tester.runAsync(db.getSettings))!.themeMode, 'dark');
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });

@@ -21,17 +21,31 @@ class PhotoSource {
     }
   }
 
-  /// The saved photo's path, or null if the user backed out.
-  Future<String?> take() => _call('take');
+  /// The saved photo, or null if the user backed out.
+  Future<PickedPhoto?> take() => _call('take');
 
-  /// The saved photo's path, or null if the user backed out.
-  Future<String?> pick() => _call('pick');
+  /// The saved photo, or null if the user backed out. Keeps the date it was
+  /// taken, when the image says.
+  Future<PickedPhoto?> pick() => _call('pick');
 
-  Future<String?> _call(String method) async {
+  Future<PickedPhoto?> _call(String method) async {
     try {
-      return await _channel.invokeMethod<String>(method);
+      final result = await _channel.invokeMethod<Object?>(method);
+      return switch (result) {
+        final String path => (path: path, takenAt: null),
+        {'path': final String path, 'takenAt': final Object? at} => (
+          path: path,
+          takenAt: at is num
+              ? DateTime.fromMillisecondsSinceEpoch(at.toInt())
+              : null,
+        ),
+        _ => null,
+      };
     } on MissingPluginException {
       return null;
     }
   }
 }
+
+/// A photo saved into FITNS's storage, and when it was taken if known.
+typedef PickedPhoto = ({String path, DateTime? takenAt});

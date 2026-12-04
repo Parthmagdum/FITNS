@@ -9,6 +9,7 @@ import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -120,6 +121,13 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "drainLog" -> result.success(StepLog.drain(this))
+                // Battery savers (ColorOS, MIUI, One UI...) kill background
+                // services of optimized apps: then steps stop counting.
+                "batteryRestricted" -> result.success(batteryRestricted())
+                "allowBackground" -> {
+                    allowBackground()
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -414,17 +422,54 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Saves [uri] into private storage off the main thread, answers Dart. */
-    private fun savePhoto(uri: Uri, result: MethodChannel.Result, then: () -> Unit = {}) {
+    private fun savePhoto(
+        uri: Uri,
+        result: MethodChannel.Result,
+        picked: Boolean = false,
+        then: () -> Unit = {},
+    ) {
         Thread {
             try {
+                // A picked photo keeps the day it was taken, not the day it
+                // was added; a fresh one is now.
+                val takenAt = if (picked) PhotoFiles.takenAt(this, uri) else null
                 val path = PhotoFiles.save(this, uri)
-                runOnUiThread { result.success(path) }
+                runOnUiThread { result.success(mapOf("path" to path, "takenAt" to takenAt)) }
             } catch (e: Exception) {
                 runOnUiThread { result.error("photo_failed", e.message, null) }
             } finally {
                 then()
             }
         }.start()
+    }
+
+    private fun batteryRestricted(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
+        val power = getSystemService(POWER_SERVICE) as PowerManager
+        return !power.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    /** Asks to leave FITNS out of battery optimization; else opens the list. */
+    private fun allowBackground() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val ask = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:$packageName"),
+        )
+        try {
+            startActivity(ask)
+        } catch (e: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (e: Exception) {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", packageName, null),
+                    ),
+                )
+            }
+        }
     }
 
     /** Notifications only became a runtime permission in Android 13. */
@@ -522,13 +567,13 @@ class MainActivity : FlutterActivity() {
                     discard()
                     return result.success(null)
                 }
-                savePhoto(target, result, discard)
+                savePhoto(target, result, then = discard)
             }
             PICK_PHOTO_REQUEST -> {
                 val result = pendingPhoto ?: return
                 pendingPhoto = null
                 if (uri == null) return result.success(null)
-                savePhoto(uri, result)
+                savePhoto(uri, result, picked = true)
             }
             SAVE_REQUEST -> {
                 val (result, content) = pendingSave ?: return

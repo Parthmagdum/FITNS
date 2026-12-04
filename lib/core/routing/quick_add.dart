@@ -352,16 +352,18 @@ class _WorkoutBadge extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workout = ref.watch(activeWorkoutProvider).valueOrNull;
-    if (workout == null) return const SizedBox.shrink();
     final rest = ref.watch(restTimerProvider);
+    // Still being set up, nothing is running yet: no badge (Today's card
+    // offers Resume). A "Set up" tag stuck on the button read as a bug.
+    if (workout == null || (workout.inSetup && rest == null)) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
     return IgnorePointer(
       child: TickerBuilder(
         builder: (context, now) {
           final text = rest != null
               ? formatClock(rest.remaining(now))
-              : workout.inSetup
-              ? 'Set up'
               : formatClock(now.difference(workout.startedAt));
           return DecoratedBox(
             key: const Key('workout-badge'),

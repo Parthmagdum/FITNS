@@ -20,6 +20,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Battery savers kill the step service of optimized apps; Settings
+         offers to exempt FITNS (the system asks the user). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <!-- Bike rides (RideService.kt): the accelerometer stops while the
          phone sleeps, so a ride holds a partial wake lock between Start and
          Stop — and only then. -->

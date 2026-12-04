@@ -10259,8 +10259,17 @@ class $ProgressPhotosTable extends ProgressPhotos
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _poseMeta = const VerificationMeta('pose');
   @override
-  List<GeneratedColumn> get $columns => [id, takenAt, path];
+  late final GeneratedColumn<String> pose = GeneratedColumn<String>(
+    'pose',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, takenAt, path, pose];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -10292,6 +10301,12 @@ class $ProgressPhotosTable extends ProgressPhotos
     } else if (isInserting) {
       context.missing(_pathMeta);
     }
+    if (data.containsKey('pose')) {
+      context.handle(
+        _poseMeta,
+        pose.isAcceptableOrUnknown(data['pose']!, _poseMeta),
+      );
+    }
     return context;
   }
 
@@ -10313,6 +10328,10 @@ class $ProgressPhotosTable extends ProgressPhotos
         DriftSqlType.string,
         data['${effectivePrefix}path'],
       )!,
+      pose: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pose'],
+      ),
     );
   }
 
@@ -10327,10 +10346,15 @@ class ProgressPhotoRow extends DataClass
   final int id;
   final DateTime takenAt;
   final String path;
+
+  /// 'front', 'side' or 'back' — photos are compared pose with pose.
+  /// Null: not said. Schema v21.
+  final String? pose;
   const ProgressPhotoRow({
     required this.id,
     required this.takenAt,
     required this.path,
+    this.pose,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10338,6 +10362,9 @@ class ProgressPhotoRow extends DataClass
     map['id'] = Variable<int>(id);
     map['taken_at'] = Variable<DateTime>(takenAt);
     map['path'] = Variable<String>(path);
+    if (!nullToAbsent || pose != null) {
+      map['pose'] = Variable<String>(pose);
+    }
     return map;
   }
 
@@ -10346,6 +10373,7 @@ class ProgressPhotoRow extends DataClass
       id: Value(id),
       takenAt: Value(takenAt),
       path: Value(path),
+      pose: pose == null && nullToAbsent ? const Value.absent() : Value(pose),
     );
   }
 
@@ -10358,6 +10386,7 @@ class ProgressPhotoRow extends DataClass
       id: serializer.fromJson<int>(json['id']),
       takenAt: serializer.fromJson<DateTime>(json['takenAt']),
       path: serializer.fromJson<String>(json['path']),
+      pose: serializer.fromJson<String?>(json['pose']),
     );
   }
   @override
@@ -10367,20 +10396,27 @@ class ProgressPhotoRow extends DataClass
       'id': serializer.toJson<int>(id),
       'takenAt': serializer.toJson<DateTime>(takenAt),
       'path': serializer.toJson<String>(path),
+      'pose': serializer.toJson<String?>(pose),
     };
   }
 
-  ProgressPhotoRow copyWith({int? id, DateTime? takenAt, String? path}) =>
-      ProgressPhotoRow(
-        id: id ?? this.id,
-        takenAt: takenAt ?? this.takenAt,
-        path: path ?? this.path,
-      );
+  ProgressPhotoRow copyWith({
+    int? id,
+    DateTime? takenAt,
+    String? path,
+    Value<String?> pose = const Value.absent(),
+  }) => ProgressPhotoRow(
+    id: id ?? this.id,
+    takenAt: takenAt ?? this.takenAt,
+    path: path ?? this.path,
+    pose: pose.present ? pose.value : this.pose,
+  );
   ProgressPhotoRow copyWithCompanion(ProgressPhotosCompanion data) {
     return ProgressPhotoRow(
       id: data.id.present ? data.id.value : this.id,
       takenAt: data.takenAt.present ? data.takenAt.value : this.takenAt,
       path: data.path.present ? data.path.value : this.path,
+      pose: data.pose.present ? data.pose.value : this.pose,
     );
   }
 
@@ -10389,46 +10425,53 @@ class ProgressPhotoRow extends DataClass
     return (StringBuffer('ProgressPhotoRow(')
           ..write('id: $id, ')
           ..write('takenAt: $takenAt, ')
-          ..write('path: $path')
+          ..write('path: $path, ')
+          ..write('pose: $pose')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, takenAt, path);
+  int get hashCode => Object.hash(id, takenAt, path, pose);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ProgressPhotoRow &&
           other.id == this.id &&
           other.takenAt == this.takenAt &&
-          other.path == this.path);
+          other.path == this.path &&
+          other.pose == this.pose);
 }
 
 class ProgressPhotosCompanion extends UpdateCompanion<ProgressPhotoRow> {
   final Value<int> id;
   final Value<DateTime> takenAt;
   final Value<String> path;
+  final Value<String?> pose;
   const ProgressPhotosCompanion({
     this.id = const Value.absent(),
     this.takenAt = const Value.absent(),
     this.path = const Value.absent(),
+    this.pose = const Value.absent(),
   });
   ProgressPhotosCompanion.insert({
     this.id = const Value.absent(),
     required DateTime takenAt,
     required String path,
+    this.pose = const Value.absent(),
   }) : takenAt = Value(takenAt),
        path = Value(path);
   static Insertable<ProgressPhotoRow> custom({
     Expression<int>? id,
     Expression<DateTime>? takenAt,
     Expression<String>? path,
+    Expression<String>? pose,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (takenAt != null) 'taken_at': takenAt,
       if (path != null) 'path': path,
+      if (pose != null) 'pose': pose,
     });
   }
 
@@ -10436,11 +10479,13 @@ class ProgressPhotosCompanion extends UpdateCompanion<ProgressPhotoRow> {
     Value<int>? id,
     Value<DateTime>? takenAt,
     Value<String>? path,
+    Value<String?>? pose,
   }) {
     return ProgressPhotosCompanion(
       id: id ?? this.id,
       takenAt: takenAt ?? this.takenAt,
       path: path ?? this.path,
+      pose: pose ?? this.pose,
     );
   }
 
@@ -10456,6 +10501,9 @@ class ProgressPhotosCompanion extends UpdateCompanion<ProgressPhotoRow> {
     if (path.present) {
       map['path'] = Variable<String>(path.value);
     }
+    if (pose.present) {
+      map['pose'] = Variable<String>(pose.value);
+    }
     return map;
   }
 
@@ -10464,7 +10512,8 @@ class ProgressPhotosCompanion extends UpdateCompanion<ProgressPhotoRow> {
     return (StringBuffer('ProgressPhotosCompanion(')
           ..write('id: $id, ')
           ..write('takenAt: $takenAt, ')
-          ..write('path: $path')
+          ..write('path: $path, ')
+          ..write('pose: $pose')
           ..write(')'))
         .toString();
   }
@@ -18876,12 +18925,14 @@ typedef $$ProgressPhotosTableCreateCompanionBuilder =
       Value<int> id,
       required DateTime takenAt,
       required String path,
+      Value<String?> pose,
     });
 typedef $$ProgressPhotosTableUpdateCompanionBuilder =
     ProgressPhotosCompanion Function({
       Value<int> id,
       Value<DateTime> takenAt,
       Value<String> path,
+      Value<String?> pose,
     });
 
 class $$ProgressPhotosTableFilterComposer
@@ -18905,6 +18956,11 @@ class $$ProgressPhotosTableFilterComposer
 
   ColumnFilters<String> get path => $composableBuilder(
     column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pose => $composableBuilder(
+    column: $table.pose,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -18932,6 +18988,11 @@ class $$ProgressPhotosTableOrderingComposer
     column: $table.path,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get pose => $composableBuilder(
+    column: $table.pose,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProgressPhotosTableAnnotationComposer
@@ -18951,6 +19012,9 @@ class $$ProgressPhotosTableAnnotationComposer
 
   GeneratedColumn<String> get path =>
       $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<String> get pose =>
+      $composableBuilder(column: $table.pose, builder: (column) => column);
 }
 
 class $$ProgressPhotosTableTableManager
@@ -18993,17 +19057,24 @@ class $$ProgressPhotosTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<DateTime> takenAt = const Value.absent(),
                 Value<String> path = const Value.absent(),
-              }) =>
-                  ProgressPhotosCompanion(id: id, takenAt: takenAt, path: path),
+                Value<String?> pose = const Value.absent(),
+              }) => ProgressPhotosCompanion(
+                id: id,
+                takenAt: takenAt,
+                path: path,
+                pose: pose,
+              ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required DateTime takenAt,
                 required String path,
+                Value<String?> pose = const Value.absent(),
               }) => ProgressPhotosCompanion.insert(
                 id: id,
                 takenAt: takenAt,
                 path: path,
+                pose: pose,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

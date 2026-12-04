@@ -39,6 +39,7 @@ class SettingsScreen extends ConsumerWidget {
     return AppPage(
       title: 'Settings',
       children: [
+        const _AppearanceEntry(),
         const SectionLabel('Units'),
         SegmentedButton<UnitSystem>(
           showSelectedIcon: false,
@@ -123,6 +124,7 @@ class SettingsScreen extends ConsumerWidget {
                     await syncStepTracking(ref);
                   },
                 ),
+              const StepBatteryNotice(card: false),
               _RestAlertTile(),
               SwitchListTile(
                 key: const Key('rest-ring'),
@@ -294,37 +296,6 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SectionLabel('Appearance'),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 'system', label: Text('System')),
-            ButtonSegment(value: 'light', label: Text('Light')),
-            ButtonSegment(value: 'dark', label: Text('Dark')),
-            ButtonSegment(value: 'glass', label: Text('Glass')),
-          ],
-          selected: {ref.watch(appearanceProvider)},
-          onSelectionChanged: (s) =>
-              save(SettingsCompanion(themeMode: Value(s.first))),
-        ),
-        if (ref.watch(glassThemeProvider)) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
-            child: Text(
-              'Liquid Glass, the same look as XPENC: frosted cards that '
-              'glow with the colours behind them, and a glass tab bar. '
-              'Pick what it sits on:',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const _GlassBackdropPicker(),
-        ],
-        const SizedBox(height: 16),
-        Text('Accent colour', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 10),
-        const _AccentPicker(),
         const SectionLabel('Navigation'),
         // The FITNS button (tap, or hold and slide), or a plain tab bar.
         SegmentedButton<bool>(
@@ -418,6 +389,281 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Settings' first card: the theme, wallpaper and accent in use, opening
+/// [AppearanceScreen] where all of them are picked.
+class _AppearanceEntry extends ConsumerWidget {
+  const _AppearanceEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final mode = ref.watch(appearanceProvider);
+    final glass = ref.watch(glassThemeProvider);
+    final accent = ref.watch(accentProvider);
+    final parts = [
+      _themeLabel(mode),
+      if (glass) ref.watch(glassBackdropProvider).label,
+      accent.label,
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Card(
+        child: ListTile(
+          key: const Key('appearance'),
+          contentPadding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: theme.accentGradient,
+            ),
+            child: const Icon(Icons.palette_outlined, color: Colors.white),
+          ),
+          title: const Text('Themes & appearance'),
+          subtitle: Text(parts.join(' · ')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/settings/appearance'),
+        ),
+      ),
+    );
+  }
+}
+
+String _themeLabel(String mode) => switch (mode) {
+  'system' => 'System',
+  'dark' => 'Dark',
+  'glass' => 'Glass',
+  _ => 'Light',
+};
+
+/// Every look in one place: the theme, Glass's wallpaper and the accent
+/// colour, with a preview of each.
+class AppearanceScreen extends ConsumerWidget {
+  const AppearanceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final mode = ref.watch(appearanceProvider);
+    final glass = ref.watch(glassThemeProvider);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    Future<void> pick(String m) => ref
+        .read(dbProvider)
+        .updateSettings(SettingsCompanion(themeMode: Value(m)));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Themes & appearance')),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          const SectionLabel('Theme'),
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.62,
+            children: [
+              for (final m in const ['system', 'light', 'dark', 'glass'])
+                _ThemeTile(mode: m, selected: m == mode, onTap: () => pick(m)),
+            ],
+          ),
+          if (glass) ...[
+            const SectionLabel('Wallpaper'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+              child: Text(
+                'Liquid Glass, the same look as XPENC: frosted cards that '
+                'glow with the colours behind them, and a glass tab bar. '
+                'Pick what it sits on:',
+                style: muted,
+              ),
+            ),
+            const _GlassBackdropPicker(),
+          ],
+          const SectionLabel('Accent colour'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            child: Text(
+              'Buttons, rings and highlights everywhere take it.',
+              style: muted,
+            ),
+          ),
+          const _AccentPicker(),
+          const SectionLabel('Navigation'),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.tune),
+              title: const Text('Tab bar & FITNS button'),
+              subtitle: const Text('Style, labels, shortcuts and spacing'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/navigation'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A theme to pick, drawn as a tiny phone screen in its colours.
+class _ThemeTile extends StatelessWidget {
+  const _ThemeTile({
+    required this.mode,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String mode;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.accent;
+    // Clipped: on a short tile the lower cards just run off the bottom.
+    Widget screen(Color bg, Color card, Color line) => ColoredBox(
+      color: bg,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxHeight: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(width: 22, height: 5, color: line),
+                const SizedBox(height: 6),
+                for (var i = 0; i < 3; i++)
+                  Container(
+                    height: 16,
+                    margin: const EdgeInsets.only(bottom: 5),
+                    decoration: BoxDecoration(
+                      color: card,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Container(
+                      width: 14,
+                      height: 4,
+                      color: i == 0 ? accent : line,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final preview = switch (mode) {
+      'dark' => screen(
+        const Color(0xFF101114),
+        const Color(0xFF1E2026),
+        const Color(0xFF5A5E68),
+      ),
+      'glass' => Stack(
+        fit: StackFit.expand,
+        children: [
+          const GlassBackdropSwatch(GlassBackdrop.ocean),
+          screen(
+            Colors.transparent,
+            Colors.white.withValues(alpha: 0.16),
+            Colors.white.withValues(alpha: 0.55),
+          ),
+        ],
+      ),
+      'system' => Row(
+        children: [
+          Expanded(
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                maxWidth: double.infinity,
+                child: SizedBox(
+                  width: 64,
+                  child: screen(
+                    const Color(0xFFF4F5F8),
+                    Colors.white,
+                    const Color(0xFFC9CCD3),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.centerRight,
+                maxWidth: double.infinity,
+                child: SizedBox(
+                  width: 64,
+                  child: screen(
+                    const Color(0xFF101114),
+                    const Color(0xFF1E2026),
+                    const Color(0xFF5A5E68),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      _ => screen(
+        const Color(0xFFF4F5F8),
+        Colors.white,
+        const Color(0xFFC9CCD3),
+      ),
+    };
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        key: Key('theme-$mode'),
+        onTap: onTap,
+        child: Column(
+          children: [
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: selected ? accent : theme.colorScheme.outlineVariant,
+                    width: selected ? 2.5 : 1,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: preview,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _themeLabel(mode),
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

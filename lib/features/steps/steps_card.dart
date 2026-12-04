@@ -46,6 +46,77 @@ Future<void> enableStepCounting(BuildContext context, WidgetRef ref) async {
   }
 }
 
+/// Shown while all-day counting is on but Android's battery optimization
+/// still applies to FITNS: on many phones (ColorOS, MIUI, One UI) the saver
+/// then stops the step service, and steps walked with FITNS closed are lost.
+/// One tap asks Android to let it run. Checks again on every resume.
+class StepBatteryNotice extends ConsumerStatefulWidget {
+  const StepBatteryNotice({super.key, this.card = true});
+
+  /// In a card of its own (Today), or a plain tile (Settings).
+  final bool card;
+
+  @override
+  ConsumerState<StepBatteryNotice> createState() => _StepBatteryNoticeState();
+}
+
+class _StepBatteryNoticeState extends ConsumerState<StepBatteryNotice>
+    with WidgetsBindingObserver {
+  var _restricted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _check();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _check() async {
+    final restricted = await ref.read(stepSensorProvider).batteryRestricted();
+    if (mounted && restricted != _restricted) {
+      setState(() => _restricted = restricted);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allDay =
+        ref.watch(settingsProvider.select((s) => s.valueOrNull?.allDaySteps)) ??
+        false;
+    final granted = ref.watch(stepStatusProvider) == StepSensorStatus.granted;
+    if (!_restricted || !allDay || !granted) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final tile = ListTile(
+      key: const Key('step-battery'),
+      leading: Icon(Icons.battery_alert_outlined, color: theme.accent),
+      title: const Text('Battery saver may stop step counting'),
+      subtitle: const Text(
+        'Let FITNS run in the background so steps count with it closed.',
+      ),
+      trailing: TextButton(
+        onPressed: () => ref.read(stepSensorProvider).allowBackground(),
+        child: const Text('Allow'),
+      ),
+    );
+    if (!widget.card) return tile;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(child: tile),
+    );
+  }
+}
+
 /// Asks for a new daily step goal and saves it.
 Future<void> editStepGoal(BuildContext context, WidgetRef ref) async {
   final db = ref.read(dbProvider);
