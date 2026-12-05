@@ -14,14 +14,95 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import 'ride_shortcuts.dart';
 
-/// Starts tracking a bike ride. Asks first for "Physical activity" (to tell
-/// walking from pedalling) and for location (GPS distance and speed —
-/// optional: without it, distance comes from the pedal turns).
+/// What to do about location before a ride.
+enum _Gps { allow, settings, without }
+
+/// Location first: explains why, asks (or, if it was refused for good,
+/// opens Settings), and makes sure the phone's location is switched on.
+/// False if the ride shouldn't start yet (the person went to Settings, or
+/// backed out).
+Future<bool> _locationReady(BuildContext context, WidgetRef ref) async {
+  final tracker = ref.read(rideTrackerProvider);
+  if (!await tracker.hasGps()) return true;
+  if (!await tracker.locationAllowed()) {
+    final blocked = await tracker.locationBlocked();
+    if (!context.mounted) return false;
+    final choice = await showDialog<_Gps>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const Key('ride-location'),
+        icon: const Icon(Icons.location_on_outlined),
+        title: const Text('Allow location for your ride'),
+        content: Text(
+          'FITNS uses GPS only while you ride, to measure distance and '
+          'speed. It stays on your phone.'
+          '${blocked ? '\n\nLocation was turned off for FITNS: allow it in '
+                    'Settings → Permissions → Location, then tap Start ride '
+                    'again.' : ''}'
+          '\n\nWithout it, the ride still counts pedal turns and time.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, _Gps.without),
+            child: const Text('Ride without GPS'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, blocked ? _Gps.settings : _Gps.allow),
+            child: Text(blocked ? 'Open Settings' : 'Allow'),
+          ),
+        ],
+      ),
+    );
+    switch (choice) {
+      case null:
+        return false;
+      case _Gps.without:
+        return true;
+      case _Gps.settings:
+        await ref.read(stepSensorProvider).openSettings();
+        return false;
+      case _Gps.allow:
+        if (!await tracker.requestLocation()) return true;
+    }
+  }
+  if (await tracker.locationOn()) return true;
+  if (!context.mounted) return false;
+  final turnOn = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(Icons.location_off_outlined),
+      title: const Text('Turn on location'),
+      content: const Text(
+        "Your phone's location is off, so GPS can't measure the ride. Turn "
+        'it on, come back and tap Start ride.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Ride without GPS'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Turn on'),
+        ),
+      ],
+    ),
+  );
+  if (turnOn == null) return false;
+  if (turnOn) await tracker.openLocationSettings();
+  return !turnOn;
+}
+
+/// Starts tracking a bike ride. Location first (GPS distance and speed —
+/// asked for, explained, and the phone's switch checked; a ride without it
+/// counts distance from the pedal turns), then "Physical activity" (to tell
+/// walking from pedalling), then the ride.
 Future<void> startRide(BuildContext context, WidgetRef ref) async {
+  if (!await _locationReady(context, ref)) return;
   final sensor = ref.read(stepSensorProvider);
   final permission = await sensor.requestPermission();
   final tracker = ref.read(rideTrackerProvider);
-  await tracker.requestLocation();
   final started = await tracker.start();
   ref.invalidate(rideStatusProvider);
   if (started || !context.mounted) return;
@@ -55,10 +136,19 @@ Future<void> stopRide(WidgetRef ref) async {
 /// pocket, and FITNS counts each turn of the pedals — with the screen off,
 /// no GPS, no internet — then works out distance and calories.
 class CyclingScreen extends ConsumerWidget {
-  const CyclingScreen({super.key});
+  const CyclingScreen({super.key, this.autoStart = false});
+
+  /// Opened by Start ride outside the app before location was allowed:
+  /// asks for it, then starts the ride.
+  final bool autoStart;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (autoStart) return const _StartOnOpen(child: CyclingScreen());
+    return _build(context, ref);
+  }
+
+  Widget _build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final units = ref.watch(unitsProvider);
     final ride = ref.watch(rideStatusProvider).valueOrNull;
@@ -551,4 +641,30 @@ class _LiveState extends State<_Live> with SingleTickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// The Cycling page that starts a ride as it opens — location asked for
+/// first — unless one is already on.
+class _StartOnOpen extends ConsumerStatefulWidget {
+  const _StartOnOpen({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_StartOnOpen> createState() => _StartOnOpenState();
+}
+
+class _StartOnOpenState extends ConsumerState<_StartOnOpen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final now = await ref.read(rideTrackerProvider).status();
+      if (now?.running ?? false) return;
+      if (mounted) await startRide(context, ref);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

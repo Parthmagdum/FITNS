@@ -18,6 +18,7 @@ import 'package:fitns/data/database.dart';
 import 'package:fitns/data/providers.dart';
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -1376,6 +1377,8 @@ void main() {
     expect(find.text('Quick add'), findsOne);
     expect(find.text('Go to'), findsOne);
     expect(find.text('Workouts'), findsWidgets);
+    // Settings is on the tap sheet, not the hold menu.
+    expect(find.text('Settings'), findsNothing);
     // In steps, as a thumb moves.
     for (var i = 1; i <= 4; i++) {
       await gesture.moveBy(offset / 4);
@@ -2172,6 +2175,56 @@ void main() {
     );
     await settle(tester);
     expect(find.text('Bike ride in notification bar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('Start ride asks for location first, then starts the ride', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    var allowed = false;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('fitns/ride'), (
+      call,
+    ) async {
+      calls.add(call.method);
+      return switch (call.method) {
+        'available' || 'hasGps' || 'locationOn' || 'start' => true,
+        'locationAllowed' => allowed,
+        'locationBlocked' => false,
+        'requestLocation' => allowed = true,
+        _ => null,
+      };
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(
+        const MethodChannel('fitns/ride'),
+        null,
+      ),
+    );
+    await pumpApp(tester);
+    unawaited(
+      GoRouter.of(tester.element(find.byType(PageView))).push('/cycling'),
+    );
+    await settle(tester);
+    calls.clear();
+    await tester.tap(find.text('Start ride').first);
+    await settle(tester);
+    // Why, before Android asks.
+    expect(find.text('Allow location for your ride'), findsOneWidget);
+    expect(calls, isNot(contains('start')));
+    await tester.tap(find.text('Allow'));
+    await settle(tester);
+    expect(calls, containsAllInOrder(['requestLocation', 'start']));
+    // Allowed now: the next ride starts without asking.
+    calls.clear();
+    await tester.tap(find.text('Start ride').first);
+    await settle(tester);
+    expect(find.text('Allow location for your ride'), findsNothing);
+    expect(calls, contains('start'));
+    expect(calls, isNot(contains('requestLocation')));
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });

@@ -74,9 +74,7 @@ Future<void> _capture(WidgetTester tester, String name) async {
         _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final image = await boundary.toImage(pixelRatio: 3);
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    File(
-      '${_out.path}/$name.png',
-    ).writeAsBytesSync(png!.buffer.asUint8List());
+    File('${_out.path}/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
   });
   // ignore: avoid_print
   print('shot $name');
@@ -150,8 +148,14 @@ Future<void> _seed(AppDatabase db) async {
         ),
       );
   // Food: breakfast and lunch.
-  Future<FoodRow> food(String name, String serving, int kcal, int p, int c,
-      int f) async {
+  Future<FoodRow> food(
+    String name,
+    String serving,
+    int kcal,
+    int p,
+    int c,
+    int f,
+  ) async {
     final id = await db.saveFood(
       name: name,
       servingLabel: serving,
@@ -204,15 +208,14 @@ Future<void> _seed(AppDatabase db) async {
         ],
       ),
     );
-    await (db.update(db.workoutSets)..where((s) => s.done.equals(false)))
-        .write(
-          WorkoutSetsCompanion(
-            done: const Value(true),
-            reps: const Value(10),
-            weightGrams: Value(30000 + i * 10000),
-            completedAt: Value(at.add(const Duration(minutes: 20))),
-          ),
-        );
+    await (db.update(db.workoutSets)..where((s) => s.done.equals(false))).write(
+      WorkoutSetsCompanion(
+        done: const Value(true),
+        reps: const Value(10),
+        weightGrams: Value(30000 + i * 10000),
+        completedAt: Value(at.add(const Duration(minutes: 20))),
+      ),
+    );
     await db.finishWorkout(id, now: at.add(const Duration(minutes: 52)));
   }
   await db.addBikeRide(
@@ -357,7 +360,8 @@ void main() {
     await tester.tapAt(const Offset(180, 60));
     await _settle(tester);
     await tester.runAsync(
-      () => db.updateSettings(const SettingsCompanion(themeMode: Value('light'))),
+      () =>
+          db.updateSettings(const SettingsCompanion(themeMode: Value('light'))),
     );
     await _settle(tester, 20);
 
@@ -369,7 +373,12 @@ void main() {
           name: 'Upper body',
           items: [
             for (final e in ex.take(3))
-              (exerciseId: e.id, targetSets: 3, targetReps: 10, restSeconds: 90),
+              (
+                exerciseId: e.id,
+                targetSets: 3,
+                targetReps: 10,
+                restSeconds: 90,
+              ),
           ],
         ),
       );

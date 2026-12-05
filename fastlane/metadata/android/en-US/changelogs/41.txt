@@ -1,0 +1,3 @@
+- Start ride asks for location first (and to switch it on), then starts
+- From the notification bar, widget or tile it opens FITNS to ask first
+- Settings removed from the hold menu; still on the tap sheet

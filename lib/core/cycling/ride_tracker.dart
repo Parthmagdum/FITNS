@@ -49,6 +49,23 @@ class RideTracker {
   Future<bool> requestLocation() =>
       _call<bool>('requestLocation').then((v) => v ?? false);
 
+  /// The phone has GPS (so location is worth asking for).
+  Future<bool> hasGps() => _call<bool>('hasGps').then((v) => v ?? false);
+
+  /// FITNS may use location now.
+  Future<bool> locationAllowed() =>
+      _call<bool>('locationAllowed').then((v) => v ?? false);
+
+  /// Refused for good: Android won't ask again, only Settings can allow it.
+  Future<bool> locationBlocked() =>
+      _call<bool>('locationBlocked').then((v) => v ?? false);
+
+  /// The phone's location switch is on.
+  Future<bool> locationOn() => _call<bool>('locationOn').then((v) => v ?? true);
+
+  /// The phone's location settings, to switch location on.
+  Future<void> openLocationSettings() => _call<void>('openLocationSettings');
+
   /// Starts counting a ride; false if Android wouldn't.
   Future<bool> start() => _call<bool>('start').then((v) => v ?? false);
 

@@ -61,8 +61,9 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         inForeground = true
         RestAlert.hide(this)
-        // Put the Start ride button back if it was swiped away.
-        RideBar.refresh(this)
+        // Put the Start ride button back if it was swiped away, and point
+        // Start ride (bar, widget) at the app until location is allowed.
+        RideControls.refresh(this)
     }
 
     override fun onPause() {
@@ -140,6 +141,23 @@ class MainActivity : FlutterActivity() {
                 "available" -> result.success(RideService.available(this))
                 "locationAllowed" -> result.success(RideService.locationAllowed(this))
                 "requestLocation" -> requestLocation(result)
+                // Asked for before and refused for good: only Settings can allow it.
+                "locationBlocked" -> result.success(
+                    !RideService.locationAllowed(this) &&
+                        getSharedPreferences("fitns_ride", MODE_PRIVATE).getBoolean("askedLocation", false) &&
+                        !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION),
+                )
+                "locationOn" -> result.success(locationOn())
+                "hasGps" -> result.success(RideService.hasGps(this))
+                "locationAllowed" -> result.success(RideService.locationAllowed(this))
+                "openLocationSettings" -> {
+                    try {
+                        startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    } catch (e: Exception) {
+                        // No such screen on this phone.
+                    }
+                    result.success(null)
+                }
                 "start" -> result.success(RideService.start(this))
                 // The Quick Settings tile, offered in one tap (Android 13+).
                 "canAddTile" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
@@ -542,6 +560,16 @@ class MainActivity : FlutterActivity() {
     private var pendingLocation: MethodChannel.Result? = null
 
     /** Asks for GPS for bike rides; resolves to whether it's allowed. */
+    /** The phone's location (GPS) switch is on. */
+    private fun locationOn(): Boolean {
+        val manager = getSystemService(LOCATION_SERVICE) as android.location.LocationManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            manager.isLocationEnabled
+        } else {
+            manager.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)
+        }
+    }
+
     private fun requestLocation(result: MethodChannel.Result) {
         if (RideService.locationAllowed(this) || !RideService.hasGps(this)) {
             result.success(RideService.locationAllowed(this))
@@ -549,6 +577,7 @@ class MainActivity : FlutterActivity() {
         }
         pendingLocation?.success(false)
         pendingLocation = result
+        getSharedPreferences("fitns_ride", MODE_PRIVATE).edit().putBoolean("askedLocation", true).apply()
         requestPermissions(
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,

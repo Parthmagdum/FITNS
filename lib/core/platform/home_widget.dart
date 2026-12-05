@@ -160,6 +160,8 @@ List<bool> trainedDaysOfWeek(Iterable<DateTime> workouts, DateTime today) {
       'steps' => (path: '/steps', go: false),
       'body' => (path: '/body', go: true),
       'cycling' => (path: '/cycling', go: false),
+      // Start ride outside the app, before location was allowed.
+      'rideStart' => (path: '/cycling/start', go: false),
       _ => null,
     };
 

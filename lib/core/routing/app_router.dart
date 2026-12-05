@@ -155,6 +155,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/steps', builder: (_, _) => const StepsScreen()),
       GoRoute(path: '/cycling', builder: (_, _) => const CyclingScreen()),
+      GoRoute(
+        path: '/cycling/start',
+        builder: (_, _) => const CyclingScreen(autoStart: true),
+      ),
       GoRoute(path: '/water', builder: (_, _) => const WaterScreen()),
       GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupScreen()),

@@ -328,7 +328,6 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
     Icons.fitness_center,
     Icons.restaurant,
     Icons.monitor_weight,
-    Icons.settings,
   ];
 
   Widget _ring(Offset at, double p, Color color) {

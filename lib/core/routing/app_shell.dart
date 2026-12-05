@@ -15,8 +15,8 @@ import 'floating_tab_bar.dart';
 import 'quick_add.dart';
 
 /// The four tabs: icon, selected icon, label. In the FITNS button's menu.
-/// Settings isn't one: the FITNS button lists it after them, and the gear
-/// at the top of Today opens it too.
+/// Settings isn't one: the FITNS button's tap sheet lists it after them
+/// (not the hold menu), and the gear at the top of Today opens it too.
 const _tabs = <TabSpec>[
   (Icons.today_outlined, Icons.today, 'Today'),
   (Icons.fitness_center_outlined, Icons.fitness_center, 'Workouts'),
@@ -53,7 +53,10 @@ class AppShell extends ConsumerWidget {
           opensPage: true,
           run: (context, ref) async => _select(i),
         ),
-      // Not a tab, but with them, as in XPENC: every page in one place.
+    ];
+    // Not a tab, but on the tap sheet after them, as in XPENC. Not in the
+    // hold menu.
+    final sheetPages = <QuickAction>[
       (
         label: 'Settings',
         icon: Icons.settings,
@@ -81,6 +84,7 @@ class AppShell extends ConsumerWidget {
                 child: QuickAddButton(
                   glass: AppSurface.isGlass(context),
                   tabs: tabs,
+                  sheetPages: sheetPages,
                   currentTab: shell.currentIndex,
                 ),
               ),

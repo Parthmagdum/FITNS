@@ -156,6 +156,7 @@ class QuickAddButton extends ConsumerStatefulWidget {
     super.key,
     this.glass = false,
     this.tabs = const [],
+    this.sheetPages = const [],
     this.currentTab = -1,
   });
 
@@ -163,6 +164,10 @@ class QuickAddButton extends ConsumerStatefulWidget {
 
   /// The tabs, as actions that switch to them.
   final List<QuickAction> tabs;
+
+  /// Pages after the tabs on the tap sheet only, not in the hold menu
+  /// (Settings).
+  final List<QuickAction> sheetPages;
 
   /// Which of [tabs] is showing, marked in the menu.
   final int currentTab;
@@ -322,7 +327,7 @@ class _QuickAddButtonState extends ConsumerState<QuickAddButton> {
         onTap: () => showQuickAddSheet(
           context,
           ref,
-          tabs: widget.tabs,
+          tabs: [...widget.tabs, ...widget.sheetPages],
           currentTab: widget.currentTab,
           origin: _centre(),
         ),

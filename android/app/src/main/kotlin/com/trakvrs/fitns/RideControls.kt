@@ -31,6 +31,7 @@ object RideControls {
     private const val START_REQUEST = 4201
     private const val STOP_REQUEST = 4202
     private const val OPEN_REQUEST = 4203
+    private const val ASK_REQUEST = 4204
 
     private fun service(context: Context, action: String, request: Int): PendingIntent {
         val intent = Intent(context, RideService::class.java).setAction(action)
@@ -42,8 +43,20 @@ object RideControls {
         }
     }
 
+    /**
+     * Start ride. Location must be asked for first, and only an open app
+     * can ask: until it's allowed, this opens FITNS to ask and then start.
+     */
     fun startIntent(context: Context): PendingIntent =
-        service(context, RideService.ACTION_START, START_REQUEST)
+        if (needsLocation(context)) {
+            FitnsWidget.open(context, "rideStart", ASK_REQUEST)
+        } else {
+            service(context, RideService.ACTION_START, START_REQUEST)
+        }
+
+    /** The phone has GPS and FITNS may not use it yet. */
+    fun needsLocation(context: Context): Boolean =
+        RideService.hasGps(context) && !RideService.locationAllowed(context)
 
     fun stopIntent(context: Context): PendingIntent =
         service(context, RideService.ACTION_STOP, STOP_REQUEST)
@@ -217,22 +230,29 @@ class RideTile : TileService() {
         super.onClick()
         if (RideService.isRunning(this)) {
             RideService.stop(this)
+        } else if (RideControls.needsLocation(this)) {
+            // Location first, and only the app can ask: it asks, then starts.
+            open("rideStart")
         } else if (!RideService.start(this)) {
             // Android wouldn't start it from here: open the Cycling page.
-            open()
+            open("cycling")
         }
         show()
     }
 
-    private fun open() {
-        val pending = RideControls.openIntent(this)
+    private fun open(page: String) {
+        val pending = if (page == "rideStart") {
+            RideControls.startIntent(this)
+        } else {
+            RideControls.openIntent(this)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(pending)
         } else {
             @Suppress("DEPRECATION")
             startActivityAndCollapse(
                 Intent(this, MainActivity::class.java)
-                    .putExtra(WaterBar.EXTRA_OPEN, "cycling")
+                    .putExtra(WaterBar.EXTRA_OPEN, page)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }

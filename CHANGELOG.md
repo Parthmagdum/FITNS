@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.32 — 2026-12-05
+
+**Start ride asks for location first**
+- Tapping Start ride now explains why FITNS wants location (GPS distance
+  and speed, only while riding), asks for it, and then starts the ride.
+- If location was refused for good, it offers to open Settings; if the
+  phone's location switch is off, it offers to turn it on. "Ride without
+  GPS" still works: the ride counts pedal turns and time.
+- Start ride from the notification bar, the widget or the Quick Settings
+  tile opens FITNS to ask first when location isn't allowed yet, then
+  starts the ride. Once allowed, they start it straight away as before.
+
+**Hold menu**
+- Settings is off the hold menu again. It stays on the tap sheet and
+  behind the gear on Today.
+
 ## 0.1.31 — 2026-12-05
 
 **Settings on the FITNS button**
