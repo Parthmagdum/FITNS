@@ -124,6 +124,8 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "drainLog" -> result.success(StepLog.drain(this))
+                // Screen-off breaks, for automatic sleep (ScreenLog.kt).
+                "drainScreen" -> result.success(ScreenLog.drain(this))
                 // Battery savers (ColorOS, MIUI, One UI...) kill background
                 // services of optimized apps: then steps stop counting.
                 "batteryRestricted" -> result.success(batteryRestricted())

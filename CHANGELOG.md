@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.36 — 2026-12-05
+
+**Sleep by itself, and a livelier look**
+- **Automatic sleep.** When the phone goes dark at night (screen off or
+  switched off) and you unlock it in the morning, FITNS logs that as your
+  sleep. A quick look at the time in the night still counts as one
+  night. A night you logged yourself is left alone. Needs step counting
+  all day (on by default); turn it off in Settings → Steps & activity →
+  Log sleep by itself.
+- **New page titles**: bigger and bolder, with an orange full stop. They
+  rise into place when a page opens, spring when tapped (and take you
+  back to the top), and shrink into the bar as you scroll.
+- Cards flow in one after another when a page first opens; the FITNS
+  button pops in.
+- **Tab bar**: a compact capsule in the middle instead of the full width.
+  Holding it no longer asks: it draws itself into the FITNS button in the
+  corner, with an animation.
+- **Hold menu**: the pages now spread evenly over the outer ring, with no
+  gap where Settings used to be.
+
 ## 0.1.35 — 2026-12-05
 
 **AI button in the corner, ride fixes**

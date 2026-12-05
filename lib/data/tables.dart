@@ -301,6 +301,10 @@ class Settings extends Table {
   BoolColumn get mealReminders =>
       boolean().withDefault(const Constant(false))();
 
+  /// Sleep logged by itself from the phone left dark overnight
+  /// (lib/core/sleep/auto_sleep.dart). Schema v23.
+  BoolColumn get autoSleep => boolean().withDefault(const Constant(true))();
+
   /// Minutes after midnight for the bedtime reminder; null = off.
   /// Schema v11.
   IntColumn get bedtimeReminderMinute => integer().nullable()();

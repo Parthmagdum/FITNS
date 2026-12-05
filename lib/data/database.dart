@@ -124,7 +124,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -244,6 +244,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(progressPhotos, progressPhotos.pose);
       }
       if (from < 22) await m.addColumn(settings, settings.mealReminders);
+      if (from < 23) await m.addColumn(settings, settings.autoSleep);
       if (from < 11) {
         for (final column in <GeneratedColumn>[
           settings.waterIntervalMinutes,
@@ -1798,6 +1799,12 @@ class AppDatabase extends _$AppDatabase {
       quality: Value(quality),
     ),
   );
+
+  /// Moves a night's wake-up to [wokeAt] — it carried on.
+  Future<void> updateSleepWoke(int id, DateTime wokeAt) =>
+      (update(sleepLogs)..where((s) => s.id.equals(id))).write(
+        SleepLogsCompanion(wokeAt: Value(wokeAt)),
+      );
 
   Future<void> deleteSleep(int id) =>
       (delete(sleepLogs)..where((s) => s.id.equals(id))).go();

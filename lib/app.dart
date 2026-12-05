@@ -5,6 +5,7 @@ import 'core/branding/app_info.dart';
 import 'core/dates.dart';
 import 'core/notifications/reminders.dart';
 import 'core/notifications/water_bar.dart';
+import 'core/sleep/auto_sleep.dart';
 import 'core/platform/health_connect.dart';
 import 'core/platform/home_widget.dart';
 import 'core/routing/app_router.dart';
@@ -32,6 +33,7 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       final water = ref.read(waterBarProvider);
       water.listen(onLogged: _drainWater, onOpen: _openPage);
       _drainWater();
+      _autoSleep();
       water.takeOpen().then((page) {
         if (page != null) _openPage(page);
       });
@@ -89,6 +91,25 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     ref.invalidate(restAlertStatusProvider);
     _syncHealth();
     _drainWater();
+    _autoSleep();
+  }
+
+  var _sleeping = false;
+
+  /// Books last night from the phone left dark, if it's on and not logged.
+  Future<void> _autoSleep() async {
+    if (_sleeping || !mounted) return;
+    _sleeping = true;
+    try {
+      final breaks = await ref.read(screenBreaksProvider).drain();
+      if (breaks.isEmpty || !mounted) return;
+      final db = ref.read(dbProvider);
+      final settings = await db.getSettings();
+      if (!settings.autoSleep) return;
+      await bookAutoSleep(db, breaks);
+    } finally {
+      _sleeping = false;
+    }
   }
 
   /// Once connected, a quiet Health Connect sync each time FITNS opens.

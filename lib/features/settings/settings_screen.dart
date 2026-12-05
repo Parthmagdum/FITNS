@@ -122,6 +122,12 @@ const _searchable = <_Found>[
     words: 'water drink',
   ),
   (
+    title: 'Log sleep by itself',
+    page: 'Steps & activity',
+    route: '/settings/activity',
+    words: 'sleep automatic auto night bed screen',
+  ),
+  (
     title: 'Daily reminders',
     page: 'Notifications',
     route: '/settings/notifications',

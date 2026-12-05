@@ -1,0 +1,4 @@
+- Sleep logs itself: phone dark at night until you unlock it in the morning
+- Bigger, bolder page titles that animate in; tap one to jump to the top
+- Smaller tab bar; hold it and it turns into the FITNS button
+- Hold menu pages spread out, no gap; little animations all round

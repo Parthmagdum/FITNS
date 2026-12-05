@@ -8,6 +8,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/providers.dart';
 
+import '../branding/fitns_logo.dart';
+import '../theme/app_theme.dart';
 import '../theme/glass.dart';
 import 'coach_marks.dart';
 import 'first_run_tips.dart';
@@ -81,11 +83,21 @@ class AppShell extends ConsumerWidget {
                 padding: EdgeInsets.only(
                   bottom: ref.watch(navExtraInsetProvider),
                 ),
-                child: QuickAddButton(
-                  glass: AppSurface.isGlass(context),
-                  tabs: tabs,
-                  sheetPages: sheetPages,
-                  currentTab: shell.currentIndex,
+                // Pops in: on opening, and after the tab bar turned into it.
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 480),
+                  curve: Curves.easeOutBack,
+                  builder: (context, v, child) => Transform.scale(
+                    scale: 0.7 + 0.3 * v,
+                    child: Opacity(opacity: v.clamp(0.0, 1.0), child: child),
+                  ),
+                  child: QuickAddButton(
+                    glass: AppSurface.isGlass(context),
+                    tabs: tabs,
+                    sheetPages: sheetPages,
+                    currentTab: shell.currentIndex,
+                  ),
                 ),
               ),
             ),
@@ -176,10 +188,12 @@ extension on AppShell {
           ),
         ],
       ),
-      bottomNavigationBar: GestureDetector(
-        key: const Key('tab-bar'),
-        // A long press anywhere on the bar: the FITNS button back?
-        onLongPress: () => _offerButton(context, ref),
+      // A long press anywhere on the bar turns it into the FITNS button.
+      bottomNavigationBar: _BarToButton(
+        floating: floating,
+        labels: labels,
+        extra: extra,
+        tabCount: _tabs.length,
         // The tabs' tooltips would take the long press.
         child: TooltipVisibility(visible: false, child: bar),
       ),
@@ -187,47 +201,146 @@ extension on AppShell {
   }
 }
 
-/// Offers the FITNS button back, from a long press on the tab bar.
-Future<void> _offerButton(BuildContext context, WidgetRef ref) {
-  HapticFeedback.mediumImpact();
-  return showModalBottomSheet<void>(
-    useRootNavigator: true,
-    context: context,
-    builder: (sheet) {
-      final theme = Theme.of(sheet);
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+/// The tab bar, and on a long press its change into the FITNS button: the
+/// bar's capsule draws itself in to the orange disc in the corner, the
+/// FITNS mark comes up on it, and the button takes over right there.
+class _BarToButton extends ConsumerStatefulWidget {
+  const _BarToButton({
+    required this.floating,
+    required this.labels,
+    required this.extra,
+    required this.tabCount,
+    required this.child,
+  });
+
+  final bool floating;
+  final bool labels;
+  final double extra;
+  final int tabCount;
+  final Widget child;
+
+  @override
+  ConsumerState<_BarToButton> createState() => _BarToButtonState();
+}
+
+class _BarToButtonState extends ConsumerState<_BarToButton>
+    with SingleTickerProviderStateMixin {
+  late final _morph = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+  );
+
+  Future<void> _start() async {
+    if (_morph.isAnimating || _morph.value > 0) return;
+    HapticFeedback.mediumImpact();
+    await _morph.forward();
+    if (!mounted) return;
+    HapticFeedback.lightImpact();
+    await setTabBarNav(ref, false);
+  }
+
+  @override
+  void dispose() {
+    _morph.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final safe = MediaQuery.viewPaddingOf(context).bottom;
+    return GestureDetector(
+      key: const Key('tab-bar'),
+      onLongPress: _start,
+      child: AnimatedBuilder(
+        animation: _morph,
+        child: widget.child,
+        builder: (context, bar) {
+          final t = _morph.value;
+          if (t == 0) return bar!;
+          final e = Curves.easeInOutCubic.transform(t);
+          return Stack(
+            clipBehavior: Clip.none,
             children: [
-              Text('Use the FITNS button?', style: theme.textTheme.titleLarge),
-              const SizedBox(height: 6),
-              Text(
-                'The button in the corner replaces the tab bar: tap it for '
-                'every page and Quick add, or hold it and slide for '
-                'shortcuts.',
-                style: theme.textTheme.bodyMedium,
+              Opacity(
+                opacity: (1 - t * 4).clamp(0.0, 1.0),
+                child: IgnorePointer(child: bar),
               ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(sheet);
-                  setTabBarNav(ref, false);
-                },
-                child: const Text('Switch to the FITNS button'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(sheet),
-                child: const Text('Keep the tab bar'),
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final Rect start;
+                    if (widget.floating) {
+                      final h = FloatingTabBar.heightFor(labels: widget.labels);
+                      final w = (box.maxWidth - 32).clamp(
+                        0.0,
+                        FloatingTabBar.widthFor(widget.tabCount),
+                      );
+                      final bottom = (safe < 10 ? 10.0 : safe) + widget.extra;
+                      start = Rect.fromLTWH(
+                        (box.maxWidth - w) / 2,
+                        box.maxHeight - bottom - h,
+                        w,
+                        h,
+                      );
+                    } else {
+                      start = Offset.zero & box.biggest;
+                    }
+                    const size = QuickAddButton.size;
+                    final end = Rect.fromLTWH(
+                      box.maxWidth - 16 - size,
+                      box.maxHeight -
+                          (safe < 16 ? 16.0 : safe) -
+                          widget.extra -
+                          size,
+                      size,
+                      size,
+                    );
+                    final rect = Rect.lerp(start, end, e)!;
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fromRect(
+                          rect: rect,
+                          child: Opacity(
+                            opacity: (t * 5).clamp(0.0, 1.0),
+                            child: DecoratedBox(
+                              decoration: ShapeDecoration(
+                                shape: const StadiumBorder(),
+                                gradient: theme.accentGradient,
+                                shadows: [
+                                  BoxShadow(
+                                    color: theme.accent.withValues(
+                                      alpha: 0.4 * e,
+                                    ),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: Opacity(
+                                  opacity: ((t - 0.55) / 0.45).clamp(0.0, 1.0),
+                                  child: Transform.rotate(
+                                    angle: (1 - e) * -1.2,
+                                    child: const FitnsLogo(size: 34),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ],
-          ),
-        ),
-      );
-    },
-  );
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// The tabs side by side: swipe left or right to move to the next one, as

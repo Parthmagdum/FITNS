@@ -49,8 +49,13 @@ class StepCounterService : Service(), SensorEventListener {
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
-                Intent.ACTION_SCREEN_OFF -> listen(live = false)
+                Intent.ACTION_SCREEN_OFF -> {
+                    ScreenLog.off(context)
+                    listen(live = false)
+                }
+                Intent.ACTION_SHUTDOWN -> ScreenLog.off(context)
                 else -> {
+                    if (intent.action == Intent.ACTION_USER_PRESENT) ScreenLog.unlocked(context)
                     listen(live = true)
                     (getSystemService(SENSOR_SERVICE) as SensorManager).flush(this@StepCounterService)
                 }
@@ -86,7 +91,10 @@ class StepCounterService : Service(), SensorEventListener {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SHUTDOWN)
         }
+        // For automatic sleep: back after a reboot, maybe already unlocked.
+        ScreenLog.started(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(screen, filter, RECEIVER_NOT_EXPORTED)
         } else {

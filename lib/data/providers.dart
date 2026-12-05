@@ -11,6 +11,7 @@ import '../core/motion/motion_sensors.dart';
 import '../core/notifications/reminders.dart';
 import '../core/notifications/rest_alerts.dart';
 import '../core/notifications/water_bar.dart';
+import '../core/sleep/auto_sleep.dart';
 import '../core/platform/barcode_scanner.dart';
 import '../core/platform/document_files.dart';
 import '../core/platform/health_connect.dart';
@@ -677,6 +678,11 @@ final waterPresetsProvider = Provider<List<int>>((ref) {
 });
 
 final waterBarProvider = Provider<WaterBar>((ref) => const WaterBar());
+
+/// Screen-off breaks from Android, for automatic sleep.
+final screenBreaksProvider = Provider<ScreenBreaks>(
+  (ref) => const ScreenBreaks(),
+);
 
 /// What the water tracker in the notification bar should show right now.
 /// Null until the data it's made from has loaded.

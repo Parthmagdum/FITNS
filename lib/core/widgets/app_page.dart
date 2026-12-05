@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/glass.dart';
@@ -32,18 +33,17 @@ class AppPage extends StatelessWidget {
   /// Pinned under the list, above the system bar — a primary action.
   final Widget? bottom;
 
-  /// The big title over a tab, as in XPENC: Inter at 36, heavy and tight.
+  /// The big title over a tab: Inter at 46, black-heavy and tight.
   static TextStyle? largeTitle(ThemeData theme) =>
       theme.textTheme.headlineMedium?.copyWith(
-        fontSize: 36,
-        height: 1.1,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -1.3,
+        fontSize: 46,
+        height: 1.0,
+        fontWeight: FontWeight.w900,
+        letterSpacing: -2.2,
       );
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final glass = AppSurface.of(context).backdrop;
     // Over the floating tab bar, which the page runs on beneath: the page's
     // bottom padding includes the bar, the system's doesn't.
@@ -68,38 +68,23 @@ class AppPage extends StatelessWidget {
             ),
       body: CustomScrollView(
         slivers: [
-          // The large title takes the expanded style from headlineMedium;
-          // only here is it XPENC's size, so other headlines keep theirs.
-          if (glass != null)
-            // Glass: the wallpaper itself behind the title, frosting as it
-            // collapses — no grey band, nothing showing through.
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: 156,
-              toolbarHeight: 64,
-              backgroundColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              scrolledUnderElevation: 0,
-              actions: actions,
-              flexibleSpace: _GlassHeader(
-                title: title,
-                backdrop: glass,
-                actions: actions?.length ?? 0,
-              ),
-            )
-          else
-            Theme(
-              data: theme.copyWith(
-                textTheme: theme.textTheme.copyWith(
-                  headlineMedium: largeTitle(theme),
-                ),
-              ),
-              child: SliverAppBar.large(
-                expandedHeight: 156,
-                title: Text(title),
-                actions: actions,
-              ),
+          // One header in every theme: the big title, shrinking into the
+          // bar as the page scrolls.
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 164,
+            toolbarHeight: 64,
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
+            actions: actions,
+            flexibleSpace: _Header(
+              title: title,
+              backdrop: glass,
+              actions: actions?.length ?? 0,
+              back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
             ),
+          ),
           SliverPadding(
             // Clear of the FAB and of the FITNS button in the corner.
             padding: EdgeInsets.fromLTRB(
@@ -108,7 +93,12 @@ class AppPage extends StatelessWidget {
               16,
               96 + MediaQuery.paddingOf(context).bottom,
             ),
-            sliver: SliverList.list(children: children),
+            sliver: SliverList.list(
+              children: [
+                for (final (i, child) in children.indexed)
+                  _Entrance(index: i, child: child),
+              ],
+            ),
           ),
         ],
       ),
@@ -118,24 +108,64 @@ class AppPage extends StatelessWidget {
 
 /// A bold card on the orange gradient, for the one thing a screen is about
 /// — starting a workout, the day's headline.
-/// A tab page's header under Glass: its slice of the wallpaper, the large
-/// title shrinking into the bar as the page scrolls, and a frost and a
-/// hairline once it has.
-class _GlassHeader extends StatelessWidget {
-  const _GlassHeader({
+/// A tab page's header: the big title with an orange full stop, which
+/// rises into place when the page opens, springs when tapped (and takes
+/// the page back to the top), and shrinks into the bar as the page
+/// scrolls. Under Glass the wallpaper shows behind it, frosting as it
+/// collapses; elsewhere the page's own colour.
+class _Header extends StatefulWidget {
+  const _Header({
     required this.title,
     required this.backdrop,
     required this.actions,
+    required this.back,
   });
 
   final String title;
-  final GlassBackdrop backdrop;
+  final GlassBackdrop? backdrop;
   final int actions;
+
+  /// A back button in the bar: the collapsed title moves clear of it.
+  final bool back;
+
+  @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> with TickerProviderStateMixin {
+  late final _enter = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  )..forward();
+  late final _poke = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  );
+
+  void _tap() {
+    HapticFeedback.selectionClick();
+    _poke.forward(from: 0);
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position != null && position.pixels > 0) {
+      position.animateTo(
+        0,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    _poke.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tone = backdrop.tone;
+    final backdrop = widget.backdrop;
     final settings = context
         .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
     final span = settings == null
@@ -149,45 +179,175 @@ class _GlassHeader extends StatelessWidget {
             1.0,
           );
     final big = AppPage.largeTitle(theme);
-    final size = lerpDouble(20, big?.fontSize ?? 36, t)!;
-    final veil = tone.isDark
-        ? Colors.black.withValues(alpha: 0.28 * (1 - t))
-        : Colors.white.withValues(alpha: 0.45 * (1 - t));
-    return GlassWallpaper(
-      backdrop: backdrop,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ColoredBox(color: veil),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 0.5,
-            child: ColoredBox(
-              color: tone.separator.withValues(
-                alpha: tone.separator.a * (1 - t),
+    final size = lerpDouble(21, big?.fontSize ?? 46, t)!;
+    final separator = backdrop?.tone.separator ?? theme.dividerColor;
+    final Widget background;
+    if (backdrop != null) {
+      final tone = backdrop.tone;
+      final veil = tone.isDark
+          ? Colors.black.withValues(alpha: 0.28 * (1 - t))
+          : Colors.white.withValues(alpha: 0.45 * (1 - t));
+      background = GlassWallpaper(
+        backdrop: backdrop,
+        child: ColoredBox(color: veil),
+      );
+    } else {
+      background = ColoredBox(
+        color: Color.lerp(
+          theme.colorScheme.surfaceContainer,
+          theme.scaffoldBackgroundColor,
+          t,
+        )!,
+      );
+    }
+    final title = AnimatedBuilder(
+      animation: Listenable.merge([_enter, _poke]),
+      builder: (context, _) {
+        final e = Curves.easeOutCubic.transform(_enter.value);
+        final dot = Curves.elasticOut.transform(
+          const Interval(0.45, 1).transform(_enter.value),
+        );
+        // A spring: up, a little past, settle.
+        final p = _poke.value == 0
+            ? 0.0
+            : math.sin(math.pi * 2 * _poke.value) * (1 - _poke.value) * 0.08;
+        return Opacity(
+          opacity: e,
+          child: Transform.translate(
+            offset: Offset(0, (1 - e) * 22),
+            child: Transform.scale(
+              scale: 1 + p,
+              alignment: Alignment.bottomLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: big?.copyWith(
+                        fontSize: size,
+                        letterSpacing: lerpDouble(-0.4, big.letterSpacing, t),
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  // The full stop, in the accent: it pops in last.
+                  Padding(
+                    padding: EdgeInsets.only(
+                      left: size * 0.06,
+                      bottom: size * 0.16,
+                    ),
+                    child: Transform.scale(
+                      scale: dot,
+                      child: Container(
+                        width: size * 0.2,
+                        height: size * 0.2,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: theme.accentGradient,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          Positioned(
-            left: 20,
-            right: 16 + 48.0 * actions * (1 - t),
-            // Collapsed: centred in the 64-point bar.
-            bottom: lerpDouble((64 - size * 1.2) / 2, 14, t),
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: big?.copyWith(
-                fontSize: size,
-                letterSpacing: lerpDouble(-0.3, big.letterSpacing, t),
-                color: theme.colorScheme.onSurface,
-              ),
+        );
+      },
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        background,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 0.5,
+          child: ColoredBox(
+            color: separator.withValues(alpha: separator.a * (1 - t)),
+          ),
+        ),
+        Positioned(
+          left: 20 + (widget.back ? 48.0 * (1 - t) : 0),
+          right: 16 + 48.0 * widget.actions * (1 - t),
+          // Collapsed: centred in the 64-point bar.
+          bottom: lerpDouble((64 - size * 1.1) / 2, 16, t),
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: GestureDetector(
+              key: const Key('page-title'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _tap,
+              child: title,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A page's cards coming in one after another the first time it shows:
+/// up a little and in from clear.
+class _Entrance extends StatefulWidget {
+  const _Entrance({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_Entrance> createState() => _EntranceState();
+}
+
+class _EntranceState extends State<_Entrance>
+    with SingleTickerProviderStateMixin {
+  late final _in = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+  );
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    final delay = 40 * math.min<int>(widget.index, 8);
+    if (delay == 0) {
+      _in.forward();
+    } else {
+      _wait = Timer(Duration(milliseconds: delay), () {
+        if (mounted) _in.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _in.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _in,
+      child: widget.child,
+      builder: (context, child) {
+        if (_in.isCompleted) return child!;
+        final e = Curves.easeOutCubic.transform(_in.value);
+        return Opacity(
+          opacity: e,
+          child: Transform.translate(
+            offset: Offset(0, (1 - e) * 18),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }

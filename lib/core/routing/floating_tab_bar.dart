@@ -36,6 +36,9 @@ class FloatingTabBar extends StatelessWidget {
   /// The capsule's height, with labels and without.
   static double heightFor({required bool labels}) => labels ? 62 : 54;
 
+  /// The capsule's width: snug around the tabs, not the whole screen.
+  static double widthFor(int tabs) => tabs * 74.0 + 8;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -115,7 +118,7 @@ class FloatingTabBar extends StatelessWidget {
           child: Align(
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: BoxConstraints(maxWidth: widthFor(tabs.length)),
               child: SizedBox(height: height, child: capsule),
             ),
           ),

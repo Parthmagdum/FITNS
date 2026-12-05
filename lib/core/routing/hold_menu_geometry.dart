@@ -61,7 +61,8 @@ List<Offset> holdMenuCenters(
   final radius = ring < _radii.length
       ? _radii[ring]
       : _radii.last + 72.0 * (ring - _radii.length + 1);
-  final capacity = math.max(fanRings.last, pages);
+  // Spread over the whole arc, however many: no gap where one used to be.
+  final capacity = pages;
   return [
     ...inner,
     for (var i = 0; i < pages; i++)

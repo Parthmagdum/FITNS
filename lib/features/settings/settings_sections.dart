@@ -177,6 +177,24 @@ class ActivitySettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const SectionLabel('Sleep'),
+        Card(
+          child: SwitchListTile(
+            key: const Key('auto-sleep'),
+            secondary: const Icon(Icons.bedtime_outlined),
+            title: const Text('Log sleep by itself'),
+            subtitle: Text(
+              stepStatus == StepSensorStatus.granted && settings.allDaySteps
+                  ? 'Phone off or locked at night until you unlock it in '
+                        'the morning is logged as sleep. A quick look at '
+                        'night still counts as one night.'
+                  : 'Needs step counting all day, which notices when the '
+                        'phone goes dark.',
+            ),
+            value: settings.autoSleep,
+            onChanged: (on) => save(SettingsCompanion(autoSleep: Value(on))),
+          ),
+        ),
       ],
     );
   }

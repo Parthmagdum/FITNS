@@ -1423,8 +1423,8 @@ void main() {
     final button = tester.getCenter(find.byKey(const Key('quick-add')));
     expect(button.dx, greaterThan(300));
     expect(button.dy, greaterThan(700));
-    // The last page on the outer ring, up and to the left: Body.
-    await holdAndSlide(tester, const Offset(-204, -134));
+    // The last page on the outer ring, a little above straight left: Body.
+    await holdAndSlide(tester, const Offset(-236, -63));
     expect(
       tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
       3,
@@ -1496,6 +1496,37 @@ void main() {
     await tester.tap(find.text('Undo'));
     await settle(tester);
     expect(find.text('12.0 km · 30m'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('sleep logs itself unless turned off; a tap on the big title '
+      'goes back to the top', (tester) async {
+    final db = await pumpApp(tester);
+    expect((await tester.runAsync(db.getSettings))!.autoSleep, isTrue);
+    await openSettings(tester);
+    await openSettingsPage(tester, 'settings-activity');
+    await scrollToMiddle(tester, find.byKey(const Key('auto-sleep')));
+    await tester.tap(find.byKey(const Key('auto-sleep')));
+    await settle(tester);
+    expect((await tester.runAsync(db.getSettings))!.autoSleep, isFalse);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+
+    await goToTab(tester, 'Food');
+    final title = find.byKey(const Key('page-title')).hitTestable().first;
+    final list = Scrollable.of(tester.element(title)).position;
+    await tester.dragFrom(
+      tester.getCenter(title) + const Offset(0, 260),
+      const Offset(0, -300),
+    );
+    await settle(tester);
+    expect(list.pixels, greaterThan(0));
+    await tester.tap(find.byKey(const Key('page-title')).hitTestable().first);
+    await settle(tester);
+    expect(list.pixels, 0);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
@@ -1838,10 +1869,11 @@ void main() {
       tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
       2,
     );
-    // A long press on the bar offers the button back.
+    // A long press on the bar turns it straight into the button — no
+    // question first.
     await tester.longPress(find.byKey(const Key('tab-bar')));
     await settle(tester);
-    await tester.tap(find.text('Switch to the FITNS button'));
+    expect(find.text('Switch to the FITNS button'), findsNothing);
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.navStyle, 'button');
     expect(find.byKey(const Key('quick-add')), findsOneWidget);
