@@ -38,6 +38,11 @@ void main() {
     final file = File('${dir.path}/fitns.db');
     final db = AppDatabase(NativeDatabase(file));
     await db.addBodyEntries(DateTime(2026, 10, 28), {BodyMetric.weight: 72500});
+    if (schema < 22) {
+      await db.customStatement(
+        'ALTER TABLE settings DROP COLUMN meal_reminders',
+      );
+    }
     if (schema < 21) {
       await db.customStatement('ALTER TABLE progress_photos DROP COLUMN pose');
     }
@@ -212,6 +217,7 @@ void main() {
     (11, '0.1.4'),
     (12, '0.1.6'),
     (20, '0.1.26'),
+    (21, '0.1.30'),
   ]) {
     test(
       'a $release database (schema $schema) upgrades and keeps its data',

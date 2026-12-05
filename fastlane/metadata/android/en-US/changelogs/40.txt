@@ -1,0 +1,3 @@
+- Settings is on the FITNS button, next to the pages
+- One switch for daily reminders: train, drink water, log meals
+- New meal reminders; reminders stay quiet once that thing is done today

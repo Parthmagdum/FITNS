@@ -136,9 +136,12 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 _Page(
                   title: SetupScreen.titles[4],
                   intro:
-                      'Nudges to train, drink water, weigh in and go to bed. '
-                      'All off unless you turn them on.',
-                  children: [ReminderTiles(settings: settings)],
+                      'Nudges to train, drink water, log meals, weigh in and '
+                      'go to bed. All off unless you turn them on.',
+                  children: [
+                    Card(child: DailyRemindersSwitch(settings: settings)),
+                    ReminderTiles(settings: settings),
+                  ],
                 ),
               ],
             ),

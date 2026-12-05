@@ -386,6 +386,23 @@ final restAlertsProvider = Provider<RestAlerts>((ref) => const RestAlerts());
 
 final remindersProvider = Provider<Reminders>((ref) => const Reminders());
 
+/// What's done today, for the reminders to skip. Null until loaded.
+final doneTodayProvider = Provider<DoneToday?>((ref) {
+  final today = ref.watch(todayProvider);
+  final logs = ref.watch(foodLogsProvider(today)).valueOrNull;
+  final last = ref.watch(lastWorkoutProvider);
+  if (logs == null || last.isLoading) return null;
+  final active = ref.watch(activeWorkoutProvider).valueOrNull;
+  bool isToday(DateTime? t) => t != null && isSameDay(t, today);
+  return (
+    day: today,
+    meals: {for (final l in logs) l.meal},
+    trained:
+        isToday(last.valueOrNull?.workout.startedAt) ||
+        isToday(active?.startedAt),
+  );
+});
+
 /// Whether rest alerts can reach a locked phone. Invalidated on resume — the
 /// user may have just changed it in system settings.
 final restAlertStatusProvider = FutureProvider.autoDispose<RestAlertStatus>(

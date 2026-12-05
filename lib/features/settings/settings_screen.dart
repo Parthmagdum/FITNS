@@ -122,6 +122,18 @@ const _searchable = <_Found>[
     words: 'water drink',
   ),
   (
+    title: 'Daily reminders',
+    page: 'Notifications',
+    route: '/settings/notifications',
+    words: 'remind workout water food meal notification',
+  ),
+  (
+    title: 'Meal reminders',
+    page: 'Notifications',
+    route: '/settings/notifications',
+    words: 'food breakfast lunch dinner log',
+  ),
+  (
     title: 'Reminders',
     page: 'Notifications',
     route: '/settings/notifications',
@@ -398,7 +410,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           key: Key('settings-notifications'),
           icon: Icons.notifications_none,
           title: 'Notifications',
-          subtitle: 'Reminders, rest alerts, notification bar',
+          subtitle: 'Workout, water and meal reminders, notification bar',
           route: '/settings/notifications',
         ),
       ]),

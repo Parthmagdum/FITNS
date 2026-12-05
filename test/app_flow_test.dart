@@ -164,6 +164,9 @@ Future<void> openSettingsPage(
   String key, {
   bool up = false,
 }) async {
+  // From the top of the page, then down to it.
+  await tester.drag(pageScrollable, const Offset(0, 3000));
+  await settle(tester);
   await scrollToMiddle(tester, find.byKey(Key(key)), up: up);
   await tester.tap(find.byKey(Key(key)));
   await settle(tester);
@@ -2101,17 +2104,37 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Settings is only behind the gear: sorted into pages, each '
-      'opens, and search finds a setting', (tester) async {
-    await pumpApp(tester);
-    // Not on the FITNS button's sheet any more.
+  testWidgets('Settings is on the FITNS button (as in XPENC) and the gear: '
+      'sorted into pages, each opens, and search finds a setting', (
+    tester,
+  ) async {
+    final db = await pumpApp(tester);
+    // On the FITNS button's sheet, after the tabs: it opens the page.
     await tester.tap(find.byKey(const Key('quick-add')));
     await settle(tester);
-    expect(find.text('Settings'), findsNothing);
-    await tester.tap(find.text('Today').last);
+    await tester.tap(find.text('Settings').last);
     await settle(tester);
+    expect(find.byKey(const Key('settings-search')), findsOneWidget);
+    // The PageView stays on Today: Settings isn't a tab.
+    await tester.pageBack();
+    await settle(tester);
+    expect(
+      tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
+      0,
+    );
 
+    // Daily reminders: one switch for workout, water and meals.
     await openSettings(tester);
+    await openSettingsPage(tester, 'settings-notifications');
+    await tester.tap(find.byKey(const Key('daily-reminders')));
+    await settle(tester);
+    final s = (await tester.runAsync(db.getSettings))!;
+    expect(s.workoutReminderMinute, 18 * 60);
+    expect(s.waterReminders, isTrue);
+    expect(s.mealReminders, isTrue);
+    expect(find.text('Meal reminders'), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
     for (final (key, title) in const [
       ('settings-you', 'You'),
       ('settings-activity', 'Steps & activity'),

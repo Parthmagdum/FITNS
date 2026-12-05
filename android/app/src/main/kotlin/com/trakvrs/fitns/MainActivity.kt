@@ -381,6 +381,16 @@ class MainActivity : FlutterActivity() {
                     Reminders.sync(this, call.arguments as? String ?: "[]")
                     result.success(null)
                 }
+                // What's done today: those reminders stay quiet.
+                "done" -> {
+                    Reminders.done(
+                        this,
+                        call.argument<String>("day") ?: "",
+                        call.argument<List<String>>("meals") ?: emptyList(),
+                        call.argument<Boolean>("trained") == true,
+                    )
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

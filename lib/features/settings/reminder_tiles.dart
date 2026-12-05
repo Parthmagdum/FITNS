@@ -111,6 +111,25 @@ class ReminderTiles extends ConsumerWidget {
             ),
           WaterReminderTiles(settings: settings),
           SwitchListTile(
+            key: const Key('meal-reminders'),
+            secondary: const Icon(Icons.restaurant_outlined),
+            title: const Text('Meal reminders'),
+            subtitle: Text(
+              settings.mealReminders
+                  ? [
+                      for (final MapEntry(key: meal, value: minute)
+                          in mealReminderTimes.entries)
+                        '${meal.label} ${_time(context, minute)}',
+                    ].join(' · ')
+                  : 'Off — a nudge to log breakfast, lunch and dinner',
+            ),
+            value: settings.mealReminders,
+            onChanged: (on) async {
+              if (on) await askToNotify();
+              await save(SettingsCompanion(mealReminders: Value(on)));
+            },
+          ),
+          SwitchListTile(
             secondary: const Icon(Icons.monitor_weight_outlined),
             title: const Text('Weekly weigh-in'),
             subtitle: Text(
@@ -204,6 +223,49 @@ class ReminderTiles extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The simple way: one switch for a workout, water and meal reminders,
+/// in the notification bar — each skipped once it's done that day.
+class DailyRemindersSwitch extends ConsumerWidget {
+  const DailyRemindersSwitch({super.key, required this.settings});
+
+  final SettingRow settings;
+
+  static bool allOn(SettingRow s) =>
+      s.workoutReminderMinute != null && s.waterReminders && s.mealReminders;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = allOn(settings);
+    return SwitchListTile(
+      key: const Key('daily-reminders'),
+      secondary: const Icon(Icons.notifications_active_outlined),
+      title: const Text('Daily reminders'),
+      subtitle: Text(
+        on
+            ? 'On: train, drink water and log meals. Each one stays quiet '
+                  "once it's done that day."
+            : 'One switch: reminders to train, drink water and log your '
+                  'meals, in the notification bar.',
+      ),
+      value: on,
+      onChanged: (value) async {
+        if (value) await ref.read(restAlertsProvider).requestNotifications();
+        await ref
+            .read(dbProvider)
+            .updateSettings(
+              SettingsCompanion(
+                workoutReminderMinute: Value(
+                  value ? settings.workoutReminderMinute ?? 18 * 60 : null,
+                ),
+                waterReminders: Value(value),
+                mealReminders: Value(value),
+              ),
+            );
+      },
     );
   }
 }

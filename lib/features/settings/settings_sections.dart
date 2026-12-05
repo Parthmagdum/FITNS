@@ -402,12 +402,14 @@ class NotificationSettingsScreen extends ConsumerWidget {
     return SettingsSubpage(
       title: 'Notifications',
       children: [
+        const SectionLabel('The simple way'),
+        Card(child: DailyRemindersSwitch(settings: c.settings)),
+        const SectionLabel('Reminders, one by one'),
+        ReminderTiles(settings: c.settings),
         const SectionLabel('Notification bar'),
         const Card(child: RideBarSwitch()),
         const SectionLabel('Workout alerts'),
         Card(child: _RestAlertTile()),
-        const SectionLabel('Reminders'),
-        ReminderTiles(settings: c.settings),
       ],
     );
   }

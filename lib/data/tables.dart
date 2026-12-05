@@ -296,6 +296,11 @@ class Settings extends Table {
   BoolColumn get waterInNotificationBar =>
       boolean().withDefault(const Constant(false))();
 
+  /// "Log your breakfast / lunch / dinner" at [mealReminderTimes], each
+  /// skipped once that meal is logged. Schema v22.
+  BoolColumn get mealReminders =>
+      boolean().withDefault(const Constant(false))();
+
   /// Minutes after midnight for the bedtime reminder; null = off.
   /// Schema v11.
   IntColumn get bedtimeReminderMinute => integer().nullable()();

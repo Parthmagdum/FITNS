@@ -124,7 +124,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -243,6 +243,7 @@ class AppDatabase extends _$AppDatabase {
       if (from < 21 && from >= 9) {
         await m.addColumn(progressPhotos, progressPhotos.pose);
       }
+      if (from < 22) await m.addColumn(settings, settings.mealReminders);
       if (from < 11) {
         for (final column in <GeneratedColumn>[
           settings.waterIntervalMinutes,

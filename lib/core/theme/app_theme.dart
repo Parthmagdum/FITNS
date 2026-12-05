@@ -255,7 +255,11 @@ class AppTheme {
           foregroundColor: Colors.white,
           minimumSize: const Size(64, 52),
           shape: controlShape,
-          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          textStyle: const TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -295,7 +299,11 @@ class AppTheme {
         backgroundColor: p.surfaceHigh,
         selectedColor: p.accent.withValues(alpha: 0.18),
         checkmarkColor: p.accent,
-        labelStyle: TextStyle(color: p.text, fontWeight: FontWeight.w500),
+        labelStyle: TextStyle(
+          fontFamily: AppTheme.fontFamily,
+          color: p.text,
+          fontWeight: FontWeight.w500,
+        ),
         side: BorderSide(color: p.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
@@ -316,6 +324,7 @@ class AppTheme {
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
+            fontFamily: AppTheme.fontFamily,
             fontSize: 12,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w600

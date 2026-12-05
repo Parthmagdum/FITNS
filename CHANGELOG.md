@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.31 — 2026-12-05
+
+**Settings on the FITNS button**
+- As in XPENC: tap (or hold) the FITNS button and Settings sits with the
+  pages. It opens the Settings page; it isn't a tab, so swiping still
+  moves between Today, Workouts, Food and Body. The gear on Today stays.
+
+**Reminders, made simple**
+- New "Daily reminders" switch (Settings → Notifications, and the setup
+  guide): one tap turns on reminders to train, drink water and log meals.
+- New meal reminders: "Log your breakfast / lunch / dinner" at 8:30,
+  13:00 and 20:00, with a Log food button.
+- Workout reminders get a Start workout button and open Workouts.
+- Each reminder stays quiet once it's done that day: the meal is logged,
+  you've trained, or you've reached your water goal.
+
+**Also**
+- Button and chip labels now use Inter like the rest of the app.
+- A walkthrough video of the app is attached to this release.
+
 ## 0.1.30 — 2026-12-05
 
 **Bike ride in the notification bar**

@@ -151,8 +151,8 @@ class NavigationSettingsScreen extends ConsumerWidget {
                 secondary: const Icon(Icons.apps),
                 title: const Text('Pages too'),
                 subtitle: const Text(
-                  'Today, Workouts, Food and Body on the outer ring '
-                  '(Go to).',
+                  'Today, Workouts, Food, Body and Settings on the outer '
+                  'ring (Go to).',
                 ),
                 value: ref.watch(holdTabsProvider),
                 onChanged: (v) {

@@ -13,7 +13,9 @@ import org.json.JSONArray
 import java.util.Calendar
 
 /**
- * Repeating reminders — train, drink water, weigh in. Water reminders carry
+ * Repeating reminders — train, drink water, log meals, weigh in. One that's
+ * already done today (a workout, the meal, the water goal) stays quiet.
+ * Water reminders carry
  * buttons to log a glass or snooze, handled in `WaterBar.kt`. Dart decides what they
  * are (`lib/core/notifications/reminders.dart`) and hands over the whole list
  * with [sync]; this keeps it in preferences, sets one system alarm per
@@ -74,10 +76,38 @@ object Reminders {
             return
         }
         val reminder = load(context).firstOrNull { it.id == id } ?: return
-        // A reminder to open the app while it's open is just noise.
-        if (!MainActivity.inForeground) show(context, reminder)
+        // A reminder to open the app while it's open is just noise, and so
+        // is one for something already done today.
+        if (!MainActivity.inForeground && !doneToday(context, id)) show(context, reminder)
         schedule(context, reminder)
         if (isWater(id)) WaterBar.refresh(context)
+    }
+
+    /** Dart says what's done on [day]: meals logged (Meal names) and a workout. */
+    fun done(context: Context, day: String, meals: List<String>, trained: Boolean) {
+        prefs(context).edit()
+            .putString(KEY_DONE_DAY, day)
+            .putString(KEY_DONE_MEALS, meals.joinToString(","))
+            .putBoolean(KEY_DONE_TRAINED, trained)
+            .apply()
+    }
+
+    private fun doneToday(context: Context, id: Int): Boolean {
+        if (isWater(id)) {
+            val (drunk, goal) = WaterBar.today(context)
+            return goal in 1..drunk
+        }
+        val p = prefs(context)
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+            .format(java.util.Date())
+        if (p.getString(KEY_DONE_DAY, null) != today) return false
+        return when {
+            isWorkout(id) -> p.getBoolean(KEY_DONE_TRAINED, false)
+            isMeal(id) -> MEALS.getOrNull(id - 500)?.let { meal ->
+                (p.getString(KEY_DONE_MEALS, "") ?: "").split(',').contains(meal)
+            } ?: false
+            else -> false
+        }
     }
 
     /** The water reminder again in [minutes], on top of the regular ones. */
@@ -101,6 +131,14 @@ object Reminders {
 
     /** Ids from `remindersFor` in lib/core/notifications/reminders.dart. */
     private fun isWater(id: Int) = id in 1000..1999
+    private fun isWorkout(id: Int) = id in 101..107
+    private fun isMeal(id: Int) = id in 500..502
+
+    /** `Meal` names in lib/data/tables.dart, by index: ids 500 + index. */
+    private val MEALS = listOf("breakfast", "lunch", "dinner")
+    private const val KEY_DONE_DAY = "done_day"
+    private const val KEY_DONE_MEALS = "done_meals"
+    private const val KEY_DONE_TRAINED = "done_trained"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -138,7 +176,7 @@ object Reminders {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Workout, water and weigh-in reminders you set in FITNS"
+                    description = "Workout, water, meal and weigh-in reminders you set in FITNS"
                 },
             )
         }
@@ -155,6 +193,10 @@ object Reminders {
         val open = if (water) {
             // Tapping a water reminder opens the page where it's edited.
             WaterBar.openWater(context)
+        } else if (isMeal(r.id)) {
+            FitnsWidget.open(context, "logFood", ALARM_BASE + r.id)
+        } else if (isWorkout(r.id)) {
+            FitnsWidget.open(context, "workout", ALARM_BASE + r.id)
         } else {
             PendingIntent.getActivity(
                 context,
@@ -176,8 +218,19 @@ object Reminders {
             builder.addAction(WaterBar.addAction(context, ml, slot = 5, dismiss = notificationId))
             builder.addAction(WaterBar.snoozeAction(context, dismiss = notificationId))
         }
+        // One button that does the thing.
+        if (isMeal(r.id)) builder.addAction(button("Log food", open))
+        if (isWorkout(r.id)) builder.addAction(button("Start workout", open))
         manager.notify(notificationId, builder.build())
     }
+
+    private fun button(title: String, intent: PendingIntent): Notification.Action =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Notification.Action.Builder(null, title, intent).build()
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Action.Builder(0, title, intent).build()
+        }
 
     private fun load(context: Context): List<Reminder> {
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

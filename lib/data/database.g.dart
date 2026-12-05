@@ -382,6 +382,21 @@ class $SettingsTable extends Settings
         ),
         defaultValue: const Constant(false),
       );
+  static const VerificationMeta _mealRemindersMeta = const VerificationMeta(
+    'mealReminders',
+  );
+  @override
+  late final GeneratedColumn<bool> mealReminders = GeneratedColumn<bool>(
+    'meal_reminders',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("meal_reminders" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _bedtimeReminderMinuteMeta =
       const VerificationMeta('bedtimeReminderMinute');
   @override
@@ -679,6 +694,7 @@ class $SettingsTable extends Settings
     waterStartMinute,
     waterEndMinute,
     waterInNotificationBar,
+    mealReminders,
     bedtimeReminderMinute,
     weighInReminderMinute,
     weighInReminderWeekday,
@@ -940,6 +956,15 @@ class $SettingsTable extends Settings
         waterInNotificationBar.isAcceptableOrUnknown(
           data['water_in_notification_bar']!,
           _waterInNotificationBarMeta,
+        ),
+      );
+    }
+    if (data.containsKey('meal_reminders')) {
+      context.handle(
+        _mealRemindersMeta,
+        mealReminders.isAcceptableOrUnknown(
+          data['meal_reminders']!,
+          _mealRemindersMeta,
         ),
       );
     }
@@ -1256,6 +1281,10 @@ class $SettingsTable extends Settings
         DriftSqlType.bool,
         data['${effectivePrefix}water_in_notification_bar'],
       )!,
+      mealReminders: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}meal_reminders'],
+      )!,
       bedtimeReminderMinute: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}bedtime_reminder_minute'],
@@ -1451,6 +1480,10 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   /// drink and to edit the reminders. Schema v13.
   final bool waterInNotificationBar;
 
+  /// "Log your breakfast / lunch / dinner" at [mealReminderTimes], each
+  /// skipped once that meal is logged. Schema v22.
+  final bool mealReminders;
+
   /// Minutes after midnight for the bedtime reminder; null = off.
   /// Schema v11.
   final int? bedtimeReminderMinute;
@@ -1559,6 +1592,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     required this.waterStartMinute,
     required this.waterEndMinute,
     required this.waterInNotificationBar,
+    required this.mealReminders,
     this.bedtimeReminderMinute,
     this.weighInReminderMinute,
     required this.weighInReminderWeekday,
@@ -1662,6 +1696,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     map['water_start_minute'] = Variable<int>(waterStartMinute);
     map['water_end_minute'] = Variable<int>(waterEndMinute);
     map['water_in_notification_bar'] = Variable<bool>(waterInNotificationBar);
+    map['meal_reminders'] = Variable<bool>(mealReminders);
     if (!nullToAbsent || bedtimeReminderMinute != null) {
       map['bedtime_reminder_minute'] = Variable<int>(bedtimeReminderMinute);
     }
@@ -1762,6 +1797,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       waterStartMinute: Value(waterStartMinute),
       waterEndMinute: Value(waterEndMinute),
       waterInNotificationBar: Value(waterInNotificationBar),
+      mealReminders: Value(mealReminders),
       bedtimeReminderMinute: bedtimeReminderMinute == null && nullToAbsent
           ? const Value.absent()
           : Value(bedtimeReminderMinute),
@@ -1854,6 +1890,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       waterInNotificationBar: serializer.fromJson<bool>(
         json['waterInNotificationBar'],
       ),
+      mealReminders: serializer.fromJson<bool>(json['mealReminders']),
       bedtimeReminderMinute: serializer.fromJson<int?>(
         json['bedtimeReminderMinute'],
       ),
@@ -1929,6 +1966,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       'waterStartMinute': serializer.toJson<int>(waterStartMinute),
       'waterEndMinute': serializer.toJson<int>(waterEndMinute),
       'waterInNotificationBar': serializer.toJson<bool>(waterInNotificationBar),
+      'mealReminders': serializer.toJson<bool>(mealReminders),
       'bedtimeReminderMinute': serializer.toJson<int?>(bedtimeReminderMinute),
       'weighInReminderMinute': serializer.toJson<int?>(weighInReminderMinute),
       'weighInReminderWeekday': serializer.toJson<int>(weighInReminderWeekday),
@@ -1986,6 +2024,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     int? waterStartMinute,
     int? waterEndMinute,
     bool? waterInNotificationBar,
+    bool? mealReminders,
     Value<int?> bedtimeReminderMinute = const Value.absent(),
     Value<int?> weighInReminderMinute = const Value.absent(),
     int? weighInReminderWeekday,
@@ -2057,6 +2096,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     waterEndMinute: waterEndMinute ?? this.waterEndMinute,
     waterInNotificationBar:
         waterInNotificationBar ?? this.waterInNotificationBar,
+    mealReminders: mealReminders ?? this.mealReminders,
     bedtimeReminderMinute: bedtimeReminderMinute.present
         ? bedtimeReminderMinute.value
         : this.bedtimeReminderMinute,
@@ -2170,6 +2210,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       waterInNotificationBar: data.waterInNotificationBar.present
           ? data.waterInNotificationBar.value
           : this.waterInNotificationBar,
+      mealReminders: data.mealReminders.present
+          ? data.mealReminders.value
+          : this.mealReminders,
       bedtimeReminderMinute: data.bedtimeReminderMinute.present
           ? data.bedtimeReminderMinute.value
           : this.bedtimeReminderMinute,
@@ -2257,6 +2300,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ..write('waterStartMinute: $waterStartMinute, ')
           ..write('waterEndMinute: $waterEndMinute, ')
           ..write('waterInNotificationBar: $waterInNotificationBar, ')
+          ..write('mealReminders: $mealReminders, ')
           ..write('bedtimeReminderMinute: $bedtimeReminderMinute, ')
           ..write('weighInReminderMinute: $weighInReminderMinute, ')
           ..write('weighInReminderWeekday: $weighInReminderWeekday, ')
@@ -2316,6 +2360,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     waterStartMinute,
     waterEndMinute,
     waterInNotificationBar,
+    mealReminders,
     bedtimeReminderMinute,
     weighInReminderMinute,
     weighInReminderWeekday,
@@ -2374,6 +2419,7 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           other.waterStartMinute == this.waterStartMinute &&
           other.waterEndMinute == this.waterEndMinute &&
           other.waterInNotificationBar == this.waterInNotificationBar &&
+          other.mealReminders == this.mealReminders &&
           other.bedtimeReminderMinute == this.bedtimeReminderMinute &&
           other.weighInReminderMinute == this.weighInReminderMinute &&
           other.weighInReminderWeekday == this.weighInReminderWeekday &&
@@ -2430,6 +2476,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   final Value<int> waterStartMinute;
   final Value<int> waterEndMinute;
   final Value<bool> waterInNotificationBar;
+  final Value<bool> mealReminders;
   final Value<int?> bedtimeReminderMinute;
   final Value<int?> weighInReminderMinute;
   final Value<int> weighInReminderWeekday;
@@ -2484,6 +2531,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.waterStartMinute = const Value.absent(),
     this.waterEndMinute = const Value.absent(),
     this.waterInNotificationBar = const Value.absent(),
+    this.mealReminders = const Value.absent(),
     this.bedtimeReminderMinute = const Value.absent(),
     this.weighInReminderMinute = const Value.absent(),
     this.weighInReminderWeekday = const Value.absent(),
@@ -2539,6 +2587,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.waterStartMinute = const Value.absent(),
     this.waterEndMinute = const Value.absent(),
     this.waterInNotificationBar = const Value.absent(),
+    this.mealReminders = const Value.absent(),
     this.bedtimeReminderMinute = const Value.absent(),
     this.weighInReminderMinute = const Value.absent(),
     this.weighInReminderWeekday = const Value.absent(),
@@ -2594,6 +2643,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Expression<int>? waterStartMinute,
     Expression<int>? waterEndMinute,
     Expression<bool>? waterInNotificationBar,
+    Expression<bool>? mealReminders,
     Expression<int>? bedtimeReminderMinute,
     Expression<int>? weighInReminderMinute,
     Expression<int>? weighInReminderWeekday,
@@ -2656,6 +2706,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       if (waterEndMinute != null) 'water_end_minute': waterEndMinute,
       if (waterInNotificationBar != null)
         'water_in_notification_bar': waterInNotificationBar,
+      if (mealReminders != null) 'meal_reminders': mealReminders,
       if (bedtimeReminderMinute != null)
         'bedtime_reminder_minute': bedtimeReminderMinute,
       if (weighInReminderMinute != null)
@@ -2716,6 +2767,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Value<int>? waterStartMinute,
     Value<int>? waterEndMinute,
     Value<bool>? waterInNotificationBar,
+    Value<bool>? mealReminders,
     Value<int?>? bedtimeReminderMinute,
     Value<int?>? weighInReminderMinute,
     Value<int>? weighInReminderWeekday,
@@ -2773,6 +2825,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       waterEndMinute: waterEndMinute ?? this.waterEndMinute,
       waterInNotificationBar:
           waterInNotificationBar ?? this.waterInNotificationBar,
+      mealReminders: mealReminders ?? this.mealReminders,
       bedtimeReminderMinute:
           bedtimeReminderMinute ?? this.bedtimeReminderMinute,
       weighInReminderMinute:
@@ -2917,6 +2970,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
         waterInNotificationBar.value,
       );
     }
+    if (mealReminders.present) {
+      map['meal_reminders'] = Variable<bool>(mealReminders.value);
+    }
     if (bedtimeReminderMinute.present) {
       map['bedtime_reminder_minute'] = Variable<int>(
         bedtimeReminderMinute.value,
@@ -3022,6 +3078,7 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           ..write('waterStartMinute: $waterStartMinute, ')
           ..write('waterEndMinute: $waterEndMinute, ')
           ..write('waterInNotificationBar: $waterInNotificationBar, ')
+          ..write('mealReminders: $mealReminders, ')
           ..write('bedtimeReminderMinute: $bedtimeReminderMinute, ')
           ..write('weighInReminderMinute: $weighInReminderMinute, ')
           ..write('weighInReminderWeekday: $weighInReminderWeekday, ')
@@ -11663,6 +11720,7 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<int> waterStartMinute,
       Value<int> waterEndMinute,
       Value<bool> waterInNotificationBar,
+      Value<bool> mealReminders,
       Value<int?> bedtimeReminderMinute,
       Value<int?> weighInReminderMinute,
       Value<int> weighInReminderWeekday,
@@ -11719,6 +11777,7 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<int> waterStartMinute,
       Value<int> waterEndMinute,
       Value<bool> waterInNotificationBar,
+      Value<bool> mealReminders,
       Value<int?> bedtimeReminderMinute,
       Value<int?> weighInReminderMinute,
       Value<int> weighInReminderWeekday,
@@ -11917,6 +11976,11 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<bool> get waterInNotificationBar => $composableBuilder(
     column: $table.waterInNotificationBar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get mealReminders => $composableBuilder(
+    column: $table.mealReminders,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12195,6 +12259,11 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get mealReminders => $composableBuilder(
+    column: $table.mealReminders,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get bedtimeReminderMinute => $composableBuilder(
     column: $table.bedtimeReminderMinute,
     builder: (column) => ColumnOrderings(column),
@@ -12457,6 +12526,11 @@ class $$SettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get mealReminders => $composableBuilder(
+    column: $table.mealReminders,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get bedtimeReminderMinute => $composableBuilder(
     column: $table.bedtimeReminderMinute,
     builder: (column) => column,
@@ -12610,6 +12684,7 @@ class $$SettingsTableTableManager
                 Value<int> waterStartMinute = const Value.absent(),
                 Value<int> waterEndMinute = const Value.absent(),
                 Value<bool> waterInNotificationBar = const Value.absent(),
+                Value<bool> mealReminders = const Value.absent(),
                 Value<int?> bedtimeReminderMinute = const Value.absent(),
                 Value<int?> weighInReminderMinute = const Value.absent(),
                 Value<int> weighInReminderWeekday = const Value.absent(),
@@ -12664,6 +12739,7 @@ class $$SettingsTableTableManager
                 waterStartMinute: waterStartMinute,
                 waterEndMinute: waterEndMinute,
                 waterInNotificationBar: waterInNotificationBar,
+                mealReminders: mealReminders,
                 bedtimeReminderMinute: bedtimeReminderMinute,
                 weighInReminderMinute: weighInReminderMinute,
                 weighInReminderWeekday: weighInReminderWeekday,
@@ -12720,6 +12796,7 @@ class $$SettingsTableTableManager
                 Value<int> waterStartMinute = const Value.absent(),
                 Value<int> waterEndMinute = const Value.absent(),
                 Value<bool> waterInNotificationBar = const Value.absent(),
+                Value<bool> mealReminders = const Value.absent(),
                 Value<int?> bedtimeReminderMinute = const Value.absent(),
                 Value<int?> weighInReminderMinute = const Value.absent(),
                 Value<int> weighInReminderWeekday = const Value.absent(),
@@ -12774,6 +12851,7 @@ class $$SettingsTableTableManager
                 waterStartMinute: waterStartMinute,
                 waterEndMinute: waterEndMinute,
                 waterInNotificationBar: waterInNotificationBar,
+                mealReminders: mealReminders,
                 bedtimeReminderMinute: bedtimeReminderMinute,
                 weighInReminderMinute: weighInReminderMinute,
                 weighInReminderWeekday: weighInReminderWeekday,

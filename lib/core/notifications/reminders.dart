@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../../data/database.dart';
+import '../dates.dart';
 
 /// One repeating reminder: daily at [minute] past midnight, or weekly on
 /// [weekday] (1 = Monday … 7 = Sunday).
@@ -41,6 +42,17 @@ String waterIntervalLabel(int minutes) {
   return half ? 'Every $hours½ hours' : 'Every $minutes minutes';
 }
 
+/// When the meal reminders go off, minutes after midnight: ids 500–502.
+const mealReminderTimes = {
+  Meal.breakfast: 8 * 60 + 30,
+  Meal.lunch: 13 * 60,
+  Meal.dinner: 20 * 60,
+};
+
+/// What's done today, so a reminder for it stays quiet: the meals logged
+/// and whether there was a workout. Water knows its own total.
+typedef DoneToday = ({DateTime day, Set<Meal> meals, bool trained});
+
 /// Every reminder [settings] asks for. Ids are stable per slot, so a sync
 /// replaces exactly what was there.
 List<ReminderSpec> remindersFor(SettingRow settings) => [
@@ -64,6 +76,15 @@ List<ReminderSpec> remindersFor(SettingRow settings) => [
         id: 1000 + i,
         title: 'Drink some water',
         text: 'A glass now keeps you on pace for your goal.',
+        minute: minute,
+        weekday: null,
+      ),
+  if (settings.mealReminders)
+    for (final MapEntry(key: meal, value: minute) in mealReminderTimes.entries)
+      (
+        id: 500 + meal.index,
+        title: 'Log your ${meal.label.toLowerCase()}',
+        text: "Two taps now, and today's calories stay right.",
         minute: minute,
         weekday: null,
       ),
@@ -113,6 +134,21 @@ class Reminders {
       // Not on Android.
     } on PlatformException {
       // A reminder that can't be set isn't worth an error on screen.
+    }
+  }
+
+  /// Tells Android what's done today, so those reminders skip.
+  Future<void> done(DoneToday d) async {
+    try {
+      await _channel.invokeMethod('done', {
+        'day': dayKey(d.day),
+        'meals': [for (final m in d.meals) m.name],
+        'trained': d.trained,
+      });
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException {
+      // A reminder too many is no harm.
     }
   }
 }

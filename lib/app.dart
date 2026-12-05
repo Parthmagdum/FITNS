@@ -111,6 +111,9 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
   /// reschedule every reminder.
   String? _syncedReminders;
 
+  /// What the reminders were last told is done today.
+  String? _syncedDone;
+
   /// What the water tracker was last told.
   String? _syncedWaterBar;
 
@@ -144,6 +147,13 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       if (key == _syncedWaterBar) return;
       _syncedWaterBar = key;
       ref.read(waterBarProvider).update(next);
+    });
+    ref.listen<DoneToday?>(doneTodayProvider, (_, next) {
+      if (next == null) return;
+      final key = '${next.day}${next.meals}${next.trained}';
+      if (key == _syncedDone) return;
+      _syncedDone = key;
+      ref.read(remindersProvider).done(next);
     });
     ref.listen<WidgetData?>(widgetDataProvider, (previous, next) {
       if (next != null && next != previous) {

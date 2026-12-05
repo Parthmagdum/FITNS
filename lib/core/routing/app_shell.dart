@@ -15,7 +15,8 @@ import 'floating_tab_bar.dart';
 import 'quick_add.dart';
 
 /// The four tabs: icon, selected icon, label. In the FITNS button's menu.
-/// Settings isn't one: it opens from the gear at the top of Today.
+/// Settings isn't one: the FITNS button lists it after them, and the gear
+/// at the top of Today opens it too.
 const _tabs = <TabSpec>[
   (Icons.today_outlined, Icons.today, 'Today'),
   (Icons.fitness_center_outlined, Icons.fitness_center, 'Workouts'),
@@ -52,6 +53,13 @@ class AppShell extends ConsumerWidget {
           opensPage: true,
           run: (context, ref) async => _select(i),
         ),
+      // Not a tab, but with them, as in XPENC: every page in one place.
+      (
+        label: 'Settings',
+        icon: Icons.settings,
+        opensPage: true,
+        run: (context, ref) async => GoRouter.of(context).push('/settings'),
+      ),
     ];
     return Scaffold(
       body: Stack(
