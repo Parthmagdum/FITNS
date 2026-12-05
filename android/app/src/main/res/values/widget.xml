@@ -25,6 +25,9 @@
     <string name="burn_widget_description">Active calories burned today against your burn target</string>
     <string name="weight_widget_label">FITNS weight</string>
     <string name="weight_widget_description">Your latest weight and the way to your target</string>
+    <string name="ride_widget_label">FITNS bike ride</string>
+    <string name="ride_widget_description">Start or stop a bike ride from the home screen</string>
+    <string name="ride_tile_label">Bike ride</string>
     <string name="water_widget_label">FITNS water</string>
     <string name="water_widget_description">Water today, with buttons to add a glass</string>
     <string name="calories_widget_label">FITNS calories</string>

@@ -178,14 +178,19 @@ class StepCounterService : Service(), SensorEventListener {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
-        val notification = builder
+        builder
             .setSmallIcon(R.drawable.ic_stat_steps)
             .setContentTitle("Counting steps")
             .setContentText("Turn off in FITNS → Settings")
             .setContentIntent(open)
             .setOngoing(true)
             .setShowWhen(false)
-            .build()
+        // A bike ride, one tap from the notification bar.
+        if (RideService.available(this)) {
+            @Suppress("DEPRECATION")
+            builder.addAction(R.drawable.ic_w_bike, "Start bike ride", RideControls.startIntent(this))
+        }
+        val notification = builder.build()
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)

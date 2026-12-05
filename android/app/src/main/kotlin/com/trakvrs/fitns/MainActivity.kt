@@ -139,6 +139,9 @@ class MainActivity : FlutterActivity() {
                 "locationAllowed" -> result.success(RideService.locationAllowed(this))
                 "requestLocation" -> requestLocation(result)
                 "start" -> result.success(RideService.start(this))
+                // The Quick Settings tile, offered in one tap (Android 13+).
+                "canAddTile" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                "addTile" -> addRideTile(result)
                 "stop" -> {
                     RideService.stop(this)
                     result.success(null)
@@ -441,6 +444,28 @@ class MainActivity : FlutterActivity() {
                 then()
             }
         }.start()
+    }
+
+    /** Asks the system to add the Bike ride tile; answers whether it's there. */
+    private fun addRideTile(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return result.success(false)
+        val bar = getSystemService(android.app.StatusBarManager::class.java)
+            ?: return result.success(false)
+        try {
+            bar.requestAddTileService(
+                android.content.ComponentName(this, RideTile::class.java),
+                getString(R.string.ride_tile_label),
+                android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_w_bike),
+                mainExecutor,
+            ) { answer ->
+                result.success(
+                    answer == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+                        answer == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED,
+                )
+            }
+        } catch (e: Exception) {
+            result.success(false)
+        }
     }
 
     private fun batteryRestricted(): Boolean {

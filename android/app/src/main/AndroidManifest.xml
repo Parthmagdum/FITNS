@@ -181,6 +181,29 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/weight_widget_info"/>
         </receiver>
+        <!-- Widget: Bike ride, Start / Stop (RideControls.kt). -->
+        <receiver
+            android:name=".RideWidget"
+            android:label="@string/ride_widget_label"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ride_widget_info"/>
+        </receiver>
+        <!-- Quick Settings tile: start or stop a bike ride. -->
+        <service
+            android:name=".RideTile"
+            android:exported="true"
+            android:icon="@drawable/ic_w_bike"
+            android:label="@string/ride_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- Widget: Water, with buttons to add a glass. -->
         <receiver
             android:name=".WaterWidget"

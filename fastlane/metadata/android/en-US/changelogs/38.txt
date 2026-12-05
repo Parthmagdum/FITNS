@@ -1,0 +1,2 @@
+- Start a bike ride from the notification bar, a Quick Settings tile or the new Bike ride widget
+- The Cycling page adds the tile in one tap (Android 13+)

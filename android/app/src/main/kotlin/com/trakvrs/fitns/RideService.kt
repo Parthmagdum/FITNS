@@ -51,8 +51,34 @@ class RideService : Service(), SensorEventListener, LocationListener {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onCreate() {
-        super.onCreate()
+    /** Sensors and GPS are on: [begin] ran. */
+    private var begun = false
+
+    /**
+     * Started from a button outside the app (notification, widget, Quick
+     * Settings tile): the ride begins here instead of in [start].
+     */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                prefs(this).edit()
+                    .putBoolean("running", false)
+                    .putLong("stoppedAt", System.currentTimeMillis())
+                    .apply()
+                if (!begun) startInForeground(withGps = false)
+                stopSelf()
+                RideControls.refresh(this)
+                return START_NOT_STICKY
+            }
+            ACTION_START -> markStarted(this)
+        }
+        if (!begun) begin()
+        RideControls.refresh(this)
+        return START_STICKY
+    }
+
+    private fun begin() {
+        begun = true
         val sensors = getSystemService(SENSOR_SERVICE) as SensorManager
         val accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val withGps = locationAllowed(this) && hasGps(this)
@@ -109,17 +135,6 @@ class RideService : Service(), SensorEventListener, LocationListener {
             .putBoolean("gpsOn", gps != null)
             .putBoolean("gyro", sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null)
             .apply()
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            prefs(this).edit()
-                .putBoolean("running", false)
-                .putLong("stoppedAt", System.currentTimeMillis())
-                .apply()
-            stopSelf()
-        }
-        return START_STICKY
     }
 
     override fun onDestroy() {
@@ -204,12 +219,7 @@ class RideService : Service(), SensorEventListener, LocationListener {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val stop = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, RideService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val stop = RideControls.stopIntent(this)
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL)
         } else {
@@ -270,7 +280,8 @@ class RideService : Service(), SensorEventListener, LocationListener {
         private const val PREFS = "fitns_ride"
         private const val CHANNEL = "rides"
         private const val NOTIFICATION_ID = 4103
-        private const val ACTION_STOP = "com.trakvrs.fitns.STOP_RIDE"
+        const val ACTION_STOP = "com.trakvrs.fitns.STOP_RIDE"
+        const val ACTION_START = "com.trakvrs.fitns.START_RIDE"
 
         /** 50 readings a second: plenty for 180 rpm. */
         private const val SAMPLE_US = 20_000
@@ -295,9 +306,14 @@ class RideService : Service(), SensorEventListener, LocationListener {
             context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED
 
-        /** Starts a new ride, unless one is running. */
-        fun start(context: Context): Boolean {
-            if (!available(context)) return false
+        fun isRunning(context: Context): Boolean = prefs(context).getBoolean("running", false)
+
+        /** When the running ride started (millis), or 0. */
+        fun startedAt(context: Context): Long =
+            if (isRunning(context)) prefs(context).getLong("startedAt", 0) else 0
+
+        /** A new ride's record, unless one is running. */
+        private fun markStarted(context: Context) {
             val p = prefs(context)
             if (!p.getBoolean("running", false)) {
                 p.edit().clear()
@@ -305,6 +321,13 @@ class RideService : Service(), SensorEventListener, LocationListener {
                     .putLong("startedAt", System.currentTimeMillis())
                     .commit()
             }
+        }
+
+        /** Starts a new ride, unless one is running. */
+        fun start(context: Context): Boolean {
+            if (!available(context)) return false
+            markStarted(context)
+            val p = prefs(context)
             val intent = Intent(context, RideService::class.java)
             return try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -316,7 +339,7 @@ class RideService : Service(), SensorEventListener, LocationListener {
             } catch (e: Exception) {
                 p.edit().putBoolean("running", false).apply()
                 false
-            }
+            }.also { RideControls.refresh(context) }
         }
 
         /** Stops the ride; its numbers stay until [clear]. */
@@ -329,6 +352,7 @@ class RideService : Service(), SensorEventListener, LocationListener {
                     .commit()
             }
             context.stopService(Intent(context, RideService::class.java))
+            RideControls.refresh(context)
         }
 
         /** The ride now (or the last one, until cleared): null if there is none. */

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.29 — 2026-12-05
+
+**Start a bike ride without opening FITNS**
+- **Notification bar:** the step-counting notification has a "Start bike
+  ride" button; the ride's own notification has Stop.
+- **Quick Settings tile:** add "Bike ride" to your Quick Settings and tap it
+  to start or stop a ride. On Android 13+ the Cycling page adds it in one
+  tap.
+- **Home-screen widget:** "FITNS bike ride" shows Start, or the ride's
+  running clock and Stop.
+- Rides started or stopped this way are saved like any other.
+
 ## 0.1.28 — 2026-12-04
 
 **Fixes**

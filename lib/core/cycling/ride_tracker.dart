@@ -60,6 +60,14 @@ class RideTracker {
     return map == null ? null : parseRideStatus(map);
   }
 
+  /// Whether the Bike ride Quick Settings tile can be offered from the app
+  /// (Android 13+). Elsewhere it's added by editing Quick Settings.
+  Future<bool> canAddTile() =>
+      _call<bool>('canAddTile').then((v) => v ?? false);
+
+  /// Asks Android to add the tile; true once it's there.
+  Future<bool> addTile() => _call<bool>('addTile').then((v) => v ?? false);
+
   /// Forgets the stopped ride once it's booked.
   Future<void> clear() => _call<void>('clear');
 
