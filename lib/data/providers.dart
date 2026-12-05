@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/cycling/ride_math.dart';
+import '../core/platform/share_text.dart';
 import '../core/cycling/ride_tracker.dart';
 import '../core/dates.dart';
 import '../core/insights.dart';
@@ -427,6 +428,9 @@ final homeWidgetProvider = Provider<HomeWidget>((ref) => const HomeWidget());
 final healthConnectProvider = Provider<HealthConnect>(
   (ref) => const HealthConnect(),
 );
+
+/// Sends text to another app (the AI food prompt).
+final shareTextProvider = Provider<ShareText>((ref) => const ShareText());
 
 final barcodeScannerProvider = Provider<BarcodeScanner>(
   (ref) => const BarcodeScanner(),

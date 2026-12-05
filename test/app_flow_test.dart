@@ -2179,6 +2179,67 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('Add with AI: paste the reply, and the foods are saved and '
+      'logged; a food already saved is reused', (tester) async {
+    final db = await pumpApp(
+      tester,
+      seed: (db) => db.saveFood(
+        name: 'Poha',
+        servingLabel: '1 plate',
+        kcal: 250,
+        proteinTenths: 50,
+        carbsTenths: 400,
+        fatTenths: 80,
+      ),
+    );
+    final today = DateTime.now();
+    unawaited(
+      GoRouter.of(
+        tester.element(find.byType(PageView)),
+      ).push<void>('/food/add/${dayKey(today)}/breakfast'),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('food-ai')));
+    await settle(tester);
+    expect(find.text('Send the prompt to an AI'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('ai-answer')),
+      'FOOD | Poha | 1 plate | 1 | 250 | 5 | 40 | 8\n'
+      'FOOD | Masala chai | 1 cup (150 ml) | 2 | 90 | 3 | 12 | 3',
+    );
+    await settle(tester);
+    expect(find.text('Found 2'), findsOneWidget);
+    // To the bottom of the page (a drag would land in the text box).
+    final list = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    for (var i = 0; i < 3; i++) {
+      list.position.jumpTo(list.position.maxScrollExtent);
+      await settle(tester);
+    }
+    await tester.tap(find.byKey(const Key('ai-add')));
+    await settle(tester);
+    expect(find.text('Added 2 foods'), findsOneWidget);
+
+    final foods = await tester.runAsync(() => db.select(db.foods).get());
+    expect(foods!.map((f) => f.name), unorderedEquals(['Poha', 'Masala chai']));
+    final logs = await tester.runAsync(() => db.select(db.foodLogs).get());
+    expect(
+      logs!.map((l) => (l.name, l.kcal, l.meal)),
+      unorderedEquals([
+        ('Poha', 250, Meal.breakfast),
+        ('Masala chai', 180, Meal.breakfast),
+      ]),
+    );
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
   testWidgets('Start ride asks for location first, then starts the ride', (
     tester,
   ) async {

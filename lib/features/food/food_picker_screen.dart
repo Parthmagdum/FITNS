@@ -119,6 +119,15 @@ class _FoodPickerScreenState extends ConsumerState<FoodPickerScreen> {
     if (food != null && mounted) await _logFood(food);
   }
 
+  /// Add with AI: a photo of the plate in an AI app, its answer pasted
+  /// back. Back here with what was added.
+  Future<void> _ai() async {
+    final what = await context.push<String>(
+      '/food/ai/${dayKey(widget.day)}/${widget.meal.name}',
+    );
+    if (what != null && mounted) _added(what);
+  }
+
   Future<void> _quickAdd() async {
     final logged = await showQuickAddSheet(
       context,
@@ -212,6 +221,16 @@ class _FoodPickerScreenState extends ConsumerState<FoodPickerScreen> {
             title: const Text('Quick add'),
             subtitle: const Text('Just the calories'),
             onTap: _quickAdd,
+          ),
+          ListTile(
+            key: const Key('food-ai'),
+            leading: const IconTile(Icons.auto_awesome),
+            title: const Text('Add with AI'),
+            subtitle: const Text(
+              'Snap your plate in ChatGPT or Gemini, paste the answer',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _ai,
           ),
           const Divider(),
           // Whole meals first: what's usually eaten, added in one tap.

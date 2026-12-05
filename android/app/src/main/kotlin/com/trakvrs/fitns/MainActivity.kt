@@ -328,6 +328,17 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        // Text handed to another app: the AI food prompt to ChatGPT, Gemini
+        // or whatever the person picks.
+        MethodChannel(messenger, SHARE_METHODS).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "send" -> result.success(
+                    sendText(call.argument<String>("text") ?: "", call.argument<String>("package")),
+                )
+                else -> result.notImplemented()
+            }
+        }
+
         MethodChannel(messenger, WIDGET_METHODS).setMethodCallHandler { call, result ->
             when (call.method) {
                 "update" -> {
@@ -560,6 +571,24 @@ class MainActivity : FlutterActivity() {
     private var pendingLocation: MethodChannel.Result? = null
 
     /** Asks for GPS for bike rides; resolves to whether it's allowed. */
+    /**
+     * Sends [text] to [pkg] (ChatGPT, Gemini), or to the app the person
+     * picks when [pkg] is null. False if that app isn't installed.
+     */
+    private fun sendText(text: String, pkg: String?): Boolean {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        return try {
+            if (pkg == null) {
+                startActivity(Intent.createChooser(send, "Send to an AI app"))
+            } else {
+                startActivity(send.setPackage(pkg))
+            }
+            true
+        } catch (e: android.content.ActivityNotFoundException) {
+            false
+        }
+    }
+
     /** The phone's location (GPS) switch is on. */
     private fun locationOn(): Boolean {
         val manager = getSystemService(LOCATION_SERVICE) as android.location.LocationManager
@@ -734,6 +763,7 @@ class MainActivity : FlutterActivity() {
         private const val REMINDER_METHODS = "fitns/reminders"
         private const val PHOTO_METHODS = "fitns/photos"
         private const val WIDGET_METHODS = "fitns/widget"
+        private const val SHARE_METHODS = "fitns/share"
         private const val BARCODE_METHODS = "fitns/barcode"
         private const val HEALTH_METHODS = "fitns/health"
         private const val MUSIC_METHODS = "fitns/music"

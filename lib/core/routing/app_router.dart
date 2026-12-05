@@ -6,6 +6,7 @@ import '../../features/body/body_screen.dart';
 import '../../data/database.dart' show Meal;
 import '../../features/cycling/cycling_screen.dart';
 import '../../features/exercises/exercise_picker_screen.dart';
+import '../../features/food/ai_food_screen.dart';
 import '../../features/food/food_picker_screen.dart';
 import '../../features/food/food_screen.dart';
 import '../../features/food/goals_screen.dart';
@@ -106,6 +107,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/exercises/pick',
         builder: (_, _) => const ExercisePickerScreen(),
+      ),
+      GoRoute(
+        path: '/food/ai/:day/:meal',
+        builder: (_, state) => AiFoodScreen(
+          day: DateTime.parse(state.pathParameters['day']!),
+          meal: Meal.values.byName(state.pathParameters['meal']!),
+        ),
       ),
       GoRoute(
         path: '/food/add/:day/:meal',

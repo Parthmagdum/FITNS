@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.33 — 2026-12-05
+
+**Add food with AI**
+- New on the Add food page: **Add with AI**. Tap ChatGPT, Gemini or
+  Other app, and FITNS hands it a ready prompt: every food FITNS knows
+  (your foods and the built-in list) and the exact reply format. Take a
+  photo of your plate there and send it.
+- Copy the AI's answer, paste it back in FITNS: it shows each food it
+  found with its calories, protein, carbs and fat. Tick the ones you want
+  and tap Add. New foods are saved to Your foods like any other; a food
+  you already have is reused, not duplicated. They're logged to the meal
+  too, as much as was on the plate (switch it off to only save them).
+- FITNS itself sends nothing anywhere: you choose the AI app, and the
+  prompt is copied in case the app opens empty.
+
 ## 0.1.32 — 2026-12-05
 
 **Start ride asks for location first**

@@ -1,0 +1,3 @@
+- Add with AI: photo your plate in ChatGPT or Gemini, paste the answer
+- FITNS gives the AI your food list and the exact format to reply in
+- Foods are saved to Your foods and logged to the meal
