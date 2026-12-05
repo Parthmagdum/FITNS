@@ -68,6 +68,20 @@ class RideTracker {
   /// Asks Android to add the tile; true once it's there.
   Future<bool> addTile() => _call<bool>('addTile').then((v) => v ?? false);
 
+  /// Whether the Start ride button sits in the notification bar.
+  Future<bool> barOn() => _call<bool>('barOn').then((v) => v ?? false);
+
+  /// Turns the Start ride notification on or off.
+  Future<void> setBar(bool on) async {
+    try {
+      await _channel.invokeMethod<void>('setBar', {'on': on});
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException {
+      // Left as it was.
+    }
+  }
+
   /// Forgets the stopped ride once it's booked.
   Future<void> clear() => _call<void>('clear');
 

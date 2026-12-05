@@ -61,6 +61,8 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         inForeground = true
         RestAlert.hide(this)
+        // Put the Start ride button back if it was swiped away.
+        RideBar.refresh(this)
     }
 
     override fun onPause() {
@@ -142,6 +144,12 @@ class MainActivity : FlutterActivity() {
                 // The Quick Settings tile, offered in one tap (Android 13+).
                 "canAddTile" -> result.success(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                 "addTile" -> addRideTile(result)
+                // The Start ride button in the notification bar.
+                "barOn" -> result.success(RideBar.isOn(this))
+                "setBar" -> {
+                    RideBar.setOn(this, call.argument<Boolean>("on") == true)
+                    result.success(null)
+                }
                 "stop" -> {
                     RideService.stop(this)
                     result.success(null)

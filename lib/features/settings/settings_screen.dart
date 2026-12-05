@@ -5,392 +5,489 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/branding/app_info.dart';
-import '../../core/notifications/rest_alerts.dart';
-import '../../core/platform/health_connect.dart';
-import '../../core/steps/step_sensor.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/glass.dart';
 import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
-import '../backup/backup_actions.dart';
-import '../steps/steps_card.dart';
-import '../workouts/set_format.dart';
-import 'health_connect_tile.dart';
-import 'reminder_tiles.dart';
-import 'settings_dialogs.dart';
+import '../cycling/ride_shortcuts.dart';
 
-class SettingsScreen extends ConsumerWidget {
+/// A setting search can find: its name, the page it's on, and other words
+/// people might type for it.
+typedef _Found = ({String title, String page, String route, String words});
+
+const _searchable = <_Found>[
+  (
+    title: 'Units',
+    page: 'You',
+    route: '/settings/you',
+    words: 'metric imperial kg lb cm',
+  ),
+  (title: 'Height', page: 'You', route: '/settings/you', words: 'bmi tall'),
+  (
+    title: 'Cycle tracking',
+    page: 'You',
+    route: '/settings/you',
+    words: 'period menstrual phase',
+  ),
+  (
+    title: 'Daily step goal',
+    page: 'Steps & activity',
+    route: '/settings/activity',
+    words: 'walk',
+  ),
+  (
+    title: 'Step counting',
+    page: 'Steps & activity',
+    route: '/settings/activity',
+    words: 'permission pedometer',
+  ),
+  (
+    title: 'Count all day',
+    page: 'Steps & activity',
+    route: '/settings/activity',
+    words: 'background battery',
+  ),
+  (
+    title: 'Rest timer alerts',
+    page: 'Workouts',
+    route: '/settings/workouts',
+    words: 'notification buzz',
+  ),
+  (
+    title: 'Ring when rest is over',
+    page: 'Workouts',
+    route: '/settings/workouts',
+    words: 'alarm sound',
+  ),
+  (
+    title: 'Rest between sets',
+    page: 'Workouts',
+    route: '/settings/workouts',
+    words: 'timer seconds',
+  ),
+  (
+    title: 'Exercise animations',
+    page: 'Workouts',
+    route: '/settings/workouts',
+    words: 'guide video play',
+  ),
+  (
+    title: 'Bike ride in notification bar',
+    page: 'Cycling',
+    route: '/settings/cycling',
+    words: 'start stop ride cycling bicycle',
+  ),
+  (
+    title: 'Quick Settings tile',
+    page: 'Cycling',
+    route: '/settings/cycling',
+    words: 'bike ride tile',
+  ),
+  (
+    title: 'Bike ride widget',
+    page: 'Cycling',
+    route: '/settings/cycling',
+    words: 'home screen cycling',
+  ),
+  (
+    title: 'Your goal & plan',
+    page: 'Goal, food & water',
+    route: '/settings/plan',
+    words: 'lose gain weight',
+  ),
+  (
+    title: 'Weight guide',
+    page: 'Goal, food & water',
+    route: '/settings/plan',
+    words: 'lose gain',
+  ),
+  (
+    title: 'Daily calorie & macro goals',
+    page: 'Goal, food & water',
+    route: '/settings/plan',
+    words: 'kcal protein carbs fat',
+  ),
+  (
+    title: 'Daily water goal',
+    page: 'Goal, food & water',
+    route: '/settings/plan',
+    words: 'drink',
+  ),
+  (
+    title: 'Glass sizes',
+    page: 'Goal, food & water',
+    route: '/settings/plan',
+    words: 'water drink',
+  ),
+  (
+    title: 'Reminders',
+    page: 'Notifications',
+    route: '/settings/notifications',
+    words: 'train water weigh bed sleep',
+  ),
+  (
+    title: 'Water in notification bar',
+    page: 'Notifications',
+    route: '/settings/notifications',
+    words: 'drink tracker',
+  ),
+  (
+    title: 'Health Connect',
+    page: 'Your data',
+    route: '/settings/data',
+    words: 'google fit sync',
+  ),
+  (
+    title: 'Back up',
+    page: 'Your data',
+    route: '/settings/data',
+    words: 'backup export save file',
+  ),
+  (
+    title: 'Restore',
+    page: 'Your data',
+    route: '/settings/data',
+    words: 'import backup',
+  ),
+  (
+    title: 'Delete all data',
+    page: 'Your data',
+    route: '/settings/data',
+    words: 'erase reset',
+  ),
+  (
+    title: 'Theme',
+    page: 'Themes & appearance',
+    route: '/settings/appearance',
+    words: 'dark light glass mode',
+  ),
+  (
+    title: 'Glass wallpaper',
+    page: 'Themes & appearance',
+    route: '/settings/appearance',
+    words: 'background',
+  ),
+  (
+    title: 'Accent colour',
+    page: 'Themes & appearance',
+    route: '/settings/appearance',
+    words: 'color',
+  ),
+  (
+    title: 'Tab bar or FITNS button',
+    page: 'Navigation',
+    route: '/settings/navigation',
+    words: 'navigation tabs',
+  ),
+  (
+    title: 'Hold menu shortcuts',
+    page: 'Navigation',
+    route: '/settings/navigation',
+    words: 'quick add',
+  ),
+  (
+    title: 'Setup guide',
+    page: 'More info and support',
+    route: '/setup',
+    words: 'start',
+  ),
+  (
+    title: 'About FITNS',
+    page: 'More info and support',
+    route: '/about',
+    words: 'version licence',
+  ),
+];
+
+/// The settings that match [query]: in their names first, then anywhere.
+List<_Found> _search(String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return const [];
+  final byName = [
+    for (final f in _searchable)
+      if (f.title.toLowerCase().contains(q)) f,
+  ];
+  return [
+    ...byName,
+    for (final f in _searchable)
+      if (!byName.contains(f) &&
+          '${f.page} ${f.words}'.toLowerCase().contains(q))
+        f,
+  ];
+}
+
+/// Settings, sorted by what each does: a page per topic, and a search box
+/// that finds any setting. Opened from the gear at the top of Today.
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider).valueOrNull;
     if (settings == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final db = ref.read(dbProvider);
-    final units = settings.unitSystem;
-    final stepStatus = ref.watch(stepStatusProvider);
-
-    Future<void> save(SettingsCompanion changes) => db.updateSettings(changes);
-
-    return AppPage(
-      title: 'Settings',
-      children: [
-        const _AppearanceEntry(),
-        const SectionLabel('Units'),
-        SegmentedButton<UnitSystem>(
-          showSelectedIcon: false,
-          segments: [
-            for (final u in UnitSystem.values)
-              ButtonSegment(
-                value: u,
-                label: Text('${u.label} (${u.massUnit}, ${u.lengthUnit})'),
-              ),
-          ],
-          selected: {settings.unitSystem},
-          onSelectionChanged: (s) =>
-              save(SettingsCompanion(unitSystem: Value(s.first))),
+    final theme = Theme.of(context);
+    final found = _search(_query.text);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          32 + MediaQuery.paddingOf(context).bottom,
         ),
-        const SectionLabel('You'),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.height),
-            title: const Text('Height'),
-            subtitle: Text(
-              settings.heightMm == null
-                  ? 'Not set — needed for BMI'
-                  : formatHeight(settings.heightMm!, settings.unitSystem),
+        children: [
+          TextField(
+            key: const Key('settings-search'),
+            controller: _query,
+            onChanged: (_) => setState(() {}),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search settings',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _query.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(_query.clear),
+                    ),
+              filled: true,
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
             ),
-            onTap: () => editHeight(context, ref),
           ),
-        ),
-        Card(
-          child: SwitchListTile(
-            secondary: const Icon(Icons.water_drop_outlined),
-            title: const Text('Cycle tracking'),
-            subtitle: const Text(
-              'Phase notes for training and food on Today, and a weekly '
-              'check-in that allows for water retention. Kept only on this '
-              'phone.',
-            ),
-            value: settings.cycleTracking,
-            onChanged: (on) =>
-                save(SettingsCompanion(cycleTracking: Value(on))),
-          ),
-        ),
-        const SectionLabel('Activity'),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.flag_outlined),
-                title: const Text('Daily step goal'),
-                subtitle: Text(
-                  '${NumberFormat('#,##0').format(settings.dailyStepGoal)} steps',
-                ),
-                onTap: () => editStepGoal(context, ref),
-              ),
-              ListTile(
-                leading: const Icon(Icons.directions_walk),
-                title: const Text('Step counting'),
-                subtitle: Text(switch (stepStatus) {
-                  StepSensorStatus.granted => 'On',
-                  StepSensorStatus.denied => 'Off — needs permission',
-                  StepSensorStatus.unavailable =>
-                    'No step counter on this phone',
-                  null => 'Checking…',
-                }),
-                trailing: stepStatus == StepSensorStatus.denied
-                    ? TextButton(
-                        onPressed: () => enableStepCounting(context, ref),
-                        child: const Text('Turn on'),
-                      )
-                    : null,
-              ),
-              if (stepStatus == StepSensorStatus.granted)
-                SwitchListTile(
-                  secondary: const Icon(Icons.all_inclusive),
-                  title: const Text('Count all day'),
-                  subtitle: const Text(
-                    'Keeps counting with FITNS closed. Shows a silent '
-                    'notification while it does.',
+          if (_query.text.trim().isNotEmpty)
+            ..._results(context, found)
+          else
+            ..._groups(context, settings),
+          if (_query.text.trim().isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 24),
+              child: Center(
+                child: Text(
+                  '${AppInfo.name} ${AppInfo.versionLabel}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  value: settings.allDaySteps,
-                  onChanged: (on) async {
-                    await save(SettingsCompanion(allDaySteps: Value(on)));
-                    await syncStepTracking(ref);
-                  },
                 ),
-              const StepBatteryNotice(card: false),
-              _RestAlertTile(),
-              SwitchListTile(
-                key: const Key('rest-ring'),
-                secondary: const Icon(Icons.alarm),
-                title: const Text('Ring when rest is over'),
-                subtitle: const Text(
-                  'Plays your alarm sound for a few seconds, even with the '
-                  'phone on silent. Off, it only buzzes.',
-                ),
-                value: settings.restRing,
-                onChanged: (on) => save(SettingsCompanion(restRing: Value(on))),
               ),
-              ListTile(
-                leading: const Icon(Icons.timer_outlined),
-                title: const Text('Rest between sets'),
-                subtitle: Text(
-                  '${formatRest(settings.defaultRestSeconds)} · when an '
-                  'exercise sets none',
-                ),
-                onTap: () async {
-                  final seconds = await showDialog<int>(
-                    context: context,
-                    builder: (context) => SimpleDialog(
-                      title: const Text('Rest between sets'),
-                      children: [
-                        for (final s in restChoices)
-                          ListTile(
-                            title: Text(formatRest(s)),
-                            trailing: s == settings.defaultRestSeconds
-                                ? const Icon(Icons.check)
-                                : null,
-                            onTap: () => Navigator.pop(context, s),
-                          ),
-                      ],
-                    ),
-                  );
-                  if (seconds == null) return;
-                  await save(
-                    SettingsCompanion(defaultRestSeconds: Value(seconds)),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-        const SectionLabel('Food & water'),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.flag_outlined),
-                title: const Text('Your goal & plan'),
-                subtitle: Text(
-                  settings.weightGoal == null
-                      ? 'Not set — get calories, meals and training for it'
-                      : '${settings.weightGoal!.label} · '
-                            'calories, meals and training',
-                ),
-                onTap: () => context.push('/plan'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.menu_book_outlined),
-                title: const Text('Weight guide'),
-                subtitle: const Text(
-                  'Losing, gaining and tracking — with your numbers',
-                ),
-                onTap: () => context.push('/guide/weight'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.flag_outlined),
-                title: const Text('Daily calorie & macro goals'),
-                subtitle: Text(
-                  settings.calorieGoal == null
-                      ? 'Not set'
-                      : '${NumberFormat('#,##0').format(settings.calorieGoal)} kcal a day',
-                ),
-                onTap: () => context.push('/settings/goals'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.water_drop_outlined),
-                title: const Text('Daily water goal'),
-                subtitle: Text(formatVolume(settings.waterGoalMl, units)),
-                onTap: () async {
-                  final text = await promptText(
-                    context,
-                    title: 'Daily water goal',
-                    initial: volumeInputText(settings.waterGoalMl, units),
-                    suffix: volumeUnit(units),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                  );
-                  final ml = text == null ? null : parseVolume(text, units);
-                  if (ml == null || ml < 250 || ml > 10000) return;
-                  await save(SettingsCompanion(waterGoalMl: Value(ml)));
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.local_drink_outlined),
-                title: const Text('Glass sizes'),
-                subtitle: Text(
-                  ref
-                      .watch(waterPresetsProvider)
-                      .map((ml) => formatVolume(ml, units))
-                      .join(' · '),
-                ),
-                onTap: () async {
-                  final text = await promptText(
-                    context,
-                    title: 'Glass sizes (${volumeUnit(units)})',
-                    hint: 'Up to 4, separated by commas',
-                    initial: ref
-                        .read(waterPresetsProvider)
-                        .map((ml) => volumeInputText(ml, units))
-                        .join(', '),
-                  );
-                  if (text == null) return;
-                  final sizes = [
-                    for (final part in text.split(','))
-                      if (parseVolume(part, units) case final ml?
-                          when ml >= 10 && ml <= 5000)
-                        ml,
-                  ].take(4).toList();
-                  if (sizes.isEmpty) return;
-                  await save(
-                    SettingsCompanion(waterPresetsMl: Value(sizes.join(','))),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-        const SectionLabel('Reminders'),
-        ReminderTiles(settings: settings),
-        const SectionLabel('Your data'),
-        if (healthConnectEnabled) HealthConnectTile(settings: settings),
-        Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.save_alt),
-                title: const Text('Back up'),
-                subtitle: const Text(
-                  'Save everything to one file — keep it somewhere off this '
-                  'phone.',
-                ),
-                onTap: () => exportBackup(context, ref),
-              ),
-              ListTile(
-                leading: const Icon(Icons.settings_backup_restore),
-                title: const Text('Restore'),
-                subtitle: const Text('Replace everything with a backup file.'),
-                onTap: () => restoreBackup(context, ref),
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.delete_forever_outlined,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                title: Text(
-                  'Delete all data',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-                subtitle: const Text(
-                  'Erase everything on this phone and start fresh.',
-                ),
-                onTap: () => deleteAllData(context, ref),
-              ),
-            ],
-          ),
-        ),
-        const SectionLabel('Navigation'),
-        // The FITNS button (tap, or hold and slide), or a plain tab bar.
-        SegmentedButton<bool>(
-          key: const Key('nav-style'),
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(
-              value: false,
-              icon: Icon(Icons.radio_button_checked),
-              label: Text('FITNS button'),
             ),
-            ButtonSegment(
-              value: true,
-              icon: Icon(Icons.call_to_action_outlined),
-              label: Text('Tab bar'),
-            ),
-          ],
-          selected: {ref.watch(tabBarNavProvider)},
-          onSelectionChanged: (s) => setTabBarNav(ref, s.first),
-        ),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            key: const Key('customize-nav'),
-            leading: const Icon(Icons.tune),
-            title: const Text('Customize'),
-            subtitle: Text(
-              ref.watch(tabBarNavProvider)
-                  ? 'Floating or classic bar, labels, spacing'
-                  : 'Hold menu shortcuts and their order, spacing',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/navigation'),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-          child: Text(
-            ref.watch(tabBarNavProvider)
-                ? 'Tabs along the bottom. Long-press the bar to switch back '
-                      'to the FITNS button.'
-                : 'One button in the corner: tap it for every page, or hold '
-                      'and slide for shortcuts. Slide to "Tab bar" while '
-                      'holding to switch.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: SwitchListTile(
-            secondary: const Icon(Icons.animation),
-            title: const Text('Exercise animations'),
-            subtitle: const Text(
-              'Exercise guides play their photos and drawings by themselves. '
-              'Off, they wait until you tap play.',
-            ),
-            value: settings.exerciseAnimations,
-            onChanged: (on) =>
-                save(SettingsCompanion(exerciseAnimations: Value(on))),
-          ),
-        ),
-        const SectionLabel('About'),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.flag_outlined),
-            title: const Text('Setup guide'),
-            subtitle: const Text(
-              'Units, goal, where you train, steps, reminders',
-            ),
-            onTap: () => context.push('/setup'),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.touch_app_outlined),
-            title: const Text('Show the tips again'),
-            subtitle: const Text('Swipe, tap and hold the FITNS button'),
-            onTap: () => save(const SettingsCompanion(tipsSeen: Value(false))),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('About ${AppInfo.name}'),
-            subtitle: const Text(AppInfo.versionLabel),
-            onTap: () => context.push('/about'),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+
+  List<Widget> _results(BuildContext context, List<_Found> found) => [
+    const SizedBox(height: 16),
+    if (found.isEmpty)
+      const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: Text('No settings match')),
+      )
+    else
+      Card(
+        child: Column(
+          children: [
+            for (final f in found)
+              ListTile(
+                key: Key('found-${f.title}'),
+                title: Text(f.title),
+                subtitle: Text(f.page),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(f.route),
+              ),
+          ],
+        ),
+      ),
+  ];
+
+  List<Widget> _groups(BuildContext context, SettingRow settings) {
+    final units = settings.unitSystem;
+    final rideBar = ref.watch(rideBarProvider).valueOrNull ?? false;
+    final number = NumberFormat('#,##0');
+    return [
+      const SizedBox(height: 12),
+      const _AppearanceEntry(),
+      _Group('Your account', [
+        _Row(
+          key: const Key('settings-you'),
+          icon: Icons.person_outline,
+          title: 'You',
+          subtitle: [
+            units.label,
+            if (settings.heightMm != null)
+              formatHeight(settings.heightMm!, units),
+            if (settings.cycleTracking) 'cycle tracking',
+          ].join(' · '),
+          route: '/settings/you',
+        ),
+      ]),
+      _Group('How you use FITNS', [
+        _Row(
+          key: const Key('settings-activity'),
+          icon: Icons.directions_walk,
+          title: 'Steps & activity',
+          subtitle:
+              '${number.format(settings.dailyStepGoal)} steps a day'
+              '${settings.allDaySteps ? ' · counting all day' : ''}',
+          route: '/settings/activity',
+        ),
+        const _Row(
+          key: Key('settings-workouts'),
+          icon: Icons.fitness_center,
+          title: 'Workouts',
+          subtitle: 'Rest timer, alerts, exercise guides',
+          route: '/settings/workouts',
+        ),
+        _Row(
+          key: const Key('settings-cycling'),
+          icon: Icons.directions_bike,
+          title: 'Cycling',
+          subtitle: rideBar
+              ? 'Start ride in the notification bar · tile · widget'
+              : 'Start and stop from the notification bar, a tile or a widget',
+          route: '/settings/cycling',
+        ),
+        _Row(
+          key: const Key('settings-navigation'),
+          icon: Icons.tune,
+          title: 'Navigation',
+          subtitle: ref.watch(tabBarNavProvider)
+              ? 'Tab bar · style, labels, spacing'
+              : 'FITNS button · hold menu shortcuts, spacing',
+          route: '/settings/navigation',
+        ),
+      ]),
+      _Group('Your plan', [
+        _Row(
+          key: const Key('settings-plan'),
+          icon: Icons.flag_outlined,
+          title: 'Goal, food & water',
+          subtitle: [
+            settings.weightGoal?.label ?? 'No goal yet',
+            if (settings.calorieGoal != null)
+              '${number.format(settings.calorieGoal)} kcal',
+            formatVolume(settings.waterGoalMl, units),
+          ].join(' · '),
+          route: '/settings/plan',
+        ),
+      ]),
+      const _Group('Notifications', [
+        _Row(
+          key: Key('settings-notifications'),
+          icon: Icons.notifications_none,
+          title: 'Notifications',
+          subtitle: 'Reminders, rest alerts, notification bar',
+          route: '/settings/notifications',
+        ),
+      ]),
+      const _Group('Your data', [
+        _Row(
+          key: Key('settings-data'),
+          icon: Icons.storage_outlined,
+          title: 'Your data',
+          subtitle: 'Back up, restore, Health Connect, delete',
+          route: '/settings/data',
+        ),
+      ]),
+      _Group('More info and support', [
+        const _Row(
+          key: Key('settings-setup'),
+          icon: Icons.flag_circle_outlined,
+          title: 'Setup guide',
+          subtitle: 'Units, goal, where you train, steps, reminders',
+          route: '/setup',
+        ),
+        _Row(
+          key: const Key('settings-tips'),
+          icon: Icons.touch_app_outlined,
+          title: 'Show the tips again',
+          subtitle: 'Swipe, tap and hold the FITNS button',
+          onTap: () {
+            // The tips play over the pages, so back to them first.
+            context.pop();
+            ref
+                .read(dbProvider)
+                .updateSettings(
+                  const SettingsCompanion(tipsSeen: Value(false)),
+                );
+          },
+        ),
+        const _Row(
+          key: Key('settings-about'),
+          icon: Icons.info_outline,
+          title: 'About ${AppInfo.name}',
+          subtitle: AppInfo.versionLabel,
+          route: '/about',
+        ),
+      ]),
+    ];
+  }
+}
+
+/// A heading and its rows in one card, like a phone's own settings.
+class _Group extends StatelessWidget {
+  const _Group(this.title, this.rows);
+
+  final String title;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SectionLabel(title),
+      Card(child: Column(children: rows)),
+    ],
+  );
+}
+
+/// A topic of Settings: its icon, name and what it's set to now.
+class _Row extends StatelessWidget {
+  const _Row({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.route,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? route;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon),
+    title: Text(title),
+    subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+    trailing: route == null ? null : const Icon(Icons.chevron_right),
+    onTap: onTap ?? () => context.push(route!),
+  );
 }
 
 /// Settings' first card: the theme, wallpaper and accent in use, opening
@@ -664,44 +761,6 @@ class _ThemeTile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Whether "Rest over" can reach a locked phone, and the fix if it can't.
-class _RestAlertTile extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status =
-        ref.watch(restAlertStatusProvider).valueOrNull ??
-        RestAlertStatus.unknown;
-    final alerts = ref.read(restAlertsProvider);
-
-    final (String subtitle, VoidCallback? fix) = !status.notifications
-        ? (
-            'Off — FITNS may not show notifications',
-            () async {
-              // Once refused, only system settings can turn it back on.
-              if (!await alerts.requestNotifications()) {
-                await ref.read(stepSensorProvider).openSettings();
-              }
-              ref.invalidate(restAlertStatusProvider);
-            },
-          )
-        : !status.onTime
-        ? (
-            'May arrive late — allow "Alarms & reminders" for FITNS',
-            alerts.openAlarmSettings,
-          )
-        : ('On — buzzes when rest is over, even with the screen off', null);
-
-    return ListTile(
-      leading: const Icon(Icons.notifications_active_outlined),
-      title: const Text('Rest timer alerts'),
-      subtitle: Text(subtitle),
-      trailing: fix == null
-          ? null
-          : TextButton(onPressed: fix, child: const Text('Fix')),
     );
   }
 }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.30 — 2026-12-05
+
+**Bike ride in the notification bar**
+- New switch in Settings → Cycling (and Notifications): "Bike ride in
+  notification bar". On, a Start ride button stays in the notification
+  bar; while you ride the same place shows the time and Stop ride. It
+  comes back after a reboot. (It replaces the button on the step-counting
+  notification.)
+- The Bike ride widget now also comes square (2x2 and up): a big clock and
+  a full-width Start / Stop button.
+
+**Settings, sorted**
+- Settings is no longer a tab or on the FITNS button: open it from the
+  gear at the top of Today.
+- It's sorted by topic like a phone's own settings: You, Steps & activity,
+  Workouts, Cycling, Navigation, Goal, food & water, Notifications, Your
+  data, and More info and support, each on its own page with what it's set
+  to shown underneath.
+- A search box at the top finds any setting.
+
 ## 0.1.29 — 2026-12-05
 
 **Start a bike ride without opening FITNS**

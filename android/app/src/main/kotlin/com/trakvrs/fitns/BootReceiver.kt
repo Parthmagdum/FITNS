@@ -17,5 +17,7 @@ class BootReceiver : BroadcastReceiver() {
         // Alarms don't survive a reboot; reminders must be set again. This
         // also puts the water tracker back in the notification bar.
         Reminders.rescheduleAll(context)
+        // The Start ride button, if it is turned on.
+        RideBar.refresh(context)
     }
 }

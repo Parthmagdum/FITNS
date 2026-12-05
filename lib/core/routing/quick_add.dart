@@ -296,7 +296,7 @@ class _QuickAddButtonState extends ConsumerState<QuickAddButton> {
           const SnackBar(
             content: Text(
               'Tab bar on. To get the FITNS button back, long-press the bar '
-              'or go to Settings.',
+              'or open Settings from the gear on Today.',
             ),
           ),
         );

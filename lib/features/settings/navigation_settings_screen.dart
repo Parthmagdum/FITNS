@@ -23,7 +23,6 @@ class NavigationSettingsScreen extends ConsumerWidget {
     (Icons.fitness_center_outlined, Icons.fitness_center, 'Workouts'),
     (Icons.restaurant_outlined, Icons.restaurant, 'Food'),
     (Icons.monitor_weight_outlined, Icons.monitor_weight, 'Body'),
-    (Icons.settings_outlined, Icons.settings, 'Settings'),
   ];
 
   @override
@@ -152,8 +151,8 @@ class NavigationSettingsScreen extends ConsumerWidget {
                 secondary: const Icon(Icons.apps),
                 title: const Text('Pages too'),
                 subtitle: const Text(
-                  'Today, Workouts, Food, Body and Settings on the outer '
-                  'ring (Go to).',
+                  'Today, Workouts, Food and Body on the outer ring '
+                  '(Go to).',
                 ),
                 value: ref.watch(holdTabsProvider),
                 onChanged: (v) {

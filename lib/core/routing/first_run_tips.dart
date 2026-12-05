@@ -73,7 +73,7 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
       (0, _) => (
         'Swipe between pages',
         'Swipe left or right anywhere to move between Today, Workouts, '
-            'Food, Body and Settings.',
+            'Food and Body. Settings is the gear at the top of Today.',
       ),
       (1, true) => (
         'Or tap a tab',
@@ -82,8 +82,8 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
       (_, true) => (
         'Want one button instead?',
         'In Settings → Navigation, pick the FITNS button: tap it for every '
-            'page and Quick add, or hold it and slide for shortcuts. There '
-            'is lots more to explore in Settings, too.',
+            'page and Quick add, or hold it and slide for shortcuts. Settings '
+            'is the gear at the top of Today.',
       ),
       (1, false) => (
         'Tap the FITNS button',
@@ -254,7 +254,7 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
   /// fans out, and the finger slides to the first bubble.
   List<Widget> _holdDemo(BuildContext context, double t, Offset button) {
     final theme = Theme.of(context);
-    final centres = cornerFanCenters(button, 12);
+    final centres = cornerFanCenters(button, _demoIcons.length);
     final press = ((t - 0.05) / 0.25).clamp(0.0, 1.0);
     final open = Curves.easeOutBack.transform(
       ((t - 0.3) / 0.2).clamp(0.0, 1.0),
@@ -328,7 +328,6 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
     Icons.fitness_center,
     Icons.restaurant,
     Icons.monitor_weight,
-    Icons.settings,
   ];
 
   Widget _ring(Offset at, double p, Color color) {

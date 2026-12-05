@@ -12,6 +12,7 @@ import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import 'ride_shortcuts.dart';
 
 /// Starts tracking a bike ride. Asks first for "Physical activity" (to tell
 /// walking from pedalling) and for location (GPS distance and speed —
@@ -84,7 +85,7 @@ class CyclingScreen extends ConsumerWidget {
         children: [
           _RideHero(ride: ride, units: units),
           const SizedBox(height: 12),
-          const _StartWithoutApp(),
+          const RideShortcutsCard(),
           const SectionLabel('Totals'),
           SectionCard(
             child: Column(
@@ -547,78 +548,6 @@ class _LiveState extends State<_Live> with SingleTickerProviderStateMixin {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Where else a ride starts: the step notification, the Quick Settings tile
-/// and the home-screen widget — with the tile added in one tap where
-/// Android allows it.
-class _StartWithoutApp extends ConsumerStatefulWidget {
-  const _StartWithoutApp();
-
-  @override
-  ConsumerState<_StartWithoutApp> createState() => _StartWithoutAppState();
-}
-
-class _StartWithoutAppState extends ConsumerState<_StartWithoutApp> {
-  var _canAdd = false;
-  var _added = false;
-
-  @override
-  void initState() {
-    super.initState();
-    ref.read(rideTrackerProvider).canAddTile().then((v) {
-      if (mounted) setState(() => _canAdd = v);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SectionCard(
-      key: const Key('ride-shortcuts'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.bolt_rounded, color: theme.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Start a ride without opening FITNS',
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '• Notification bar: "Start bike ride" on the step-counting '
-            'notification (with all-day steps on).\n'
-            '• Quick Settings: add the Bike ride tile, then tap it to start '
-            'or stop.\n'
-            '• Home screen: add the "FITNS bike ride" widget.',
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
-          ),
-          if (_canAdd) ...[
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              key: const Key('add-ride-tile'),
-              onPressed: _added
-                  ? null
-                  : () async {
-                      final ok = await ref.read(rideTrackerProvider).addTile();
-                      if (mounted) setState(() => _added = ok);
-                    },
-              icon: Icon(_added ? Icons.check : Icons.add),
-              label: Text(_added ? 'Tile added' : 'Add to Quick Settings'),
-            ),
-          ],
-        ],
       ),
     );
   }

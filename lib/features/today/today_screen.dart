@@ -45,12 +45,11 @@ class TodayScreen extends ConsumerWidget {
           onPressed: () => context.push('/progress'),
           icon: const Icon(Icons.insights),
         ),
-        // Settings and themes, one tap from the first page — whatever the
-        // tab bar or the FITNS button holds.
+        // The only way into Settings: not a tab, not on the FITNS button.
         IconButton(
           key: const Key('today-settings'),
           tooltip: 'Settings',
-          onPressed: () => context.go('/settings'),
+          onPressed: () => context.push('/settings'),
           icon: const Icon(Icons.settings_outlined),
         ),
       ],

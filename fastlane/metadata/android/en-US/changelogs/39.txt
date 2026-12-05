@@ -1,0 +1,3 @@
+- New setting: a Start ride button in the notification bar; Stop ride while you ride
+- Bike ride widget also comes square, with a big clock and button
+- Settings opens from the gear on Today, sorted into topics, with search

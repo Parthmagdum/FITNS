@@ -185,11 +185,6 @@ class StepCounterService : Service(), SensorEventListener {
             .setContentIntent(open)
             .setOngoing(true)
             .setShowWhen(false)
-        // A bike ride, one tap from the notification bar.
-        if (RideService.available(this)) {
-            @Suppress("DEPRECATION")
-            builder.addAction(R.drawable.ic_w_bike, "Start bike ride", RideControls.startIntent(this))
-        }
         val notification = builder.build()
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

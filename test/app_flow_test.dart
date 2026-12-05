@@ -145,6 +145,30 @@ Future<void> goToTab(WidgetTester tester, String tab) async {
   await settle(tester);
 }
 
+/// Settings isn't a tab: the gear at the top of Today opens it.
+Future<void> openSettings(WidgetTester tester) async {
+  await goToTab(tester, 'Today');
+  // The gear is in the page's header: back to the top for it.
+  await scrollToMiddle(
+    tester,
+    find.byKey(const Key('today-settings')),
+    up: true,
+  );
+  await tester.tap(find.byKey(const Key('today-settings')));
+  await settle(tester);
+}
+
+/// A topic on the Settings page, by its key (`settings-data`, …).
+Future<void> openSettingsPage(
+  WidgetTester tester,
+  String key, {
+  bool up = false,
+}) async {
+  await scrollToMiddle(tester, find.byKey(Key(key)), up: up);
+  await tester.tap(find.byKey(Key(key)));
+  await settle(tester);
+}
+
 Future<void> unmount(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 1));
@@ -230,12 +254,11 @@ void main() {
     expect(find.text('Log food'), findsOneWidget);
     expect((await tester.runAsync(db.getSettings))!.setupDone, isTrue);
 
-    // It opens again from Settings, and Skip all leaves it.
-    await goToTab(tester, 'Settings');
-    await settle(tester);
-    // The page's first-time peek (swipe hint) plays out first.
+    // It opens again from Settings, and Skip all leaves it. The page's
+    // first-time peek (swipe hint) plays out first.
     await tester.pump(const Duration(seconds: 4));
     await settle(tester);
+    await openSettings(tester);
     await scrollToMiddle(tester, find.text('Setup guide'));
     await tester.tap(find.text('Setup guide'));
     await settle(tester);
@@ -275,8 +298,8 @@ void main() {
     expect(selected(), 1);
 
     // The FITNS button jumps straight to a tab.
-    await goToTab(tester, 'Settings');
-    expect(selected(), 4);
+    await goToTab(tester, 'Body');
+    expect(selected(), 3);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
@@ -587,7 +610,8 @@ void main() {
       }),
     );
 
-    await goToTab(tester, 'Settings');
+    await openSettings(tester);
+    await openSettingsPage(tester, 'settings-data');
     await scrollToMiddle(tester, find.text('Back up'));
     await tester.tap(find.text('Back up'));
     await settle(tester);
@@ -1236,7 +1260,7 @@ void main() {
     await pumpApp(tester, steps: StepSensorStatus.denied);
     await scrollToMiddle(tester, find.text('Turn on step counting'));
     expect(find.text('Turn on step counting'), findsOneWidget);
-    for (final tab in ['Workouts', 'Food', 'Body', 'Settings', 'Today']) {
+    for (final tab in ['Workouts', 'Food', 'Body', 'Today']) {
       await goToTab(tester, tab);
       await settle(tester);
     }
@@ -1248,8 +1272,7 @@ void main() {
     tester,
   ) async {
     final db = await pumpApp(tester);
-    await goToTab(tester, 'Settings');
-    await settle(tester);
+    await openSettings(tester);
     await openAppearance(tester);
     await tester.tap(find.byKey(const Key('theme-glass')));
     await settle(tester);
@@ -1257,8 +1280,10 @@ void main() {
     expect(find.textContaining('Liquid Glass'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
 
-    for (final tab in ['Today', 'Workouts', 'Food', 'Body', 'Settings']) {
+    for (final tab in ['Today', 'Workouts', 'Food', 'Body']) {
       await goToTab(tester, tab);
       await settle(tester);
     }
@@ -1386,11 +1411,11 @@ void main() {
     final button = tester.getCenter(find.byKey(const Key('quick-add')));
     expect(button.dx, greaterThan(300));
     expect(button.dy, greaterThan(700));
-    // The last bubble of the outer ring, left and a little up: Settings.
-    await holdAndSlide(tester, const Offset(-236, -63));
+    // The last page on the outer ring, up and to the left: Body.
+    await holdAndSlide(tester, const Offset(-204, -134));
     expect(
       tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
-      4,
+      3,
     );
     // The innermost bubble, straight up: Start workout.
     await holdAndSlide(tester, const Offset(-4, -100));
@@ -1506,7 +1531,7 @@ void main() {
     ];
     expect(heights.reduce(math.max), greaterThanOrEqualTo(36));
 
-    await goToTab(tester, 'Settings');
+    await openSettings(tester);
     await scrollToMiddle(tester, find.text('Show the tips again'));
     await tester.tap(find.text('Show the tips again'));
     await settle(tester);
@@ -1776,14 +1801,25 @@ void main() {
     // And in Settings, both ways — once the "Tab bar on" note has gone.
     await tester.pump(const Duration(seconds: 6));
     await settle(tester);
-    await goToTab(tester, 'Settings');
-    await scrollToMiddle(tester, find.byKey(const Key('nav-style')));
-    await tester.tap(find.text('Tab bar'));
-    await settle(tester);
+    Future<void> pickNav(String label) async {
+      await openSettings(tester);
+      await openSettingsPage(tester, 'settings-navigation');
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const Key('nav-mode')),
+          matching: find.text(label),
+        ),
+      );
+      await settle(tester);
+      await tester.pageBack();
+      await settle(tester);
+      await tester.pageBack();
+      await settle(tester);
+    }
+
+    await pickNav('Tab bar');
     expect(find.byKey(const Key('tab-bar')), findsOneWidget);
-    await scrollToMiddle(tester, find.byKey(const Key('nav-style')));
-    await tester.tap(find.text('FITNS button'));
-    await settle(tester);
+    await pickNav('FITNS button');
     expect(find.byKey(const Key('quick-add')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
@@ -1844,10 +1880,8 @@ void main() {
   testWidgets('Settings → Navigation → Customize: hold menu shortcuts, the '
       'tab bar\'s style and labels', (tester) async {
     final db = await pumpApp(tester);
-    await goToTab(tester, 'Settings');
-    await scrollToMiddle(tester, find.byKey(const Key('customize-nav')));
-    await tester.tap(find.byKey(const Key('customize-nav')));
-    await settle(tester);
+    await openSettings(tester);
+    await openSettingsPage(tester, 'settings-navigation');
     // The FITNS button: untick Add water, and the pages.
     await tester.tap(find.byKey(const Key('hold-water')));
     await settle(tester);
@@ -1879,6 +1913,8 @@ void main() {
     expect((await tester.runAsync(db.getSettings))!.tabLabels, isFalse);
 
     // Back on the tabs: Material's bar, icons only.
+    await tester.pageBack();
+    await settle(tester);
     await tester.pageBack();
     await settle(tester);
     expect(
@@ -1923,12 +1959,14 @@ void main() {
     expect(AppSurface.of(page()).backdrop, GlassBackdrop.aurora);
     expect(Theme.of(page()).brightness, Brightness.light);
     expect(find.byType(GlassWallpaper), findsWidgets);
-    await goToTab(tester, 'Settings');
+    await openSettings(tester);
     await openAppearance(tester);
     await scrollToMiddle(tester, find.byKey(const Key('glass-bg-ocean')));
     await tester.tap(find.byKey(const Key('glass-bg-ocean')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.glassBackdrop, 'ocean');
+    await tester.pageBack();
+    await settle(tester);
     await tester.pageBack();
     await settle(tester);
     expect(AppSurface.of(page()).backdrop, GlassBackdrop.ocean);
@@ -1972,12 +2010,14 @@ void main() {
     tester,
   ) async {
     final db = await pumpApp(tester);
-    await goToTab(tester, 'Settings');
+    await openSettings(tester);
     await openAppearance(tester);
     await scrollToMiddle(tester, find.byKey(const Key('accent-blue')));
     await tester.tap(find.byKey(const Key('accent-blue')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.accentColor, 'blue');
+    await tester.pageBack();
+    await settle(tester);
     await tester.pageBack();
     await settle(tester);
     expect(
@@ -2057,6 +2097,58 @@ void main() {
     await tester.tap(find.text('Slider'));
     await settle(tester);
     expect(find.byKey(const Key('compare-slider')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('Settings is only behind the gear: sorted into pages, each '
+      'opens, and search finds a setting', (tester) async {
+    await pumpApp(tester);
+    // Not on the FITNS button's sheet any more.
+    await tester.tap(find.byKey(const Key('quick-add')));
+    await settle(tester);
+    expect(find.text('Settings'), findsNothing);
+    await tester.tap(find.text('Today').last);
+    await settle(tester);
+
+    await openSettings(tester);
+    for (final (key, title) in const [
+      ('settings-you', 'You'),
+      ('settings-activity', 'Steps & activity'),
+      ('settings-workouts', 'Workouts'),
+      ('settings-cycling', 'Cycling'),
+      ('settings-navigation', 'Navigation'),
+      ('settings-plan', 'Goal, food & water'),
+      ('settings-notifications', 'Notifications'),
+      ('settings-data', 'Your data'),
+    ]) {
+      await openSettingsPage(tester, key);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+        findsOneWidget,
+      );
+      await tester.pageBack();
+      await settle(tester);
+    }
+
+    // Bike ride in the notification bar: in Cycling and in Notifications.
+    await openSettingsPage(tester, 'settings-cycling', up: true);
+    expect(find.byKey(const Key('ride-bar')), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+
+    await scrollToMiddle(
+      tester,
+      find.byKey(const Key('settings-search')),
+      up: true,
+    );
+    await tester.enterText(find.byKey(const Key('settings-search')), 'bike');
+    await settle(tester);
+    await tester.tap(
+      find.byKey(const Key('found-Bike ride in notification bar')),
+    );
+    await settle(tester);
+    expect(find.text('Bike ride in notification bar'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });

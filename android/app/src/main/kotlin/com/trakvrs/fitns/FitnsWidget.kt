@@ -159,7 +159,7 @@ class FitnsWidget : AppWidgetProvider() {
         }
 
         /** Before Android 12: the biggest size that fits the widget now. */
-        private fun pick(options: Bundle, variants: List<Pair<SizeF, RemoteViews>>): RemoteViews {
+        fun pick(options: Bundle, variants: List<Pair<SizeF, RemoteViews>>): RemoteViews {
             val w = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
             val h = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
             if (w == 0 || h == 0) return variants.last().second

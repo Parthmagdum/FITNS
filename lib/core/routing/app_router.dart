@@ -18,6 +18,7 @@ import '../../features/programs/program_editor_screen.dart';
 import '../../features/routines/routine_editor_screen.dart';
 import '../../features/settings/navigation_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/settings/settings_sections.dart';
 import '../../features/setup/setup_screen.dart';
 import '../../features/steps/steps_screen.dart';
 import '../../features/today/today_screen.dart';
@@ -59,14 +60,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(path: '/body', builder: (_, _) => const BodyScreen()),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/settings',
-                builder: (_, _) => const SettingsScreen(),
-              ),
             ],
           ),
         ],
@@ -121,7 +114,37 @@ final routerProvider = Provider<GoRouter>((ref) {
           meal: Meal.values.byName(state.pathParameters['meal']!),
         ),
       ),
+      // Settings: not a tab — the gear at the top of Today opens it.
+      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/settings/goals', builder: (_, _) => const GoalsScreen()),
+      GoRoute(
+        path: '/settings/you',
+        builder: (_, _) => const YouSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/activity',
+        builder: (_, _) => const ActivitySettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/workouts',
+        builder: (_, _) => const WorkoutSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/cycling',
+        builder: (_, _) => const CyclingSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/plan',
+        builder: (_, _) => const PlanSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/notifications',
+        builder: (_, _) => const NotificationSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/data',
+        builder: (_, _) => const DataSettingsScreen(),
+      ),
       GoRoute(
         path: '/settings/appearance',
         builder: (_, _) => const AppearanceScreen(),
