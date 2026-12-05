@@ -37,11 +37,12 @@ String aiFoodPrompt(List<FoodRow> saved) {
   return '''
 I'm logging food in my nutrition app, FITNS. I will send you a photo of what I ate (or describe it).
 
-1. Identify every food and drink in the photo, and estimate how much there is.
+1. Identify every food and drink in the photo, and estimate how much there is. For a thali or a full plate, list EACH item separately (every roti, dal, sabzi, rice, salad, sweet, drink...).
 2. If a food is already in MY FOOD LIST below, use exactly the same name, serving and numbers from the list.
 3. Otherwise give typical nutrition for one serving, using common Indian portions where it fits.
-4. Reply ONLY with lines in this exact format, one food per line, no table, no other text:
+4. Reply ONLY with lines in this exact format, no table, no other text. First one PLATE line naming the whole meal, then one FOOD line per item:
 
+PLATE | short name for the whole meal
 FOOD | name | serving | servings eaten | kcal | protein g | carbs g | fat g
 
 - name: short, at most 40 characters
@@ -50,13 +51,26 @@ FOOD | name | serving | servings eaten | kcal | protein g | carbs g | fat g
 - kcal, protein, carbs, fat: for ONE serving, numbers only
 
 Example:
-FOOD | Poha | 1 plate (150 g) | 1 | 250 | 5 | 40 | 8
-FOOD | Masala chai | 1 cup (150 ml) | 2 | 90 | 3 | 12 | 3
+PLATE | Veg thali
+FOOD | Roti / chapati | 1 roti (40 g) | 3 | 120 | 3.5 | 20 | 3
+FOOD | Dal tadka | 1 bowl (200 g) | 1 | 210 | 11 | 28 | 6
+FOOD | Rice, white, cooked | 1 cup (160 g) | 1 | 205 | 4.3 | 45 | 0.4
 
 MY FOOD LIST (name | serving | kcal | protein g | carbs g | fat g):
 ${list.join('\n')}
 ''';
 }
+
+/// The reply's lines. A copy from a chat app sometimes loses the line
+/// breaks, leaving a whole thali on one line: every FOOD or PLATE item
+/// starts a new line.
+List<String> _lines(String reply) => reply
+    .replaceAll(
+      // Upper case only, as the format has it: "1 plate |" is a serving.
+      RegExp(r'[ \t]+(?=FOOD\s*\|)|(?<!\d)[ \t]+(?=PLATE\s*\|)'),
+      '\n',
+    )
+    .split(RegExp(r'\r?\n'));
 
 /// The first number in [text] — "250 kcal", "5g", "1,5" — or null.
 double? _number(String text) {
@@ -71,7 +85,7 @@ double? _number(String text) {
 /// skipped.
 List<AiFood> parseAiFoods(String reply) {
   final found = <AiFood>[];
-  for (var line in reply.split(RegExp(r'\r?\n'))) {
+  for (var line in _lines(reply)) {
     line = line
         .trim()
         .replaceAll('`', '')
@@ -108,6 +122,38 @@ List<AiFood> parseAiFoods(String reply) {
     ));
   }
   return found;
+}
+
+/// The name the AI gave the whole meal (`PLATE | Veg thali`), if any.
+String? parseAiPlate(String reply) {
+  for (final line in _lines(reply)) {
+    final m = RegExp(
+      r'^[\s`*>-]*\|?\s*PLATE\s*\|\s*([^|`*]+)',
+      caseSensitive: false,
+    ).firstMatch(line);
+    final name = m?[1]?.trim();
+    if (name != null && name.isNotEmpty) {
+      return name.length > 80 ? name.substring(0, 80).trim() : name;
+    }
+  }
+  return null;
+}
+
+/// The whole plate as one food — one serving is everything on it, as
+/// eaten — for logging a thali in one tap next time.
+AiFood plateOf(String name, List<AiFood> foods) {
+  double sum(double Function(AiFood f) v) =>
+      foods.fold(0.0, (t, f) => t + v(f) * f.eaten);
+  double r(double v) => (v * 10).round() / 10;
+  return (
+    name: name,
+    serving: '1 plate',
+    eaten: 1,
+    kcal: sum((f) => f.kcal.toDouble()).round(),
+    protein: r(sum((f) => f.protein)),
+    carbs: r(sum((f) => f.carbs)),
+    fat: r(sum((f) => f.fat)),
+  );
 }
 
 /// The person's saved food with [name], if there is one.

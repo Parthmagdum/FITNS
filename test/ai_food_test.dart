@@ -82,4 +82,27 @@ Enjoy your meal!
     expect(savedFoodNamed(foods, ' poha ')?.name, 'Poha');
     expect(savedFoodNamed(foods, 'Upma'), isNull);
   });
+
+  test('a thali: every item, even with the line breaks lost', () {
+    const reply =
+        '**PLATE | Veg thali** FOOD | Roti | 1 roti | 3 | 120 | 3.5 | 20 | 3 '
+        'FOOD | Dal | 1 bowl | 1 | 210 | 11 | 28 | 6'
+        '\nFOOD | Rice | 1 cup | 1 | 205 | 4.3 | 45 | 0.4';
+    final foods = parseAiFoods(reply);
+    expect(foods.map((f) => f.name), ['Roti', 'Dal', 'Rice']);
+    expect(parseAiPlate(reply), 'Veg thali');
+    expect(parseAiPlate('FOOD | Rice | 1 cup | 1 | 205 | 4 | 45 | 0'), isNull);
+    // "plate" in a serving is not a new line.
+    expect(
+      parseAiFoods('FOOD | Poha | 1 plate | 1 | 250 | 5 | 40 | 8').single.name,
+      'Poha',
+    );
+
+    final plate = plateOf('Veg thali', foods);
+    expect(plate.serving, '1 plate');
+    expect(plate.eaten, 1);
+    expect(plate.kcal, 360 + 210 + 205);
+    expect(plate.protein, 25.8);
+    expect(plate.fat, 15.4);
+  });
 }

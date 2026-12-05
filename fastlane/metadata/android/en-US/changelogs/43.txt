@@ -1,0 +1,4 @@
+- Add with AI is now on the Food page and in the FITNS button menu
+- A whole thali goes in at once: every item, in one tap
+- Optionally save the whole plate as one food for next time
+- Foods not in your list are created and kept in Your foods

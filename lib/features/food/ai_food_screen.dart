@@ -18,9 +18,10 @@ const _aiApps = [
 
 /// Add food with an AI: send it FITNS's prompt (the food list and the
 /// reply format), take a photo of the plate there, paste its answer here.
-/// The foods are saved to Your foods — a food already there is reused —
-/// and, unless turned off, logged to [meal] on [day]. Pops with what was
-/// added, for the food picker's "Added …".
+/// Every food is kept in Your foods — one already there is reused, a new
+/// one is created — and, unless turned off, logged to the chosen meal on
+/// [day]. A whole thali can go in at once: each item, or the plate as one
+/// food. Pops with what was added, for an "Added …" message.
 class AiFoodScreen extends ConsumerStatefulWidget {
   const AiFoodScreen({super.key, required this.day, required this.meal});
 
@@ -33,22 +34,28 @@ class AiFoodScreen extends ConsumerStatefulWidget {
 
 class _AiFoodScreenState extends ConsumerState<AiFoodScreen> {
   final _answer = TextEditingController();
+  final _plateName = TextEditingController();
   List<AiFood> _found = const [];
   Set<int> _picked = {};
   var _log = true;
+  var _asPlate = false;
   var _saving = false;
+  late Meal _meal = widget.meal;
 
   @override
   void dispose() {
     _answer.dispose();
+    _plateName.dispose();
     super.dispose();
   }
 
   void _read() {
     final found = parseAiFoods(_answer.text);
+    final plate = parseAiPlate(_answer.text);
     setState(() {
       _found = found;
       _picked = {for (var i = 0; i < found.length; i++) i};
+      _plateName.text = plate ?? '${_meal.label} plate';
     });
   }
 
@@ -97,35 +104,65 @@ class _AiFoodScreenState extends ConsumerState<AiFoodScreen> {
     setState(() => _saving = true);
     final db = ref.read(dbProvider);
     final saved = [...?ref.read(foodsProvider).valueOrNull];
-    for (final f in chosen) {
-      var food = savedFoodNamed(saved, f.name);
-      if (food == null) {
-        final id = await db.saveFood(
-          name: f.name,
-          servingLabel: f.serving,
-          kcal: f.kcal,
-          proteinTenths: (f.protein * 10).round(),
-          carbsTenths: (f.carbs * 10).round(),
-          fatTenths: (f.fat * 10).round(),
-        );
-        food = await db.foodById(id);
-        if (food != null) saved.add(food);
+    var created = 0;
+
+    /// The saved food named like [f], created (and kept) if there's none.
+    Future<FoodRow?> keep(AiFood f) async {
+      final old = savedFoodNamed(saved, f.name);
+      if (old != null) return old;
+      final id = await db.saveFood(
+        name: f.name,
+        servingLabel: f.serving,
+        kcal: f.kcal,
+        proteinTenths: (f.protein * 10).round(),
+        carbsTenths: (f.carbs * 10).round(),
+        fatTenths: (f.fat * 10).round(),
+      );
+      final food = await db.foodById(id);
+      if (food != null) {
+        saved.add(food);
+        created++;
       }
-      if (food != null && _log) {
-        await db.logFood(
-          food,
-          servingsHundredths: (f.eaten * 100).round(),
-          day: widget.day,
-          meal: widget.meal,
-          at: momentOn(widget.day),
-        );
+      return food;
+    }
+
+    Future<void> log(FoodRow? food, double eaten) async {
+      if (food == null || !_log) return;
+      await db.logFood(
+        food,
+        servingsHundredths: (eaten * 100).round(),
+        day: widget.day,
+        meal: _meal,
+        at: momentOn(widget.day),
+      );
+    }
+
+    final plate = chosen.length > 1 && _asPlate;
+    // Every item is kept in Your foods, so it's there to pick next time.
+    final kept = [for (final f in chosen) await keep(f)];
+    String what;
+    if (plate) {
+      final name = _plateName.text.trim().isEmpty
+          ? '${_meal.label} plate'
+          : _plateName.text.trim();
+      final p = plateOf(name, chosen);
+      await log(await keep(p), 1);
+      what = p.name;
+    } else {
+      for (final (i, f) in chosen.indexed) {
+        await log(kept[i], f.eaten);
       }
+      what = chosen.length == 1 ? chosen.single.name : '${chosen.length} foods';
     }
     if (!mounted) return;
-    final what = chosen.length == 1
-        ? chosen.single.name
-        : '${chosen.length} foods';
-    context.pop(_log ? what : '$what to Your foods');
+    final news = created == 0
+        ? ''
+        : created == 1
+        ? ' · 1 new food saved'
+        : ' · $created new foods saved';
+    context.pop(
+      _log ? '$what to ${_meal.label}$news' : '$what to Your foods$news',
+    );
   }
 
   @override
@@ -134,6 +171,10 @@ class _AiFoodScreenState extends ConsumerState<AiFoodScreen> {
     final muted = theme.textTheme.bodyMedium?.copyWith(color: theme.muted);
     final saved = ref.watch(foodsProvider).valueOrNull ?? const [];
     final picked = _picked.length;
+    final newCount = [
+      for (final (i, f) in _found.indexed)
+        if (_picked.contains(i) && savedFoodNamed(saved, f.name) == null) f,
+    ].length;
     final kcal = [
       for (final (i, f) in _found.indexed)
         if (_picked.contains(i)) f.kcal * f.eaten,
@@ -308,33 +349,107 @@ class _AiFoodScreenState extends ConsumerState<AiFoodScreen> {
                         'P ${_g(f.protein * f.eaten)} · '
                         'C ${_g(f.carbs * f.eaten)} · '
                         'F ${_g(f.fat * f.eaten)}'
-                        '${savedFoodNamed(saved, f.name) != null ? ' · in Your foods' : ' · new'}',
+                        '${savedFoodNamed(saved, f.name) != null ? ' · in Your foods' : ' · new, will be saved'}',
                       ),
                       isThreeLine: true,
                     ),
                 ],
               ),
             ),
+            if (newCount > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                child: Text(
+                  newCount == 1
+                      ? "1 food isn't in Your foods yet: it will be created "
+                            'and kept there.'
+                      : "$newCount foods aren't in Your foods yet: they will "
+                            'be created and kept there.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.muted,
+                  ),
+                ),
+              ),
             const SizedBox(height: 8),
             Card(
-              child: SwitchListTile(
-                key: const Key('ai-log'),
-                title: Text('Also log to ${widget.meal.label}'),
-                subtitle: Text(
-                  _log
-                      ? '${kcal.round()} kcal, as eaten in the photo'
-                      : 'Only save them to Your foods',
-                ),
-                value: _log,
-                onChanged: (v) => setState(() => _log = v),
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    key: const Key('ai-log'),
+                    title: Text('Log to ${_meal.label}'),
+                    subtitle: Text(
+                      _log
+                          ? '${kcal.round()} kcal, all $picked at once, as '
+                                'eaten in the photo'
+                          : 'Only save them to Your foods',
+                    ),
+                    value: _log,
+                    onChanged: (v) => setState(() => _log = v),
+                  ),
+                  if (_log)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final m in Meal.values)
+                            ChoiceChip(
+                              key: Key('ai-meal-${m.name}'),
+                              label: Text(m.label),
+                              selected: _meal == m,
+                              onSelected: (_) => setState(() => _meal = m),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ),
+            if (picked > 1) ...[
+              const SizedBox(height: 8),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      key: const Key('ai-plate'),
+                      title: const Text(
+                        'Also save the whole plate as one food',
+                      ),
+                      subtitle: const Text(
+                        'Log the thali as one item, and add it in one tap '
+                        'next time',
+                      ),
+                      value: _asPlate,
+                      onChanged: (v) => setState(() => _asPlate = v),
+                    ),
+                    if (_asPlate)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: TextField(
+                          key: const Key('ai-plate-name'),
+                          controller: _plateName,
+                          decoration: const InputDecoration(
+                            labelText: 'Plate name',
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             FilledButton.icon(
               key: const Key('ai-add'),
               onPressed: picked == 0 || _saving ? null : _add,
               icon: const Icon(Icons.check),
-              label: Text(picked == 1 ? 'Add 1 food' : 'Add $picked foods'),
+              label: Text(
+                picked == 1
+                    ? 'Add 1 food'
+                    : _asPlate
+                    ? 'Add the plate ($picked foods)'
+                    : 'Add all $picked foods',
+              ),
             ),
           ],
         ],

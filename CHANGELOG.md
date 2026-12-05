@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.34 — 2026-12-05
+
+**Add with AI, easier and for whole thalis**
+- **Add with AI** is now right on the Food page (top card) and in the
+  FITNS button's tap menu (**Food with AI**), not only inside Add food.
+- A whole thali or plate goes in at once: every item the AI finds is
+  ticked, pick the meal (Breakfast, Lunch, …) and tap **Add all**. No
+  more adding item by item. A reply pasted with its line breaks lost is
+  still read item by item.
+- Optional: **Also save the whole plate as one food** — the thali is
+  logged as one item with everything summed, and is there to add in one
+  tap next time.
+- Any item not in your food list is created and kept in Your foods; the
+  page says how many will be new, and the message after says how many
+  were saved.
+
 ## 0.1.33 — 2026-12-05
 
 **Add food with AI**

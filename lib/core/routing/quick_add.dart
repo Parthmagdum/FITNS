@@ -86,6 +86,31 @@ final quickActions = <QuickAction>[
   ),
 ];
 
+/// Only in the tap sheet, not the hold menu: food from a photo, through
+/// an AI app, logged to the meal it's time for.
+final sheetOnlyActions = <QuickAction>[
+  (
+    label: 'Food with AI',
+    icon: Icons.auto_awesome,
+    opensPage: true,
+    run: openAiFood,
+  ),
+];
+
+/// Opens Add with AI for today's meal now, and says what was added.
+Future<void> openAiFood(BuildContext context, WidgetRef ref) async {
+  final today = ref.read(todayProvider);
+  final meal = Meal.at(DateTime.now());
+  final messenger = ScaffoldMessenger.of(context);
+  final what = await context.push<String>(
+    '/food/ai/${dayKey(today)}/${meal.name}',
+  );
+  if (what == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text('Added $what')));
+}
+
 /// Asks how much, then adds it, with an undo.
 Future<void> _addWater(BuildContext context, WidgetRef ref) async {
   final units = ref.read(unitsProvider);
@@ -524,6 +549,8 @@ Future<void> showQuickAddSheet(
                   for (final action in actionsFor(
                     ref.read(activeWorkoutProvider).valueOrNull,
                   ))
+                    _SheetTile(action: action, onTap: () => go(action)),
+                  for (final action in sheetOnlyActions)
                     _SheetTile(action: action, onTap: () => go(action)),
                 ],
               ),

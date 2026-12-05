@@ -31,6 +31,8 @@ class FoodScreen extends ConsumerWidget {
       children: [
         _DaySwitcher(day: day),
         const SizedBox(height: 8),
+        _AiCard(day: day),
+        const SizedBox(height: 12),
         CaloriesCard(day: day),
         const SizedBox(height: 12),
         WaterCard(day: day, showWeek: true),
@@ -48,6 +50,47 @@ class FoodScreen extends ConsumerWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Add with AI, right on the Food page: snap the plate — a whole thali
+/// at once — in an AI app and paste its answer.
+class _AiCard extends StatelessWidget {
+  const _AiCard({required this.day});
+
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SectionCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        key: const Key('food-tab-ai'),
+        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        leading: CircleAvatar(
+          backgroundColor: theme.accent.withValues(alpha: 0.15),
+          child: Icon(Icons.auto_awesome, color: theme.accent),
+        ),
+        title: const Text('Add with AI'),
+        subtitle: const Text(
+          'Snap your plate or thali in ChatGPT or Gemini. Every item goes '
+          'in at once.',
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () async {
+          final messenger = ScaffoldMessenger.of(context);
+          final meal = Meal.at(DateTime.now());
+          final what = await context.push<String>(
+            '/food/ai/${dayKey(day)}/${meal.name}',
+          );
+          if (what == null) return;
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text('Added $what')));
+        },
+      ),
     );
   }
 }

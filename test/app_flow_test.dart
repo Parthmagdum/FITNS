@@ -650,6 +650,7 @@ void main() {
     final db = await pumpApp(tester);
     await goToTab(tester, 'Food');
     await settle(tester);
+    await scrollToMiddle(tester, find.byTooltip('Water reminders').first);
     await tester.tap(find.byTooltip('Water reminders').first);
     await settle(tester);
     expect(find.text('Water'), findsWidgets);
@@ -676,6 +677,10 @@ void main() {
     await settle(tester);
 
     // Water: one tap per glass.
+    await scrollToMiddle(
+      tester,
+      find.widgetWithText(ActionChip, '250 ml').first,
+    );
     await tester.tap(find.widgetWithText(ActionChip, '250 ml').first);
     await settle(tester);
     expect(find.text('250 ml / 2 L'), findsOneWidget);
@@ -1294,6 +1299,7 @@ void main() {
     // A pushed page wears the glass back button.
     await goToTab(tester, 'Food');
     await settle(tester);
+    await scrollToMiddle(tester, find.byTooltip('Water reminders').first);
     await tester.tap(find.byTooltip('Water reminders').first);
     await settle(tester);
     expect(find.byType(BackButton), findsOneWidget);
@@ -2224,7 +2230,10 @@ void main() {
     }
     await tester.tap(find.byKey(const Key('ai-add')));
     await settle(tester);
-    expect(find.text('Added 2 foods'), findsOneWidget);
+    expect(
+      find.text('Added 2 foods to Breakfast · 1 new food saved'),
+      findsOneWidget,
+    );
 
     final foods = await tester.runAsync(() => db.select(db.foods).get());
     expect(foods!.map((f) => f.name), unorderedEquals(['Poha', 'Masala chai']));
@@ -2236,6 +2245,67 @@ void main() {
         ('Masala chai', 180, Meal.breakfast),
       ]),
     );
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('Add with AI from the Food page: a whole thali at once, '
+      'new items created, the plate saved as one food', (tester) async {
+    final db = await pumpApp(tester);
+    await goToTab(tester, 'Food');
+    await tester.tap(find.byKey(const Key('food-tab-ai')));
+    await settle(tester);
+    expect(find.text('Send the prompt to an AI'), findsOneWidget);
+    // Pasted with its line breaks lost, as chat apps sometimes do.
+    await tester.enterText(
+      find.byKey(const Key('ai-answer')),
+      'PLATE | Veg thali FOOD | Roti | 1 roti (40 g) | 3 | 120 | 3.5 | 20 | 3 '
+      'FOOD | Dal tadka | 1 bowl (200 g) | 1 | 210 | 11 | 28 | 6 '
+      'FOOD | Rice | 1 cup (160 g) | 1 | 205 | 4.3 | 45 | 0.4',
+    );
+    await settle(tester);
+    expect(find.text('Found 3'), findsOneWidget);
+    final list = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    Future<void> toBottom() async {
+      for (var i = 0; i < 3; i++) {
+        list.position.jumpTo(list.position.maxScrollExtent);
+        await settle(tester);
+      }
+    }
+
+    await toBottom();
+    await tester.tap(find.byKey(const Key('ai-meal-lunch')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('ai-plate')));
+    await settle(tester);
+    expect(find.widgetWithText(TextField, 'Veg thali'), findsOneWidget);
+    await toBottom();
+    expect(find.text('Add the plate (3 foods)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('ai-add')));
+    await settle(tester);
+    expect(
+      find.text('Added Veg thali to Lunch · 4 new foods saved'),
+      findsOneWidget,
+    );
+
+    final foods = await tester.runAsync(() => db.select(db.foods).get());
+    expect(
+      foods!.map((f) => f.name),
+      unorderedEquals(['Roti', 'Dal tadka', 'Rice', 'Veg thali']),
+    );
+    final plate = foods.firstWhere((f) => f.name == 'Veg thali');
+    expect(plate.kcal, 360 + 210 + 205);
+    final logs = await tester.runAsync(() => db.select(db.foodLogs).get());
+    expect(logs!.map((l) => (l.name, l.kcal, l.meal)), [
+      ('Veg thali', 775, Meal.lunch),
+    ]);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
