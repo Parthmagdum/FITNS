@@ -3,10 +3,16 @@
     python tool/video/make_video.py [version]
 
 Reads build/video_shots/*.png and writes build/fitns-walkthrough.mp4
-(1920x1080, 30 fps) through ffmpeg, which must be on PATH.
+(1920x1080, 30 fps) through ffmpeg, which must be on PATH. With a Piper
+voice at build/voices/en_US-lessac-high.onnx (pip install piper-tts;
+python -m piper.download_voices en_US-lessac-high) each scene is narrated,
+and stays up until its line is spoken.
 """
+import array
+import os
 import subprocess
 import sys
+import wave
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -55,6 +61,54 @@ SCENES = [
     ('20_glass_today', 'Liquid Glass', 'Frosted cards that glow with the wallpaper you pick.'),
     ('21_glass_menu', 'Same app, new look', 'Every page and button follows the theme.'),
 ]
+
+
+VOICE = 'build/voices/en_US-lessac-high.onnx'
+
+# Spoken over each clip: the intro, every scene in SCENES order, the outro.
+# "Fitness" is how the name is said.
+INTRO_SAY = ("Meet Fitness. Your training, food, water, steps and body, all in "
+             "one app. Here's how it works.")
+OUTRO_SAY = ("Fitness is free and open source, and your data stays on your "
+             "phone. Get it from the GitHub releases page.")
+SAY = {
+    '01_today': 'Today shows your whole day at a glance: steps, food, water, sleep, weight and workouts. Tap any card to open it.',
+    '02_today_more': 'Scroll down for your last workout, your goal and plan, and your steps through the week.',
+    '03_menu': 'Tap the Fitness button in the corner. Every page and every quick action is right here, and so is Settings.',
+    '04_hold': 'Or hold the button and slide. Let go on a bubble to start a workout, log food, or add water, in one move.',
+    '05_workouts': "Workouts shows the calories you've burned today, what's left to burn for your goal, and where it all came from.",
+    '22_workout_live': "Start a workout, and the app guides you, with photos and instructions for every exercise, last time's numbers, and a rest timer.",
+    '06_workout_detail': 'Every workout is saved: your time, sets, volume lifted, and the muscles you worked.',
+    '07_food': 'In Food, you see your calories, protein, carbs and fat against your daily goal.',
+    '08_food_add': 'Logging a meal takes seconds. Search, scan a barcode, or pick a combo you eat often.',
+    '09_water': 'Water is one tap per glass. The app keeps track of your pace through the day, and can remind you to drink.',
+    '10_body': 'Body tracks your weight and B M I, with a trend line that ignores the day to day noise.',
+    '14_plan': 'Your plan is made for you. Whether you want to lose, keep, or gain weight, it works out your calories and protein from your body.',
+    '11_steps': 'Steps are counted all day in the background, and shown by the hour, the week, and the month.',
+    '12_cycling': 'For cycling, it measures distance with GPS and counts your pedal turns. Start a ride from the notification bar, a quick settings tile, or a home screen widget.',
+    '13_progress': 'Progress shows your streaks, your monthly totals, and how evenly you train each muscle.',
+    '17_reminders': 'Turn on daily reminders with a single switch. You will be reminded to train, drink water, and log your meals, and each reminder stays quiet once it is done.',
+    '15_settings': 'Settings is sorted by topic. Open it from the Fitness button, or the gear on Today.',
+    '16_search': 'Looking for something? Just type a word, and tap the result.',
+    '19_appearance': 'Make it yours, with light, dark, or glass themes, and seven accent colours.',
+    '20_glass_today': 'Liquid Glass gives you frosted cards that glow with the wallpaper you choose.',
+    '21_glass_menu': 'And every page and button follows your theme.',
+}
+LEAD = 0.45  # seconds of quiet before each line
+TAIL = 0.9   # and after it, before the next clip fades in
+
+
+def speak(text, path):
+    """[text] as a WAV by Piper; returns (samples, rate) as 16-bit mono."""
+    if not os.path.exists(path):
+        subprocess.run(
+            [sys.executable, '-m', 'piper', '-m', VOICE, '-f', path,
+             '--length-scale', '1.06', '--sentence-silence', '0.25'],
+            input=text.encode('utf-8'), check=True,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with wave.open(path) as w:
+        data = array.array('h', w.readframes(w.getnframes()))
+        return data, w.getframerate()
 
 
 def background():
@@ -168,9 +222,24 @@ def main():
         ('Free and open source. Your data stays on your phone.', font(40, 'Medium'), MUTED),
         ('Get it from the GitHub releases page', font(34, 'SemiBold'), ORANGE),
     ]
-    clips = [('card', intro, 3.5)]
-    clips += [('scene', i, SCENE) for i in range(len(SCENES))]
-    clips += [('card', outro, 4.0)]
+    lines = [INTRO_SAY] + [SAY[s] for s, _, _ in SCENES] + [OUTRO_SAY]
+    voiced = os.path.exists(VOICE)
+    speech = []
+    if voiced:
+        os.makedirs('build/voice_lines', exist_ok=True)
+        for i, text in enumerate(lines):
+            speech.append(speak(text, f'build/voice_lines/{i:02d}.wav'))
+            print('voice', i, flush=True)
+
+    def length(i, base):
+        if not voiced:
+            return base
+        data, rate = speech[i]
+        return max(base, LEAD + len(data) / rate + TAIL + FADE)
+
+    clips = [('card', intro, length(0, 3.5))]
+    clips += [('scene', i, length(i + 1, SCENE)) for i in range(len(SCENES))]
+    clips += [('card', outro, length(len(lines) - 1, 4.5))]
     phones = {i: phone(f'{SHOTS}/{s}.png') for i, (s, _, _) in enumerate(SCENES)}
 
     def render(clip, t):
@@ -181,16 +250,33 @@ def main():
         return scene_frame(what, phones[what], title, line, t)
 
     total = sum(c[2] for c in clips) - FADE * (len(clips) - 1)
-    ff = subprocess.Popen(
-        ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
-         '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264',
-         '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-         '-movflags', '+faststart', 'build/fitns-walkthrough.mp4'],
-        stdin=subprocess.PIPE)
     starts, at = [], 0.0
     for c in clips:
         starts.append(at)
         at += c[2] - FADE
+    audio = []
+    if voiced:
+        # Every line on one track, each a moment after its clip begins.
+        rate = speech[0][1]
+        track = array.array('h', bytes(2 * (round(total * rate) + rate)))
+        for (data, _), start in zip(speech, starts):
+            o = round((start + LEAD + (FADE if start > 0 else 0)) * rate)
+            track[o:o + len(data)] = data
+        with wave.open('build/voice_track.wav', 'wb') as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(rate)
+            w.writeframes(track.tobytes())
+        audio = ['-i', 'build/voice_track.wav', '-c:a', 'aac', '-b:a', '160k',
+                 '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000',
+                 '-shortest']
+    ff = subprocess.Popen(
+        ['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+         '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', *audio[:2],
+         '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
+         '-pix_fmt', 'yuv420p', *audio[2:], '-movflags', '+faststart',
+         'build/fitns-walkthrough.mp4'],
+        stdin=subprocess.PIPE)
     n = round(total * FPS)
     for f in range(n):
         t = f / FPS
