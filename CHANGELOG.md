@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.35 — 2026-12-05
+
+**AI button in the corner, ride fixes**
+- A round **Add with AI** button in the bottom-right corner of the Food
+  page, just above the FITNS button.
+- **Start ride from the notification bar asks for location.** Start ride
+  in the notification, widget or Quick Settings tile now checks at the
+  moment you tap it: if FITNS may not use location (for example it was
+  allowed "only this time") or location is switched off, FITNS opens and
+  asks first, then starts the ride. When all is set, the ride starts
+  straight away as before.
+- **Delete a ride**: a bin on the right of every ride, with Undo.
+- Stopping a ride says **Ride saved**, with Delete for a ride started by
+  mistake (or that it was too short to save).
+
 ## 0.1.34 — 2026-12-05
 
 **Add with AI, easier and for whole thalis**

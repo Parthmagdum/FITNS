@@ -116,6 +116,15 @@
         <receiver
             android:name=".WaterReceiver"
             android:exported="false"/>
+        <!-- Start ride from the notification bar, widget or tile: checks
+             location at the tap (RideStartActivity.kt). Invisible. -->
+        <activity
+            android:name=".RideStartActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
         <!-- ZXing's scanner, allowed to turn with the phone. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"

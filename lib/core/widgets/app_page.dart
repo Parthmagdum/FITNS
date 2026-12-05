@@ -16,6 +16,7 @@ class AppPage extends StatelessWidget {
     required this.children,
     this.actions,
     this.floatingActionButton,
+    this.floatingActionButtonLocation = FloatingActionButtonLocation.startFloat,
     this.bottom,
   });
 
@@ -23,6 +24,10 @@ class AppPage extends StatelessWidget {
   final List<Widget> children;
   final List<Widget>? actions;
   final Widget? floatingActionButton;
+
+  /// Bottom-left unless a page says otherwise: the bottom-right corner is
+  /// the FITNS button's.
+  final FloatingActionButtonLocation floatingActionButtonLocation;
 
   /// Pinned under the list, above the system bar — a primary action.
   final Widget? bottom;
@@ -54,8 +59,7 @@ class AppPage extends StatelessWidget {
               padding: EdgeInsets.only(bottom: lift),
               child: floatingActionButton,
             ),
-      // Bottom-left: the bottom-right corner is the FITNS button's.
-      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      floatingActionButtonLocation: floatingActionButtonLocation,
       bottomNavigationBar: bottom == null
           ? null
           : SafeArea(

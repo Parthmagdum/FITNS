@@ -1476,6 +1476,43 @@ void main() {
     );
     expect(find.text('12.0 km · 30m'), findsOneWidget);
     expect(find.text('This month'), findsOneWidget);
+
+    // The bin on the ride's right deletes it, and Undo brings it back.
+    // (Up from under the FITNS button first.)
+    final rides = tester.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(CyclingScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    rides.position.jumpTo(rides.position.maxScrollExtent);
+    await settle(tester);
+    await tester.tap(find.byTooltip('Delete ride'));
+    await settle(tester);
+    expect(find.text('12.0 km · 30m'), findsNothing);
+    expect(find.text('Ride deleted'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(find.text('12.0 km · 30m'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('Add with AI from the round button over the FITNS button', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await goToTab(tester, 'Food');
+    await settle(tester);
+    final ai = tester.getCenter(find.byKey(const Key('food-ai-fab')));
+    final fitns = tester.getCenter(find.byKey(const Key('quick-add')));
+    expect((ai.dx - fitns.dx).abs(), lessThan(2));
+    expect(ai.dy, lessThan(fitns.dy - 50));
+    await tester.tap(find.byKey(const Key('food-ai-fab')));
+    await settle(tester);
+    expect(find.text('Send the prompt to an AI'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });

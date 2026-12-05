@@ -10,6 +10,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -31,7 +32,6 @@ object RideControls {
     private const val START_REQUEST = 4201
     private const val STOP_REQUEST = 4202
     private const val OPEN_REQUEST = 4203
-    private const val ASK_REQUEST = 4204
 
     private fun service(context: Context, action: String, request: Int): PendingIntent {
         val intent = Intent(context, RideService::class.java).setAction(action)
@@ -44,19 +44,34 @@ object RideControls {
     }
 
     /**
-     * Start ride. Location must be asked for first, and only an open app
-     * can ask: until it's allowed, this opens FITNS to ask and then start.
+     * Start ride, through [RideStartActivity]: it checks location at the
+     * tap, opening FITNS to ask first if it's not allowed or switched off,
+     * else starts the ride without showing anything.
      */
     fun startIntent(context: Context): PendingIntent =
-        if (needsLocation(context)) {
-            FitnsWidget.open(context, "rideStart", ASK_REQUEST)
-        } else {
-            service(context, RideService.ACTION_START, START_REQUEST)
-        }
+        PendingIntent.getActivity(
+            context,
+            START_REQUEST,
+            Intent(context, RideStartActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     /** The phone has GPS and FITNS may not use it yet. */
     fun needsLocation(context: Context): Boolean =
         RideService.hasGps(context) && !RideService.locationAllowed(context)
+
+    /** The phone has GPS and location is switched off. */
+    fun locationOff(context: Context): Boolean {
+        if (!RideService.hasGps(context)) return false
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            !manager.isLocationEnabled
+        } else {
+            !manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+        }
+    }
 
     fun stopIntent(context: Context): PendingIntent =
         service(context, RideService.ACTION_STOP, STOP_REQUEST)
@@ -230,7 +245,7 @@ class RideTile : TileService() {
         super.onClick()
         if (RideService.isRunning(this)) {
             RideService.stop(this)
-        } else if (RideControls.needsLocation(this)) {
+        } else if (RideControls.needsLocation(this) || RideControls.locationOff(this)) {
             // Location first, and only the app can ask: it asks, then starts.
             open("rideStart")
         } else if (!RideService.start(this)) {

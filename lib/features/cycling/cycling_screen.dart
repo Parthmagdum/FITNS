@@ -132,6 +132,61 @@ Future<void> stopRide(WidgetRef ref) async {
   ref.invalidate(rideStatusProvider);
 }
 
+/// Stops the ride, waits for it to be saved, and says so — with Delete,
+/// for a ride started by mistake.
+Future<void> _stopAndSay(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime startedAt,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final db = ref.read(dbProvider);
+  await stopRide(ref);
+  await ref.read(rideStatusProvider.future);
+  final saved = await (db.select(
+    db.bikeRides,
+  )..where((r) => r.startedAt.equals(startedAt))).get();
+  messenger.hideCurrentSnackBar();
+  if (saved.isEmpty) {
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Ride stopped. Too short to save (under a minute).'),
+      ),
+    );
+    return;
+  }
+  final ride = saved.first;
+  messenger.showSnackBar(
+    SnackBar(
+      content: const Text('Ride saved'),
+      action: SnackBarAction(
+        label: 'Delete',
+        onPressed: () => deleteRide(messenger, db, ride),
+      ),
+    ),
+  );
+}
+
+/// Deletes [ride], with Undo.
+void deleteRide(
+  ScaffoldMessengerState messenger,
+  AppDatabase db,
+  BikeRideRow ride,
+) {
+  db.deleteBikeRide(ride.id);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: const Text('Ride deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => db.addBikeRide(ride.toCompanion(false)),
+        ),
+      ),
+    );
+}
+
 /// Bike rides, counted like steps: start a ride, put the phone in a trouser
 /// pocket, and FITNS counts each turn of the pedals — with the screen off,
 /// no GPS, no internet — then works out distance and calories.
@@ -249,7 +304,7 @@ class _RideHero extends ConsumerWidget {
       ),
       onPressed: ride == null
           ? () => startRide(context, ref)
-          : () => stopRide(ref),
+          : () => _stopAndSay(context, ref, ride.startedAt),
       icon: Icon(ride == null ? Icons.play_arrow_rounded : Icons.stop_rounded),
       label: Text(ride == null ? 'Start ride' : 'Stop ride'),
     );
@@ -446,21 +501,11 @@ class _RideTile extends ConsumerWidget {
             color: theme.colorScheme.onErrorContainer,
           ),
         ),
-        onDismissed: (_) {
-          final db = ref.read(dbProvider);
-          db.deleteBikeRide(ride.id);
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: const Text('Ride deleted'),
-                action: SnackBarAction(
-                  label: 'Undo',
-                  onPressed: () => db.addBikeRide(ride.toCompanion(false)),
-                ),
-              ),
-            );
-        },
+        onDismissed: (_) => deleteRide(
+          ScaffoldMessenger.of(context),
+          ref.read(dbProvider),
+          ride,
+        ),
         child: SectionCard(
           child: Row(
             children: [
@@ -488,6 +533,16 @@ class _RideTile extends ConsumerWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+              IconButton(
+                key: Key('ride-delete-${ride.id}'),
+                tooltip: 'Delete ride',
+                icon: Icon(Icons.delete_outline, color: theme.muted),
+                onPressed: () => deleteRide(
+                  ScaffoldMessenger.of(context),
+                  ref.read(dbProvider),
+                  ride,
                 ),
               ),
             ],

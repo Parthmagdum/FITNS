@@ -1,0 +1,4 @@
+- Round Add with AI button in the bottom-right corner of the Food page
+- Start ride from the notification bar now asks for location first
+- Delete button on every ride, with Undo
+- After a ride: Ride saved, with Delete

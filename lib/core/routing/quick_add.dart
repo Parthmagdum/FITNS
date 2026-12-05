@@ -93,13 +93,18 @@ final sheetOnlyActions = <QuickAction>[
     label: 'Food with AI',
     icon: Icons.auto_awesome,
     opensPage: true,
-    run: openAiFood,
+    run: (context, ref) => openAiFood(context, ref),
   ),
 ];
 
-/// Opens Add with AI for today's meal now, and says what was added.
-Future<void> openAiFood(BuildContext context, WidgetRef ref) async {
-  final today = ref.read(todayProvider);
+/// Opens Add with AI for the meal it's time for, on [day] (today if not
+/// given), and says what was added.
+Future<void> openAiFood(
+  BuildContext context,
+  WidgetRef? ref, {
+  DateTime? day,
+}) async {
+  final today = day ?? ref?.read(todayProvider) ?? DateTime.now();
   final meal = Meal.at(DateTime.now());
   final messenger = ScaffoldMessenger.of(context);
   final what = await context.push<String>(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/dates.dart';
+import '../../core/routing/quick_add.dart' show QuickAddButton, openAiFood;
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
@@ -26,8 +27,29 @@ class FoodScreen extends ConsumerWidget {
     final before =
         ref.watch(foodLogsProvider(dayBefore)).valueOrNull ?? const [];
 
+    // Add with AI in the bottom-right corner: just above the FITNS button,
+    // or in the corner itself when the tab bar is used instead.
+    final overButton = ref.watch(tabBarNavProvider)
+        ? 0.0
+        : QuickAddButton.size + 14 + ref.watch(navExtraInsetProvider);
     return AppPage(
       title: 'Food',
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: Padding(
+        // Centred over the FITNS button's disc.
+        padding: EdgeInsets.only(
+          bottom: overButton,
+          right: overButton == 0 ? 0 : (QuickAddButton.size - 56) / 2,
+        ),
+        child: FloatingActionButton(
+          key: const Key('food-ai-fab'),
+          heroTag: 'food-ai',
+          tooltip: 'Add with AI',
+          shape: const CircleBorder(),
+          onPressed: () => openAiFood(context, ref, day: day),
+          child: const Icon(Icons.auto_awesome),
+        ),
+      ),
       children: [
         _DaySwitcher(day: day),
         const SizedBox(height: 8),
@@ -79,17 +101,7 @@ class _AiCard extends StatelessWidget {
           'in at once.',
         ),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () async {
-          final messenger = ScaffoldMessenger.of(context);
-          final meal = Meal.at(DateTime.now());
-          final what = await context.push<String>(
-            '/food/ai/${dayKey(day)}/${meal.name}',
-          );
-          if (what == null) return;
-          messenger
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('Added $what')));
-        },
+        onTap: () => openAiFood(context, null, day: day),
       ),
     );
   }
