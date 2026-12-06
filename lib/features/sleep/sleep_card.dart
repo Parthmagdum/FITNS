@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/dates.dart';
+import '../../core/sleep/auto_sleep.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
@@ -17,7 +18,8 @@ String formatSleep(Duration d) {
 
 Duration sleepLength(SleepLogRow s) => s.wokeAt.difference(s.sleptAt);
 
-/// Last night's sleep and the week's average, with a button to log a night.
+/// Last night's sleep and the week's average on a night-sky card, with
+/// whether tonight tracks itself — and a button to turn it on if not.
 class SleepCard extends ConsumerWidget {
   const SleepCard({super.key});
 
@@ -26,6 +28,8 @@ class SleepCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final today = ref.watch(todayProvider);
     final nights = ref.watch(recentSleepProvider).valueOrNull ?? const [];
+    final auto = ref.watch(autoSleepProvider);
+    final tracking = ref.watch(sleepTrackingProvider).valueOrNull;
     final lastNight = nights
         .where((s) => isSameDay(s.wokeAt, today))
         .firstOrNull;
@@ -40,47 +44,196 @@ class SleepCard extends ConsumerWidget {
                 week.fold(0, (sum, s) => sum + sleepLength(s).inMinutes) ~/
                 week.length,
           );
+    const white = Colors.white;
+    final soft = white.withValues(alpha: 0.72);
+    final radius = BorderRadius.circular(AppTheme.cardRadius);
 
-    return SectionCard(
-      onTap: () => showSleepSheet(context),
-      child: Row(
-        children: [
-          Icon(Icons.bedtime_outlined, color: theme.accent),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  lastNight == null
-                      ? 'How did you sleep?'
-                      : formatSleep(sleepLength(lastNight)),
-                  style: theme.textTheme.titleMedium,
-                ),
-                Text(
-                  [
-                    if (lastNight != null) 'Last night',
-                    if (average != null)
-                      '${formatSleep(average)} average this week',
-                    if (lastNight == null && average == null)
-                      'Log last night to see your sleep over time',
-                  ].join(' · '),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.muted,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF4C1D95)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF312E81).withValues(alpha: 0.35),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showSleepSheet(context),
+          child: Stack(
+            children: [
+              // A few stars.
+              for (final (x, y, r) in const [
+                (0.62, 0.18, 1.6),
+                (0.74, 0.42, 1.1),
+                (0.86, 0.14, 2.0),
+                (0.92, 0.55, 1.2),
+                (0.55, 0.62, 0.9),
+              ])
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment(x * 2 - 1, y * 2 - 1),
+                    child: Container(
+                      width: r * 2,
+                      height: r * 2,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: white.withValues(alpha: 0.7),
+                      ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.nightlight_round, color: white),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Sleep',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: white,
+                            ),
+                          ),
+                        ),
+                        if (lastNight?.auto ?? false)
+                          _Pill(text: 'Auto', color: white),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                lastNight == null
+                                    ? 'How did you sleep?'
+                                    : formatSleep(sleepLength(lastNight)),
+                                style:
+                                    (lastNight == null
+                                            ? theme.textTheme.titleLarge
+                                            : theme.textTheme.headlineMedium)
+                                        ?.copyWith(
+                                          color: white,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  if (lastNight != null)
+                                    'Last night · '
+                                        '${DateFormat('h:mm a').format(lastNight.sleptAt)}'
+                                        ' – '
+                                        '${DateFormat('h:mm a').format(lastNight.wokeAt)}',
+                                  if (average != null)
+                                    '${formatSleep(average)} average this week',
+                                  if (lastNight == null && average == null)
+                                    'Log last night to see your sleep over time',
+                                ].join('\n'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: soft,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (lastNight == null)
+                          FilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: white.withValues(alpha: 0.18),
+                              foregroundColor: white,
+                              minimumSize: const Size(64, 40),
+                            ),
+                            onPressed: () => showSleepSheet(context),
+                            child: const Text('Log'),
+                          ),
+                      ],
+                    ),
+                    if (auto && tracking != null) ...[
+                      const SizedBox(height: 12),
+                      if (tracking.works)
+                        Row(
+                          key: const Key('sleep-tracking-on'),
+                          children: [
+                            Icon(Icons.auto_awesome, size: 16, color: soft),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Tracks itself: lock your phone at bedtime, '
+                                'unlock it when you wake.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: soft,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        OutlinedButton.icon(
+                          key: const Key('sleep-tracking-turn-on'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: white,
+                            side: BorderSide(
+                              color: white.withValues(alpha: 0.5),
+                            ),
+                            minimumSize: const Size(64, 40),
+                          ),
+                          onPressed: () =>
+                              ref.read(screenBreaksProvider).openUsageAccess(),
+                          icon: const Icon(Icons.auto_awesome, size: 18),
+                          label: const Text('Track sleep automatically'),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-          if (lastNight == null)
-            FilledButton.tonal(
-              onPressed: () => showSleepSheet(context),
-              child: const Text('Log'),
-            ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: color,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }
 
 /// Logs a night, and lists the last two weeks (long-press to delete).
@@ -216,11 +369,16 @@ class _SleepSheetState extends ConsumerState<_SleepSheet> {
                   '${DateFormat('EEE d MMM').format(s.wokeAt)} · '
                   '${DateFormat('h:mm a').format(s.sleptAt)} – '
                   '${DateFormat('h:mm a').format(s.wokeAt)}'
-                  '${s.quality == null ? '' : ' · ${['Poor', 'Fair', 'OK', 'Good', 'Great'][s.quality! - 1]}'}',
+                  '${s.quality == null ? '' : ' · ${['Poor', 'Fair', 'OK', 'Good', 'Great'][s.quality! - 1]}'}'
+                  '${s.auto ? ' · tracked automatically' : ''}',
                 ),
                 trailing: IconButton(
                   tooltip: 'Delete',
-                  onPressed: () => db.deleteSleep(s.id),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final undo = await db.deleteSleepUndoable(s);
+                    showUndo(messenger, 'Night deleted', undo);
+                  },
                   icon: const Icon(Icons.delete_outline),
                 ),
               ),

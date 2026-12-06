@@ -15,6 +15,9 @@ export 'tables.dart';
 
 part 'database.g.dart';
 
+/// Puts back what a delete took (see the `...Undoable` deletes).
+typedef UndoDelete = Future<void> Function();
+
 // ─── Read models ────────────────────────────────────────────────────────────
 
 typedef RoutineItem = ({RoutineExerciseRow item, ExerciseRow exercise});
@@ -124,7 +127,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -245,6 +248,12 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 22) await m.addColumn(settings, settings.mealReminders);
       if (from < 23) await m.addColumn(settings, settings.autoSleep);
+      if (from < 24) {
+        await m.addColumn(settings, settings.fontFamily);
+        await m.addColumn(settings, settings.dreamBodyPath);
+        // Files before v9 got the sleep table whole, auto included.
+        if (from >= 9) await m.addColumn(sleepLogs, sleepLogs.auto);
+      }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
           settings.waterIntervalMinutes,
@@ -1133,6 +1142,179 @@ class AppDatabase extends _$AppDatabase {
           );
 
   /// Puts back a set exactly as it was — an undo of [deleteSet].
+  // ── Deletes with Undo ─────────────────────────────────────────────────────
+  //
+  // Each deletes, having first kept everything the delete takes with it —
+  // rows that cascade, links set to null — and returns how to put it all
+  // back, ids and links included.
+
+  /// A workout with its exercises and sets.
+  Future<UndoDelete> deleteWorkoutUndoable(int id) async {
+    final workout = await (select(
+      workouts,
+    )..where((w) => w.id.equals(id))).getSingleOrNull();
+    if (workout == null) return () async {};
+    final items = await (select(
+      workoutExercises,
+    )..where((w) => w.workoutId.equals(id))).get();
+    final sets = items.isEmpty
+        ? const <WorkoutSetRow>[]
+        : await (select(workoutSets)..where(
+                (s) => s.workoutExerciseId.isIn([for (final i in items) i.id]),
+              ))
+              .get();
+    await deleteWorkout(id);
+    return () => transaction(() async {
+      await into(workouts).insert(workout, mode: InsertMode.insertOrIgnore);
+      await batch((b) {
+        b.insertAll(workoutExercises, items, mode: InsertMode.insertOrIgnore);
+        b.insertAll(workoutSets, sets, mode: InsertMode.insertOrIgnore);
+      });
+    });
+  }
+
+  /// A routine with its exercises; workouts and program days started from
+  /// it are linked to it again.
+  Future<UndoDelete> deleteRoutineUndoable(int id) async {
+    final routine = await (select(
+      routines,
+    )..where((r) => r.id.equals(id))).getSingleOrNull();
+    if (routine == null) return () async {};
+    final items = await (select(
+      routineExercises,
+    )..where((r) => r.routineId.equals(id))).get();
+    final usedBy = await (select(
+      workouts,
+    )..where((w) => w.routineId.equals(id))).map((w) => w.id).get();
+    final days = await (select(
+      programDays,
+    )..where((d) => d.routineId.equals(id))).map((d) => d.id).get();
+    await deleteRoutine(id);
+    return () => transaction(() async {
+      await into(routines).insert(routine, mode: InsertMode.insertOrIgnore);
+      await batch(
+        (b) => b.insertAll(
+          routineExercises,
+          items,
+          mode: InsertMode.insertOrIgnore,
+        ),
+      );
+      if (usedBy.isNotEmpty) {
+        await (update(workouts)..where((w) => w.id.isIn(usedBy))).write(
+          WorkoutsCompanion(routineId: Value(id)),
+        );
+      }
+      if (days.isNotEmpty) {
+        await (update(programDays)..where((d) => d.id.isIn(days))).write(
+          ProgramDaysCompanion(routineId: Value(id)),
+        );
+      }
+    });
+  }
+
+  /// A program with its days; its workouts count towards it again.
+  Future<UndoDelete> deleteProgramUndoable(int id) async {
+    final program = await (select(
+      programs,
+    )..where((p) => p.id.equals(id))).getSingleOrNull();
+    if (program == null) return () async {};
+    final days = await (select(
+      programDays,
+    )..where((d) => d.programId.equals(id))).get();
+    final dayIds = [for (final d in days) d.id];
+    final done = dayIds.isEmpty
+        ? const <WorkoutRow>[]
+        : await (select(
+            workouts,
+          )..where((w) => w.programDayId.isIn(dayIds))).get();
+    await deleteProgram(id);
+    return () => transaction(() async {
+      await into(programs).insert(program, mode: InsertMode.insertOrIgnore);
+      await batch(
+        (b) => b.insertAll(programDays, days, mode: InsertMode.insertOrIgnore),
+      );
+      for (final w in done) {
+        await (update(workouts)..where((x) => x.id.equals(w.id))).write(
+          WorkoutsCompanion(programDayId: Value(w.programDayId)),
+        );
+      }
+    });
+  }
+
+  /// A saved food; what was logged from it points to it again.
+  Future<UndoDelete> deleteFoodUndoable(int id) async {
+    final food = await foodById(id);
+    if (food == null) return () async {};
+    final logged = await (select(
+      foodLogs,
+    )..where((l) => l.foodId.equals(id))).map((l) => l.id).get();
+    await deleteFood(id);
+    return () => transaction(() async {
+      await into(foods).insert(food, mode: InsertMode.insertOrIgnore);
+      if (logged.isNotEmpty) {
+        await (update(foodLogs)..where((l) => l.id.isIn(logged))).write(
+          FoodLogsCompanion(foodId: Value(id)),
+        );
+      }
+    });
+  }
+
+  /// A place; picked again if it was the one in use.
+  Future<UndoDelete> deletePlaceUndoable(int id) async {
+    final place = await (select(
+      places,
+    )..where((p) => p.id.equals(id))).getSingleOrNull();
+    if (place == null) return () async {};
+    final active = (await getSettings()).activePlaceId == id;
+    await deletePlace(id);
+    return () => transaction(() async {
+      await into(places).insert(place, mode: InsertMode.insertOrIgnore);
+      if (active) {
+        await updateSettings(SettingsCompanion(activePlaceId: Value(id)));
+      }
+    });
+  }
+
+  /// Every measurement taken at [at].
+  Future<UndoDelete> deleteBodyLogUndoable(DateTime at) async {
+    final rows = await (select(
+      bodyEntries,
+    )..where((e) => e.measuredAt.equals(at))).get();
+    await deleteBodyLog(at);
+    return () => batch(
+      (b) => b.insertAll(bodyEntries, rows, mode: InsertMode.insertOrIgnore),
+    );
+  }
+
+  /// A night's sleep.
+  Future<UndoDelete> deleteSleepUndoable(SleepLogRow night) async {
+    await deleteSleep(night.id);
+    return () => into(sleepLogs).insert(night, mode: InsertMode.insertOrIgnore);
+  }
+
+  /// A period start.
+  Future<UndoDelete> deleteCycleStartUndoable(String day) async {
+    await deleteCycleStart(day);
+    return () => into(cycleStarts).insert(
+      CycleStartsCompanion.insert(day: day),
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  /// Progress photos — their rows only: the files stay until the Undo has
+  /// passed (see deletePhotos).
+  Future<UndoDelete> deleteProgressPhotosUndoable(
+    List<ProgressPhotoRow> photos,
+  ) async {
+    for (final p in photos) {
+      await deleteProgressPhoto(p.id);
+    }
+    return () => batch(
+      (b) =>
+          b.insertAll(progressPhotos, photos, mode: InsertMode.insertOrIgnore),
+    );
+  }
+
   Future<void> restoreSet(WorkoutSetRow set) =>
       into(workoutSets).insert(set, mode: InsertMode.insertOrIgnore);
 
@@ -1792,11 +1974,13 @@ class AppDatabase extends _$AppDatabase {
     required DateTime sleptAt,
     required DateTime wokeAt,
     int? quality,
+    bool auto = false,
   }) => into(sleepLogs).insert(
     SleepLogsCompanion.insert(
       sleptAt: sleptAt,
       wokeAt: wokeAt,
       quality: Value(quality),
+      auto: Value(auto),
     ),
   );
 

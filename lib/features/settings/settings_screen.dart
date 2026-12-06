@@ -553,8 +553,24 @@ String _themeLabel(String mode) => switch (mode) {
   'system' => 'System',
   'dark' => 'Dark',
   'glass' => 'Glass',
+  'midnight' => 'Midnight',
+  'forest' => 'Forest',
+  'sand' => 'Sand',
+  'rose' => 'Rose',
   _ => 'Light',
 };
+
+/// Every theme on offer, in the order shown.
+const _themes = [
+  'system',
+  'light',
+  'dark',
+  'glass',
+  'midnight',
+  'forest',
+  'sand',
+  'rose',
+];
 
 /// Every look in one place: the theme, Glass's wallpaper and the accent
 /// colour, with a preview of each.
@@ -590,10 +606,16 @@ class AppearanceScreen extends ConsumerWidget {
             crossAxisSpacing: 10,
             childAspectRatio: 0.62,
             children: [
-              for (final m in const ['system', 'light', 'dark', 'glass'])
+              for (final m in _themes)
                 _ThemeTile(mode: m, selected: m == mode, onTap: () => pick(m)),
             ],
           ),
+          const SectionLabel('Font'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            child: Text('Every word in FITNS, titles too.', style: muted),
+          ),
+          const _FontPicker(),
           if (glass) ...[
             const SectionLabel('Wallpaper'),
             Padding(
@@ -628,6 +650,64 @@ class AppearanceScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The typefaces, each shown in itself.
+class _FontPicker extends ConsumerWidget {
+  const _FontPicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final current = ref.watch(fontProvider);
+    return Column(
+      children: [
+        for (final f in AppFont.values)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+                border: Border.all(
+                  color: f == current
+                      ? theme.accent
+                      : theme.colorScheme.outlineVariant,
+                  width: f == current ? 2 : 1,
+                ),
+                color: f == current
+                    ? theme.accent.withValues(alpha: 0.08)
+                    : theme.colorScheme.surfaceContainerHigh,
+              ),
+              child: ListTile(
+                key: Key('font-${f.name}'),
+                onTap: () => ref
+                    .read(dbProvider)
+                    .updateSettings(
+                      SettingsCompanion(fontFamily: Value(f.name)),
+                    ),
+                title: Text(
+                  f.label,
+                  style: TextStyle(
+                    fontFamily: f.family,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                subtitle: Text(
+                  '${f.mood} · Workout 1234',
+                  style: TextStyle(fontFamily: f.family),
+                ),
+                trailing: f == current
+                    ? Icon(Icons.check_circle, color: theme.accent)
+                    : null,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -685,7 +765,9 @@ class _ThemeTile extends StatelessWidget {
         ),
       ),
     );
+    final named = Palette.named(mode);
     final preview = switch (mode) {
+      _ when named != null => screen(named.bg, named.surfaceHigh, named.border),
       'dark' => screen(
         const Color(0xFF101114),
         const Color(0xFF1E2026),

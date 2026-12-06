@@ -99,8 +99,8 @@ Future<List<Night>> bookAutoSleep(
       (s) => s.sleptAt.isBefore(b.on) && s.wokeAt.isAfter(b.off),
     );
     if (clash) continue;
-    final id = await db.addSleep(sleptAt: b.off, wokeAt: b.on);
-    logged.add(SleepLogRow(id: id, sleptAt: b.off, wokeAt: b.on));
+    final id = await db.addSleep(sleptAt: b.off, wokeAt: b.on, auto: true);
+    logged.add(SleepLogRow(id: id, sleptAt: b.off, wokeAt: b.on, auto: true));
     booked.add((slept: b.off, woke: b.on));
   }
   return booked;
@@ -130,4 +130,37 @@ class ScreenBreaks {
       return const [];
     }
   }
+
+  /// What can see the screen go dark: the all-day step service, and
+  /// Android's own record (Usage access). Neither: nothing is tracked.
+  Future<SleepTracking> status() async {
+    try {
+      final m = await _methods.invokeMapMethod<String, Object?>('sleepStatus');
+      return (
+        usageAccess: m?['usageAccess'] == true,
+        service: m?['service'] == true,
+      );
+    } on MissingPluginException {
+      return (usageAccess: false, service: false);
+    } on PlatformException {
+      return (usageAccess: false, service: false);
+    }
+  }
+
+  /// Android's Usage access page, to allow FITNS.
+  Future<void> openUsageAccess() async {
+    try {
+      await _methods.invokeMethod<void>('openUsageAccess');
+    } on MissingPluginException {
+      // Not on Android.
+    }
+  }
+}
+
+/// See [ScreenBreaks.status].
+typedef SleepTracking = ({bool usageAccess, bool service});
+
+extension SleepTrackingOn on SleepTracking {
+  /// Something will notice tonight.
+  bool get works => usageAccess || service;
 }

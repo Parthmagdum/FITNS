@@ -58,6 +58,9 @@ typedef WidgetData = ({
   String weight,
   String weightNote,
   int weightProgress,
+
+  /// The day's nudge (lib/core/motivation), for the Hype widget.
+  String motivation,
 });
 
 /// One day of the activity widget's week: percent of each goal reached.
@@ -94,6 +97,7 @@ WidgetData widgetData({
   String weight = '',
   String weightNote = '',
   int weightProgress = -1,
+  String motivation = '',
 }) {
   final n = NumberFormat('#,##0');
   final String food;
@@ -132,6 +136,7 @@ WidgetData widgetData({
     weight: weight,
     weightNote: weightNote,
     weightProgress: weightProgress,
+    motivation: motivation,
   );
 }
 
@@ -203,6 +208,7 @@ class HomeWidget {
         'weight': d.weight,
         'weightNote': d.weightNote,
         'weightProgress': d.weightProgress,
+        'motivation': d.motivation,
       });
     } on MissingPluginException {
       // Not on Android.

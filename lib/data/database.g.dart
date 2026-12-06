@@ -412,6 +412,29 @@ class $SettingsTable extends Settings
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _fontFamilyMeta = const VerificationMeta(
+    'fontFamily',
+  );
+  @override
+  late final GeneratedColumn<String> fontFamily = GeneratedColumn<String>(
+    'font_family',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('inter'),
+  );
+  static const VerificationMeta _dreamBodyPathMeta = const VerificationMeta(
+    'dreamBodyPath',
+  );
+  @override
+  late final GeneratedColumn<String> dreamBodyPath = GeneratedColumn<String>(
+    'dream_body_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _bedtimeReminderMinuteMeta =
       const VerificationMeta('bedtimeReminderMinute');
   @override
@@ -711,6 +734,8 @@ class $SettingsTable extends Settings
     waterInNotificationBar,
     mealReminders,
     autoSleep,
+    fontFamily,
+    dreamBodyPath,
     bedtimeReminderMinute,
     weighInReminderMinute,
     weighInReminderWeekday,
@@ -988,6 +1013,21 @@ class $SettingsTable extends Settings
       context.handle(
         _autoSleepMeta,
         autoSleep.isAcceptableOrUnknown(data['auto_sleep']!, _autoSleepMeta),
+      );
+    }
+    if (data.containsKey('font_family')) {
+      context.handle(
+        _fontFamilyMeta,
+        fontFamily.isAcceptableOrUnknown(data['font_family']!, _fontFamilyMeta),
+      );
+    }
+    if (data.containsKey('dream_body_path')) {
+      context.handle(
+        _dreamBodyPathMeta,
+        dreamBodyPath.isAcceptableOrUnknown(
+          data['dream_body_path']!,
+          _dreamBodyPathMeta,
+        ),
       );
     }
     if (data.containsKey('bedtime_reminder_minute')) {
@@ -1311,6 +1351,14 @@ class $SettingsTable extends Settings
         DriftSqlType.bool,
         data['${effectivePrefix}auto_sleep'],
       )!,
+      fontFamily: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}font_family'],
+      )!,
+      dreamBodyPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dream_body_path'],
+      ),
       bedtimeReminderMinute: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}bedtime_reminder_minute'],
@@ -1514,6 +1562,13 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   /// (lib/core/sleep/auto_sleep.dart). Schema v23.
   final bool autoSleep;
 
+  /// The typeface everywhere (AppFont's name). Schema v24.
+  final String fontFamily;
+
+  /// A photo of the body the user is working towards, in FITNS's own
+  /// storage; null shows the drawn one. Schema v24.
+  final String? dreamBodyPath;
+
   /// Minutes after midnight for the bedtime reminder; null = off.
   /// Schema v11.
   final int? bedtimeReminderMinute;
@@ -1624,6 +1679,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     required this.waterInNotificationBar,
     required this.mealReminders,
     required this.autoSleep,
+    required this.fontFamily,
+    this.dreamBodyPath,
     this.bedtimeReminderMinute,
     this.weighInReminderMinute,
     required this.weighInReminderWeekday,
@@ -1729,6 +1786,10 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     map['water_in_notification_bar'] = Variable<bool>(waterInNotificationBar);
     map['meal_reminders'] = Variable<bool>(mealReminders);
     map['auto_sleep'] = Variable<bool>(autoSleep);
+    map['font_family'] = Variable<String>(fontFamily);
+    if (!nullToAbsent || dreamBodyPath != null) {
+      map['dream_body_path'] = Variable<String>(dreamBodyPath);
+    }
     if (!nullToAbsent || bedtimeReminderMinute != null) {
       map['bedtime_reminder_minute'] = Variable<int>(bedtimeReminderMinute);
     }
@@ -1831,6 +1892,10 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       waterInNotificationBar: Value(waterInNotificationBar),
       mealReminders: Value(mealReminders),
       autoSleep: Value(autoSleep),
+      fontFamily: Value(fontFamily),
+      dreamBodyPath: dreamBodyPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dreamBodyPath),
       bedtimeReminderMinute: bedtimeReminderMinute == null && nullToAbsent
           ? const Value.absent()
           : Value(bedtimeReminderMinute),
@@ -1925,6 +1990,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       ),
       mealReminders: serializer.fromJson<bool>(json['mealReminders']),
       autoSleep: serializer.fromJson<bool>(json['autoSleep']),
+      fontFamily: serializer.fromJson<String>(json['fontFamily']),
+      dreamBodyPath: serializer.fromJson<String?>(json['dreamBodyPath']),
       bedtimeReminderMinute: serializer.fromJson<int?>(
         json['bedtimeReminderMinute'],
       ),
@@ -2002,6 +2069,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       'waterInNotificationBar': serializer.toJson<bool>(waterInNotificationBar),
       'mealReminders': serializer.toJson<bool>(mealReminders),
       'autoSleep': serializer.toJson<bool>(autoSleep),
+      'fontFamily': serializer.toJson<String>(fontFamily),
+      'dreamBodyPath': serializer.toJson<String?>(dreamBodyPath),
       'bedtimeReminderMinute': serializer.toJson<int?>(bedtimeReminderMinute),
       'weighInReminderMinute': serializer.toJson<int?>(weighInReminderMinute),
       'weighInReminderWeekday': serializer.toJson<int>(weighInReminderWeekday),
@@ -2061,6 +2130,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     bool? waterInNotificationBar,
     bool? mealReminders,
     bool? autoSleep,
+    String? fontFamily,
+    Value<String?> dreamBodyPath = const Value.absent(),
     Value<int?> bedtimeReminderMinute = const Value.absent(),
     Value<int?> weighInReminderMinute = const Value.absent(),
     int? weighInReminderWeekday,
@@ -2134,6 +2205,10 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
         waterInNotificationBar ?? this.waterInNotificationBar,
     mealReminders: mealReminders ?? this.mealReminders,
     autoSleep: autoSleep ?? this.autoSleep,
+    fontFamily: fontFamily ?? this.fontFamily,
+    dreamBodyPath: dreamBodyPath.present
+        ? dreamBodyPath.value
+        : this.dreamBodyPath,
     bedtimeReminderMinute: bedtimeReminderMinute.present
         ? bedtimeReminderMinute.value
         : this.bedtimeReminderMinute,
@@ -2251,6 +2326,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ? data.mealReminders.value
           : this.mealReminders,
       autoSleep: data.autoSleep.present ? data.autoSleep.value : this.autoSleep,
+      fontFamily: data.fontFamily.present
+          ? data.fontFamily.value
+          : this.fontFamily,
+      dreamBodyPath: data.dreamBodyPath.present
+          ? data.dreamBodyPath.value
+          : this.dreamBodyPath,
       bedtimeReminderMinute: data.bedtimeReminderMinute.present
           ? data.bedtimeReminderMinute.value
           : this.bedtimeReminderMinute,
@@ -2340,6 +2421,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ..write('waterInNotificationBar: $waterInNotificationBar, ')
           ..write('mealReminders: $mealReminders, ')
           ..write('autoSleep: $autoSleep, ')
+          ..write('fontFamily: $fontFamily, ')
+          ..write('dreamBodyPath: $dreamBodyPath, ')
           ..write('bedtimeReminderMinute: $bedtimeReminderMinute, ')
           ..write('weighInReminderMinute: $weighInReminderMinute, ')
           ..write('weighInReminderWeekday: $weighInReminderWeekday, ')
@@ -2401,6 +2484,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     waterInNotificationBar,
     mealReminders,
     autoSleep,
+    fontFamily,
+    dreamBodyPath,
     bedtimeReminderMinute,
     weighInReminderMinute,
     weighInReminderWeekday,
@@ -2461,6 +2546,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           other.waterInNotificationBar == this.waterInNotificationBar &&
           other.mealReminders == this.mealReminders &&
           other.autoSleep == this.autoSleep &&
+          other.fontFamily == this.fontFamily &&
+          other.dreamBodyPath == this.dreamBodyPath &&
           other.bedtimeReminderMinute == this.bedtimeReminderMinute &&
           other.weighInReminderMinute == this.weighInReminderMinute &&
           other.weighInReminderWeekday == this.weighInReminderWeekday &&
@@ -2519,6 +2606,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   final Value<bool> waterInNotificationBar;
   final Value<bool> mealReminders;
   final Value<bool> autoSleep;
+  final Value<String> fontFamily;
+  final Value<String?> dreamBodyPath;
   final Value<int?> bedtimeReminderMinute;
   final Value<int?> weighInReminderMinute;
   final Value<int> weighInReminderWeekday;
@@ -2575,6 +2664,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.waterInNotificationBar = const Value.absent(),
     this.mealReminders = const Value.absent(),
     this.autoSleep = const Value.absent(),
+    this.fontFamily = const Value.absent(),
+    this.dreamBodyPath = const Value.absent(),
     this.bedtimeReminderMinute = const Value.absent(),
     this.weighInReminderMinute = const Value.absent(),
     this.weighInReminderWeekday = const Value.absent(),
@@ -2632,6 +2723,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.waterInNotificationBar = const Value.absent(),
     this.mealReminders = const Value.absent(),
     this.autoSleep = const Value.absent(),
+    this.fontFamily = const Value.absent(),
+    this.dreamBodyPath = const Value.absent(),
     this.bedtimeReminderMinute = const Value.absent(),
     this.weighInReminderMinute = const Value.absent(),
     this.weighInReminderWeekday = const Value.absent(),
@@ -2689,6 +2782,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Expression<bool>? waterInNotificationBar,
     Expression<bool>? mealReminders,
     Expression<bool>? autoSleep,
+    Expression<String>? fontFamily,
+    Expression<String>? dreamBodyPath,
     Expression<int>? bedtimeReminderMinute,
     Expression<int>? weighInReminderMinute,
     Expression<int>? weighInReminderWeekday,
@@ -2753,6 +2848,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
         'water_in_notification_bar': waterInNotificationBar,
       if (mealReminders != null) 'meal_reminders': mealReminders,
       if (autoSleep != null) 'auto_sleep': autoSleep,
+      if (fontFamily != null) 'font_family': fontFamily,
+      if (dreamBodyPath != null) 'dream_body_path': dreamBodyPath,
       if (bedtimeReminderMinute != null)
         'bedtime_reminder_minute': bedtimeReminderMinute,
       if (weighInReminderMinute != null)
@@ -2815,6 +2912,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Value<bool>? waterInNotificationBar,
     Value<bool>? mealReminders,
     Value<bool>? autoSleep,
+    Value<String>? fontFamily,
+    Value<String?>? dreamBodyPath,
     Value<int?>? bedtimeReminderMinute,
     Value<int?>? weighInReminderMinute,
     Value<int>? weighInReminderWeekday,
@@ -2874,6 +2973,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           waterInNotificationBar ?? this.waterInNotificationBar,
       mealReminders: mealReminders ?? this.mealReminders,
       autoSleep: autoSleep ?? this.autoSleep,
+      fontFamily: fontFamily ?? this.fontFamily,
+      dreamBodyPath: dreamBodyPath ?? this.dreamBodyPath,
       bedtimeReminderMinute:
           bedtimeReminderMinute ?? this.bedtimeReminderMinute,
       weighInReminderMinute:
@@ -3024,6 +3125,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     if (autoSleep.present) {
       map['auto_sleep'] = Variable<bool>(autoSleep.value);
     }
+    if (fontFamily.present) {
+      map['font_family'] = Variable<String>(fontFamily.value);
+    }
+    if (dreamBodyPath.present) {
+      map['dream_body_path'] = Variable<String>(dreamBodyPath.value);
+    }
     if (bedtimeReminderMinute.present) {
       map['bedtime_reminder_minute'] = Variable<int>(
         bedtimeReminderMinute.value,
@@ -3131,6 +3238,8 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           ..write('waterInNotificationBar: $waterInNotificationBar, ')
           ..write('mealReminders: $mealReminders, ')
           ..write('autoSleep: $autoSleep, ')
+          ..write('fontFamily: $fontFamily, ')
+          ..write('dreamBodyPath: $dreamBodyPath, ')
           ..write('bedtimeReminderMinute: $bedtimeReminderMinute, ')
           ..write('weighInReminderMinute: $weighInReminderMinute, ')
           ..write('weighInReminderWeekday: $weighInReminderWeekday, ')
@@ -9916,8 +10025,21 @@ class $SleepLogsTable extends SleepLogs
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _autoMeta = const VerificationMeta('auto');
   @override
-  List<GeneratedColumn> get $columns => [id, sleptAt, wokeAt, quality];
+  late final GeneratedColumn<bool> auto = GeneratedColumn<bool>(
+    'auto',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, sleptAt, wokeAt, quality, auto];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -9955,6 +10077,12 @@ class $SleepLogsTable extends SleepLogs
         quality.isAcceptableOrUnknown(data['quality']!, _qualityMeta),
       );
     }
+    if (data.containsKey('auto')) {
+      context.handle(
+        _autoMeta,
+        auto.isAcceptableOrUnknown(data['auto']!, _autoMeta),
+      );
+    }
     return context;
   }
 
@@ -9980,6 +10108,10 @@ class $SleepLogsTable extends SleepLogs
         DriftSqlType.int,
         data['${effectivePrefix}quality'],
       ),
+      auto: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto'],
+      )!,
     );
   }
 
@@ -9996,11 +10128,15 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
 
   /// 1 (poor) – 5 (great). Optional.
   final int? quality;
+
+  /// Logged by itself, from the phone left dark overnight. Schema v24.
+  final bool auto;
   const SleepLogRow({
     required this.id,
     required this.sleptAt,
     required this.wokeAt,
     this.quality,
+    required this.auto,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10011,6 +10147,7 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
     if (!nullToAbsent || quality != null) {
       map['quality'] = Variable<int>(quality);
     }
+    map['auto'] = Variable<bool>(auto);
     return map;
   }
 
@@ -10022,6 +10159,7 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
       quality: quality == null && nullToAbsent
           ? const Value.absent()
           : Value(quality),
+      auto: Value(auto),
     );
   }
 
@@ -10035,6 +10173,7 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
       sleptAt: serializer.fromJson<DateTime>(json['sleptAt']),
       wokeAt: serializer.fromJson<DateTime>(json['wokeAt']),
       quality: serializer.fromJson<int?>(json['quality']),
+      auto: serializer.fromJson<bool>(json['auto']),
     );
   }
   @override
@@ -10045,6 +10184,7 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
       'sleptAt': serializer.toJson<DateTime>(sleptAt),
       'wokeAt': serializer.toJson<DateTime>(wokeAt),
       'quality': serializer.toJson<int?>(quality),
+      'auto': serializer.toJson<bool>(auto),
     };
   }
 
@@ -10053,11 +10193,13 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
     DateTime? sleptAt,
     DateTime? wokeAt,
     Value<int?> quality = const Value.absent(),
+    bool? auto,
   }) => SleepLogRow(
     id: id ?? this.id,
     sleptAt: sleptAt ?? this.sleptAt,
     wokeAt: wokeAt ?? this.wokeAt,
     quality: quality.present ? quality.value : this.quality,
+    auto: auto ?? this.auto,
   );
   SleepLogRow copyWithCompanion(SleepLogsCompanion data) {
     return SleepLogRow(
@@ -10065,6 +10207,7 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
       sleptAt: data.sleptAt.present ? data.sleptAt.value : this.sleptAt,
       wokeAt: data.wokeAt.present ? data.wokeAt.value : this.wokeAt,
       quality: data.quality.present ? data.quality.value : this.quality,
+      auto: data.auto.present ? data.auto.value : this.auto,
     );
   }
 
@@ -10074,13 +10217,14 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
           ..write('id: $id, ')
           ..write('sleptAt: $sleptAt, ')
           ..write('wokeAt: $wokeAt, ')
-          ..write('quality: $quality')
+          ..write('quality: $quality, ')
+          ..write('auto: $auto')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, sleptAt, wokeAt, quality);
+  int get hashCode => Object.hash(id, sleptAt, wokeAt, quality, auto);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -10088,7 +10232,8 @@ class SleepLogRow extends DataClass implements Insertable<SleepLogRow> {
           other.id == this.id &&
           other.sleptAt == this.sleptAt &&
           other.wokeAt == this.wokeAt &&
-          other.quality == this.quality);
+          other.quality == this.quality &&
+          other.auto == this.auto);
 }
 
 class SleepLogsCompanion extends UpdateCompanion<SleepLogRow> {
@@ -10096,17 +10241,20 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLogRow> {
   final Value<DateTime> sleptAt;
   final Value<DateTime> wokeAt;
   final Value<int?> quality;
+  final Value<bool> auto;
   const SleepLogsCompanion({
     this.id = const Value.absent(),
     this.sleptAt = const Value.absent(),
     this.wokeAt = const Value.absent(),
     this.quality = const Value.absent(),
+    this.auto = const Value.absent(),
   });
   SleepLogsCompanion.insert({
     this.id = const Value.absent(),
     required DateTime sleptAt,
     required DateTime wokeAt,
     this.quality = const Value.absent(),
+    this.auto = const Value.absent(),
   }) : sleptAt = Value(sleptAt),
        wokeAt = Value(wokeAt);
   static Insertable<SleepLogRow> custom({
@@ -10114,12 +10262,14 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLogRow> {
     Expression<DateTime>? sleptAt,
     Expression<DateTime>? wokeAt,
     Expression<int>? quality,
+    Expression<bool>? auto,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (sleptAt != null) 'slept_at': sleptAt,
       if (wokeAt != null) 'woke_at': wokeAt,
       if (quality != null) 'quality': quality,
+      if (auto != null) 'auto': auto,
     });
   }
 
@@ -10128,12 +10278,14 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLogRow> {
     Value<DateTime>? sleptAt,
     Value<DateTime>? wokeAt,
     Value<int?>? quality,
+    Value<bool>? auto,
   }) {
     return SleepLogsCompanion(
       id: id ?? this.id,
       sleptAt: sleptAt ?? this.sleptAt,
       wokeAt: wokeAt ?? this.wokeAt,
       quality: quality ?? this.quality,
+      auto: auto ?? this.auto,
     );
   }
 
@@ -10152,6 +10304,9 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLogRow> {
     if (quality.present) {
       map['quality'] = Variable<int>(quality.value);
     }
+    if (auto.present) {
+      map['auto'] = Variable<bool>(auto.value);
+    }
     return map;
   }
 
@@ -10161,7 +10316,8 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLogRow> {
           ..write('id: $id, ')
           ..write('sleptAt: $sleptAt, ')
           ..write('wokeAt: $wokeAt, ')
-          ..write('quality: $quality')
+          ..write('quality: $quality, ')
+          ..write('auto: $auto')
           ..write(')'))
         .toString();
   }
@@ -11774,6 +11930,8 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<bool> waterInNotificationBar,
       Value<bool> mealReminders,
       Value<bool> autoSleep,
+      Value<String> fontFamily,
+      Value<String?> dreamBodyPath,
       Value<int?> bedtimeReminderMinute,
       Value<int?> weighInReminderMinute,
       Value<int> weighInReminderWeekday,
@@ -11832,6 +11990,8 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<bool> waterInNotificationBar,
       Value<bool> mealReminders,
       Value<bool> autoSleep,
+      Value<String> fontFamily,
+      Value<String?> dreamBodyPath,
       Value<int?> bedtimeReminderMinute,
       Value<int?> weighInReminderMinute,
       Value<int> weighInReminderWeekday,
@@ -12040,6 +12200,16 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<bool> get autoSleep => $composableBuilder(
     column: $table.autoSleep,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fontFamily => $composableBuilder(
+    column: $table.fontFamily,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dreamBodyPath => $composableBuilder(
+    column: $table.dreamBodyPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12328,6 +12498,16 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get fontFamily => $composableBuilder(
+    column: $table.fontFamily,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dreamBodyPath => $composableBuilder(
+    column: $table.dreamBodyPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get bedtimeReminderMinute => $composableBuilder(
     column: $table.bedtimeReminderMinute,
     builder: (column) => ColumnOrderings(column),
@@ -12598,6 +12778,16 @@ class $$SettingsTableAnnotationComposer
   GeneratedColumn<bool> get autoSleep =>
       $composableBuilder(column: $table.autoSleep, builder: (column) => column);
 
+  GeneratedColumn<String> get fontFamily => $composableBuilder(
+    column: $table.fontFamily,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dreamBodyPath => $composableBuilder(
+    column: $table.dreamBodyPath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get bedtimeReminderMinute => $composableBuilder(
     column: $table.bedtimeReminderMinute,
     builder: (column) => column,
@@ -12753,6 +12943,8 @@ class $$SettingsTableTableManager
                 Value<bool> waterInNotificationBar = const Value.absent(),
                 Value<bool> mealReminders = const Value.absent(),
                 Value<bool> autoSleep = const Value.absent(),
+                Value<String> fontFamily = const Value.absent(),
+                Value<String?> dreamBodyPath = const Value.absent(),
                 Value<int?> bedtimeReminderMinute = const Value.absent(),
                 Value<int?> weighInReminderMinute = const Value.absent(),
                 Value<int> weighInReminderWeekday = const Value.absent(),
@@ -12809,6 +13001,8 @@ class $$SettingsTableTableManager
                 waterInNotificationBar: waterInNotificationBar,
                 mealReminders: mealReminders,
                 autoSleep: autoSleep,
+                fontFamily: fontFamily,
+                dreamBodyPath: dreamBodyPath,
                 bedtimeReminderMinute: bedtimeReminderMinute,
                 weighInReminderMinute: weighInReminderMinute,
                 weighInReminderWeekday: weighInReminderWeekday,
@@ -12867,6 +13061,8 @@ class $$SettingsTableTableManager
                 Value<bool> waterInNotificationBar = const Value.absent(),
                 Value<bool> mealReminders = const Value.absent(),
                 Value<bool> autoSleep = const Value.absent(),
+                Value<String> fontFamily = const Value.absent(),
+                Value<String?> dreamBodyPath = const Value.absent(),
                 Value<int?> bedtimeReminderMinute = const Value.absent(),
                 Value<int?> weighInReminderMinute = const Value.absent(),
                 Value<int> weighInReminderWeekday = const Value.absent(),
@@ -12923,6 +13119,8 @@ class $$SettingsTableTableManager
                 waterInNotificationBar: waterInNotificationBar,
                 mealReminders: mealReminders,
                 autoSleep: autoSleep,
+                fontFamily: fontFamily,
+                dreamBodyPath: dreamBodyPath,
                 bedtimeReminderMinute: bedtimeReminderMinute,
                 weighInReminderMinute: weighInReminderMinute,
                 weighInReminderWeekday: weighInReminderWeekday,
@@ -18788,6 +18986,7 @@ typedef $$SleepLogsTableCreateCompanionBuilder =
       required DateTime sleptAt,
       required DateTime wokeAt,
       Value<int?> quality,
+      Value<bool> auto,
     });
 typedef $$SleepLogsTableUpdateCompanionBuilder =
     SleepLogsCompanion Function({
@@ -18795,6 +18994,7 @@ typedef $$SleepLogsTableUpdateCompanionBuilder =
       Value<DateTime> sleptAt,
       Value<DateTime> wokeAt,
       Value<int?> quality,
+      Value<bool> auto,
     });
 
 class $$SleepLogsTableFilterComposer
@@ -18823,6 +19023,11 @@ class $$SleepLogsTableFilterComposer
 
   ColumnFilters<int> get quality => $composableBuilder(
     column: $table.quality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get auto => $composableBuilder(
+    column: $table.auto,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -18855,6 +19060,11 @@ class $$SleepLogsTableOrderingComposer
     column: $table.quality,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get auto => $composableBuilder(
+    column: $table.auto,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SleepLogsTableAnnotationComposer
@@ -18877,6 +19087,9 @@ class $$SleepLogsTableAnnotationComposer
 
   GeneratedColumn<int> get quality =>
       $composableBuilder(column: $table.quality, builder: (column) => column);
+
+  GeneratedColumn<bool> get auto =>
+      $composableBuilder(column: $table.auto, builder: (column) => column);
 }
 
 class $$SleepLogsTableTableManager
@@ -18914,11 +19127,13 @@ class $$SleepLogsTableTableManager
                 Value<DateTime> sleptAt = const Value.absent(),
                 Value<DateTime> wokeAt = const Value.absent(),
                 Value<int?> quality = const Value.absent(),
+                Value<bool> auto = const Value.absent(),
               }) => SleepLogsCompanion(
                 id: id,
                 sleptAt: sleptAt,
                 wokeAt: wokeAt,
                 quality: quality,
+                auto: auto,
               ),
           createCompanionCallback:
               ({
@@ -18926,11 +19141,13 @@ class $$SleepLogsTableTableManager
                 required DateTime sleptAt,
                 required DateTime wokeAt,
                 Value<int?> quality = const Value.absent(),
+                Value<bool> auto = const Value.absent(),
               }) => SleepLogsCompanion.insert(
                 id: id,
                 sleptAt: sleptAt,
                 wokeAt: wokeAt,
                 quality: quality,
+                auto: auto,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

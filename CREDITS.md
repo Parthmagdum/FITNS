@@ -177,3 +177,13 @@ Adapted from the Liquid Glass theme and the hold-➕ quick actions of
 [Inter](https://github.com/rsms/inter) by The Inter Project Authors, under
 the [SIL Open Font License 1.1](assets/fonts/Inter-OFL.txt). The same
 Latin + currency-symbol subset XPENC bundles, used for all text in FITNS.
+
+The other typefaces to pick from under Settings → Themes & appearance, each
+under the SIL Open Font License 1.1 (the licence file beside each font),
+from [Google Fonts](https://github.com/google/fonts):
+
+- [Outfit](https://github.com/Outfitio/Outfit-Fonts) — The Outfit Project Authors ([licence](assets/fonts/Outfit-OFL.txt))
+- [Space Grotesk](https://github.com/floriankarsten/space-grotesk) — The Space Grotesk Project Authors ([licence](assets/fonts/SpaceGrotesk-OFL.txt))
+- [Sora](https://github.com/sora-xor/sora-font) — The Sora Project Authors ([licence](assets/fonts/Sora-OFL.txt))
+- [Manrope](https://github.com/googlefonts/manrope) — The Manrope Project Authors ([licence](assets/fonts/Manrope-OFL.txt))
+- [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) — The Plus Jakarta Sans Project Authors ([licence](assets/fonts/PlusJakartaSans-OFL.txt))

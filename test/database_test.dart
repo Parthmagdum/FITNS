@@ -38,6 +38,14 @@ void main() {
     final file = File('${dir.path}/fitns.db');
     final db = AppDatabase(NativeDatabase(file));
     await db.addBodyEntries(DateTime(2026, 10, 28), {BodyMetric.weight: 72500});
+    if (schema < 24) {
+      for (final column in ['font_family', 'dream_body_path']) {
+        await db.customStatement('ALTER TABLE settings DROP COLUMN $column');
+      }
+      if (schema >= 9) {
+        await db.customStatement('ALTER TABLE sleep_logs DROP COLUMN auto');
+      }
+    }
     if (schema < 23) {
       await db.customStatement('ALTER TABLE settings DROP COLUMN auto_sleep');
     }
@@ -222,6 +230,7 @@ void main() {
     (20, '0.1.26'),
     (21, '0.1.30'),
     (22, '0.1.35'),
+    (23, '0.1.36'),
   ]) {
     test(
       'a $release database (schema $schema) upgrades and keeps its data',

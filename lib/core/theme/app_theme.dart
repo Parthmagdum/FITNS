@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'accent.dart';
+import 'app_font.dart';
 import 'glass.dart';
 
 export 'accent.dart';
+export 'app_font.dart';
 export 'glass.dart' show AppSurface, GlassBackdrop;
 
 /// Every colour the theme varies. The monochrome pair is XPENC's Classic
@@ -112,6 +114,76 @@ class Palette {
     onPrimary: Color(0xFF0A0A0B),
   );
 
+  /// Midnight: deep navy, a night sky for the cards.
+  static const midnight = Palette(
+    brightness: Brightness.dark,
+    bg: Color(0xFF070B18),
+    surface: Color(0xFF0C1224),
+    surfaceHigh: Color(0xFF131B33),
+    track: Color(0xFF212B4A),
+    border: Color(0xFF26315A),
+    text: Color(0xFFF2F4FF),
+    textMuted: Color(0xFF98A2C8),
+    accent: Color(0xFFFF7A2F),
+    primary: Color(0xFFF2F4FF),
+    onPrimary: Color(0xFF070B18),
+  );
+
+  /// Forest: dark green, calm.
+  static const forest = Palette(
+    brightness: Brightness.dark,
+    bg: Color(0xFF07110C),
+    surface: Color(0xFF0C1913),
+    surfaceHigh: Color(0xFF12241B),
+    track: Color(0xFF1D3428),
+    border: Color(0xFF244032),
+    text: Color(0xFFEEF7F1),
+    textMuted: Color(0xFF93AC9D),
+    accent: Color(0xFFFF7A2F),
+    primary: Color(0xFFEEF7F1),
+    onPrimary: Color(0xFF07110C),
+  );
+
+  /// Sand: warm cream, like paper.
+  static const sand = Palette(
+    brightness: Brightness.light,
+    bg: Color(0xFFF5EFE4),
+    surface: Color(0xFFF5EFE4),
+    surfaceHigh: Color(0xFFFFFCF6),
+    track: Color(0xFFEBE2D2),
+    border: Color(0xFFE0D3BE),
+    text: Color(0xFF1F1A13),
+    textMuted: Color(0xFF7A6E5F),
+    accent: Color(0xFFEA580C),
+    primary: Color(0xFF1F1A13),
+    onPrimary: Color(0xFFFFFCF6),
+  );
+
+  /// Rose: soft blush.
+  static const rose = Palette(
+    brightness: Brightness.light,
+    bg: Color(0xFFFBF0F2),
+    surface: Color(0xFFFBF0F2),
+    surfaceHigh: Color(0xFFFFFFFF),
+    track: Color(0xFFF3DFE4),
+    border: Color(0xFFEBD0D7),
+    text: Color(0xFF1F1216),
+    textMuted: Color(0xFF7D6168),
+    accent: Color(0xFFEA580C),
+    primary: Color(0xFF1F1216),
+    onPrimary: Color(0xFFFFFFFF),
+  );
+
+  /// The palette of a named theme (Settings → Themes & appearance), or
+  /// null for light, dark and system, which follow the phone.
+  static Palette? named(String mode) => switch (mode) {
+    'midnight' => midnight,
+    'forest' => forest,
+    'sand' => sand,
+    'rose' => rose,
+    _ => null,
+  };
+
   /// Glass on a bright background (Aurora, White, Sunset): iOS's light
   /// label colours, FITNS orange.
   static const glassLight = Palette(
@@ -145,25 +217,31 @@ class AppTheme {
   static ThemeData get light => of(Palette.light);
   static ThemeData get dark => of(Palette.dark);
 
-  /// Light or dark with the accent picked in Settings.
-  static ThemeData lightWith(AccentColor accent) =>
-      of(Palette.light.withAccent(accent));
-  static ThemeData darkWith(AccentColor accent) =>
-      of(Palette.dark.withAccent(accent));
+  /// Light or dark with the accent and font picked in Settings.
+  static ThemeData lightWith(
+    AccentColor accent, [
+    AppFont font = AppFont.fallback,
+  ]) => of(Palette.light.withAccent(accent), font: font);
+  static ThemeData darkWith(
+    AccentColor accent, [
+    AppFont font = AppFont.fallback,
+  ]) => of(Palette.dark.withAccent(accent), font: font);
 
   /// The Liquid Glass look, after XPENC's, over [backdrop] — light glass
   /// on a bright one, dark on a dark one.
   static ThemeData glass([
     GlassBackdrop backdrop = GlassBackdrop.fallback,
     AccentColor accent = AccentColor.fallback,
+    AppFont font = AppFont.fallback,
   ]) {
     final p = (backdrop.isDark ? Palette.glass : Palette.glassLight).withAccent(
       accent,
     );
-    return _liquidGlass(of(p), p, backdrop);
+    return _liquidGlass(of(p, font: font), p, backdrop);
   }
 
-  static ThemeData of(Palette p) {
+  static ThemeData of(Palette p, {AppFont font = AppFont.fallback}) {
+    final family = font.family;
     final isDark = p.brightness == Brightness.dark;
     final scheme = ColorScheme(
       brightness: p.brightness,
@@ -188,8 +266,8 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: p.bg,
       splashFactory: InkSparkle.splashFactory,
-      // XPENC's typeface, in every theme (bundled: the app is offline).
-      fontFamily: AppTheme.fontFamily,
+      // The typeface picked in Settings (bundled: the app is offline).
+      fontFamily: family,
     );
     final text = base.textTheme.apply(bodyColor: p.text, displayColor: p.text);
     final controlShape = RoundedRectangleBorder(
@@ -249,29 +327,49 @@ class AppTheme {
         textColor: p.text,
         shape: controlShape,
       ),
+      // Capsule buttons, bold labels, a soft glow under the main one.
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: p.accent,
-          foregroundColor: Colors.white,
-          minimumSize: const Size(64, 52),
-          shape: controlShape,
-          textStyle: const TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
-          ),
-        ),
+        style:
+            FilledButton.styleFrom(
+              backgroundColor: p.accent,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(64, 54),
+              shape: const StadiumBorder(),
+              elevation: 0,
+              shadowColor: p.accent.withValues(alpha: 0.45),
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              textStyle: TextStyle(
+                fontFamily: family,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                letterSpacing: -0.1,
+              ),
+            ).copyWith(
+              elevation: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.pressed) ? 1 : 4,
+              ),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(64, 52),
-          shape: controlShape,
+          minimumSize: const Size(64, 54),
+          shape: const StadiumBorder(),
           foregroundColor: p.text,
-          side: BorderSide(color: p.border),
+          side: BorderSide(color: p.border, width: 1.2),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          textStyle: TextStyle(
+            fontFamily: family,
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: p.accent),
+        style: TextButton.styleFrom(
+          foregroundColor: p.accent,
+          shape: const StadiumBorder(),
+          textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700),
+        ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: p.accent,
@@ -300,7 +398,7 @@ class AppTheme {
         selectedColor: p.accent.withValues(alpha: 0.18),
         checkmarkColor: p.accent,
         labelStyle: TextStyle(
-          fontFamily: AppTheme.fontFamily,
+          fontFamily: family,
           color: p.text,
           fontWeight: FontWeight.w500,
         ),
@@ -324,7 +422,7 @@ class AppTheme {
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
-            fontFamily: AppTheme.fontFamily,
+            fontFamily: family,
             fontSize: 12,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w600

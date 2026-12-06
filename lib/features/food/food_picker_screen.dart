@@ -165,7 +165,9 @@ class _FoodPickerScreenState extends ConsumerState<FoodPickerScreen> {
       case 'edit':
         await showFoodEditorSheet(context, food: food);
       case 'delete':
-        await ref.read(dbProvider).deleteFood(food.id);
+        final messenger = ScaffoldMessenger.of(context);
+        final undo = await ref.read(dbProvider).deleteFoodUndoable(food.id);
+        showUndo(messenger, 'Deleted ${food.name}', undo);
     }
   }
 

@@ -117,8 +117,13 @@ class CycleCard extends ConsumerWidget {
                 title: Text(DateFormat('EEE d MMM yyyy').format(d)),
                 trailing: IconButton(
                   tooltip: 'Delete',
-                  onPressed: () =>
-                      ref.read(dbProvider).deleteCycleStart(dayKey(d)),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final undo = await ref
+                        .read(dbProvider)
+                        .deleteCycleStartUndoable(dayKey(d));
+                    showUndo(messenger, 'Period start removed', undo);
+                  },
                   icon: const Icon(Icons.delete_outline),
                 ),
               ),

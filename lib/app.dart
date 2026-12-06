@@ -92,6 +92,8 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     _syncHealth();
     _drainWater();
     _autoSleep();
+    // Usage access may have just been allowed.
+    ref.invalidate(sleepTrackingProvider);
   }
 
   var _sleeping = false;
@@ -110,6 +112,20 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     } finally {
       _sleeping = false;
     }
+  }
+
+  /// The look picked in Settings, for a phone in light or dark mode.
+  ThemeData _theme(WidgetRef ref, Brightness brightness) {
+    final accent = ref.watch(accentProvider);
+    final font = ref.watch(fontProvider);
+    if (ref.watch(glassThemeProvider)) {
+      return AppTheme.glass(ref.watch(glassBackdropProvider), accent, font);
+    }
+    final named = Palette.named(ref.watch(appearanceProvider));
+    if (named != null) return AppTheme.of(named.withAccent(accent), font: font);
+    return brightness == Brightness.dark
+        ? AppTheme.darkWith(accent, font)
+        : AppTheme.lightWith(accent, font);
   }
 
   /// Once connected, a quiet Health Connect sync each time FITNS opens.
@@ -184,18 +200,8 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     return MaterialApp.router(
       title: AppInfo.name,
       debugShowCheckedModeBanner: false,
-      theme: ref.watch(glassThemeProvider)
-          ? AppTheme.glass(
-              ref.watch(glassBackdropProvider),
-              ref.watch(accentProvider),
-            )
-          : AppTheme.lightWith(ref.watch(accentProvider)),
-      darkTheme: ref.watch(glassThemeProvider)
-          ? AppTheme.glass(
-              ref.watch(glassBackdropProvider),
-              ref.watch(accentProvider),
-            )
-          : AppTheme.darkWith(ref.watch(accentProvider)),
+      theme: _theme(ref, Brightness.light),
+      darkTheme: _theme(ref, Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
       // Pages opened from the FITNS button grow out of it.

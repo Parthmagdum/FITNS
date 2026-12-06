@@ -18,6 +18,12 @@
          foreground service of type "health" holds it. Opt-out in Settings.
          Restarted after a reboot by BootReceiver. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <!-- Automatic sleep: when the screen went off and on (ScreenLog.kt).
+         Granted by the user in Settings → Usage access, never asked at
+         install; FITNS reads only screen and lock events. -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Battery savers kill the step service of optimized apps; Settings
@@ -177,6 +183,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/burn_widget_info"/>
+        </receiver>
+        <!-- Widget: Hype, the day's nudge and Let's go. -->
+        <receiver
+            android:name=".HypeWidget"
+            android:label="@string/hype_widget_label"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hype_widget_info"/>
         </receiver>
         <!-- Widget: Weight, the latest weigh-in and the way to the target. -->
         <receiver

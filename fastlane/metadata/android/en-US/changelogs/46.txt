@@ -1,0 +1,4 @@
+- Dream body card on Workouts with Zomato-style nudges; reminders too
+- Sleep tracks itself even under battery savers (Usage access)
+- 4 new themes, 6 fonts, capsule buttons, cards that press
+- Undo on every delete; new Hype home-screen widget

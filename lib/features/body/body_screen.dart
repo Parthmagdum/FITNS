@@ -294,13 +294,9 @@ class _LogCard extends ConsumerWidget {
           PopupMenuButton<String>(
             onSelected: (_) async {
               final db = ref.read(dbProvider);
-              final ok = await confirm(
-                context,
-                title: 'Delete this log?',
-                action: 'Delete',
-                destructive: true,
-              );
-              if (ok) await db.deleteBodyLog(at);
+              final messenger = ScaffoldMessenger.of(context);
+              final undo = await db.deleteBodyLogUndoable(at);
+              showUndo(messenger, 'Log deleted', undo);
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'delete', child: Text('Delete')),

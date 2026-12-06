@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -555,16 +556,37 @@ Future<bool> deletePhotos(
     action: 'Delete',
     destructive: true,
   );
-  if (!ok) return false;
+  if (!ok || !context.mounted) return false;
   final db = ref.read(dbProvider);
-  for (final p in photos) {
-    await db.deleteProgressPhoto(p.id);
-    try {
-      await File(p.path).delete();
-    } on FileSystemException {
-      // Already gone.
-    }
-  }
+  final messenger = ScaffoldMessenger.of(context);
+  final undo = await db.deleteProgressPhotosUndoable(photos);
+  var undone = false;
+  messenger.hideCurrentSnackBar();
+  final bar = messenger.showSnackBar(
+    SnackBar(
+      content: Text(one ? 'Photo deleted' : '${photos.length} photos deleted'),
+      action: SnackBarAction(
+        label: 'Undo',
+        onPressed: () {
+          undone = true;
+          undo();
+        },
+      ),
+    ),
+  );
+  // The files go only once the Undo has passed.
+  unawaited(
+    bar.closed.then((_) async {
+      if (undone) return;
+      for (final p in photos) {
+        try {
+          await File(p.path).delete();
+        } on FileSystemException {
+          // Already gone.
+        }
+      }
+    }),
+  );
   return true;
 }
 

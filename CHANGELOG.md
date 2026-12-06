@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.1.37 — 2026-12-06
+
+**Dream body, sleep that really tracks, and a premium look**
+- **Dream body** at the top of Workouts: a glowing figure of the body
+  you're working towards (broad and muscled to gain, lean to lose), or
+  your own photo (tap it), how far you've come, and a **Let's go** button.
+  With cheeky nudges, food-app style: "Workout kar le bhai, biceps miss kar
+  rahe hain 💪". Workout reminders now say a different one each day.
+- **Automatic sleep, fixed.** It now also reads Android's own screen
+  history, so it works even when the phone's battery saver stops FITNS in
+  the background. The Sleep card on Today shows whether tonight will track
+  itself, and a **Track sleep automatically** button if not (allow FITNS
+  under Usage access). Nights logged by themselves are marked Auto.
+- **New themes**: Midnight, Forest, Sand and Rose. **New fonts**: Outfit,
+  Space Grotesk, Sora, Manrope and Plus Jakarta, besides Inter (Settings →
+  Themes & appearance).
+- **Premium feel**: capsule buttons with a soft glow, cards that sink a
+  little when pressed, a night-sky Sleep card.
+- **Undo on every delete**: workouts (with all their sets), routines,
+  programs, saved foods, places, body logs, sleep nights, period starts and
+  progress photos.
+- **Widgets**: a new **Hype** widget with the day's nudge and Let's go;
+  richer backgrounds on the others.
+
 ## 0.1.36 — 2026-12-05
 
 **Sleep by itself, and a livelier look**

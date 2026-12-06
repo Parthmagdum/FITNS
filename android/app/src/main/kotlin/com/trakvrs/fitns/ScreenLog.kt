@@ -1,7 +1,15 @@
 package com.trakvrs.fitns
 
+import android.app.AppOpsManager
 import android.app.KeyguardManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Process
+import android.provider.Settings
 import java.io.File
 
 /**
@@ -55,6 +63,81 @@ object ScreenLog {
         lines.mapNotNull { line ->
             val parts = line.split(',').mapNotNull { it.trim().toLongOrNull() }
             if (parts.size == 2) parts else null
+        }
+    }
+
+    /**
+     * The same breaks from Android's own record of the screen, which needs
+     * Usage access (asked for on the Sleep card) but no running service —
+     * so it still works where a battery saver stopped step counting.
+     * Since the last time asked, at most two days back.
+     */
+    fun fromUsage(context: Context): List<List<Long>> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || !usageAccess(context)) {
+            return emptyList()
+        }
+        val usage = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
+        val now = System.currentTimeMillis()
+        val p = prefs(context)
+        val since = maxOf(p.getLong("usageSince", 0), now - 2 * 24 * 3600 * 1000L)
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        // No lock screen: the screen coming on is the phone being picked up.
+        val locks = keyguard?.isKeyguardSecure ?: true
+        val shutdown = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            UsageEvents.Event.DEVICE_SHUTDOWN
+        } else {
+            -1
+        }
+        val found = mutableListOf<List<Long>>()
+        var off = 0L
+        try {
+            val events = usage.queryEvents(since, now)
+            val e = UsageEvents.Event()
+            while (events.hasNextEvent()) {
+                events.getNextEvent(e)
+                when (e.eventType) {
+                    UsageEvents.Event.SCREEN_NON_INTERACTIVE, shutdown ->
+                        if (off == 0L) off = e.timeStamp
+                    UsageEvents.Event.KEYGUARD_HIDDEN, UsageEvents.Event.SCREEN_INTERACTIVE -> {
+                        val unlock = e.eventType == UsageEvents.Event.KEYGUARD_HIDDEN || !locks
+                        if (unlock && off > 0) {
+                            if (e.timeStamp - off >= MIN_MS) found.add(listOf(off, e.timeStamp))
+                            off = 0L
+                        }
+                    }
+                }
+            }
+        } catch (e: SecurityException) {
+            return emptyList()
+        }
+        // Still dark at the end: start there next time.
+        p.edit().putLong("usageSince", if (off > 0) off - 1 else now).apply()
+        return found
+    }
+
+    /** Usage access is allowed. */
+    fun usageAccess(context: Context): Boolean {
+        val ops = context.getSystemService(Context.APP_OPS_SERVICE) as? AppOpsManager ?: return false
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+        }
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    /** Settings' Usage access page, on FITNS where the phone allows it. */
+    fun openUsageAccess(context: Context) {
+        val direct = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+            .setData(Uri.parse("package:" + context.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(direct)
+        } catch (e: Exception) {
+            context.startActivity(
+                Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
         }
     }
 

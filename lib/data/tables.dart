@@ -305,6 +305,13 @@ class Settings extends Table {
   /// (lib/core/sleep/auto_sleep.dart). Schema v23.
   BoolColumn get autoSleep => boolean().withDefault(const Constant(true))();
 
+  /// The typeface everywhere (AppFont's name). Schema v24.
+  TextColumn get fontFamily => text().withDefault(const Constant('inter'))();
+
+  /// A photo of the body the user is working towards, in FITNS's own
+  /// storage; null shows the drawn one. Schema v24.
+  TextColumn get dreamBodyPath => text().nullable()();
+
   /// Minutes after midnight for the bedtime reminder; null = off.
   /// Schema v11.
   IntColumn get bedtimeReminderMinute => integer().nullable()();
@@ -648,6 +655,9 @@ class SleepLogs extends Table {
 
   /// 1 (poor) – 5 (great). Optional.
   IntColumn get quality => integer().nullable()();
+
+  /// Logged by itself, from the phone left dark overnight. Schema v24.
+  BoolColumn get auto => boolean().withDefault(const Constant(false))();
 }
 
 /// A progress photo. The image lives in the app's private storage at

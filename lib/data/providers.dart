@@ -12,6 +12,7 @@ import '../core/notifications/reminders.dart';
 import '../core/notifications/rest_alerts.dart';
 import '../core/notifications/water_bar.dart';
 import '../core/sleep/auto_sleep.dart';
+import '../core/motivation/motivation.dart';
 import '../core/platform/barcode_scanner.dart';
 import '../core/platform/document_files.dart';
 import '../core/platform/health_connect.dart';
@@ -24,7 +25,7 @@ import '../core/steps/step_stats.dart' show stepCalories;
 import '../core/training/burn.dart';
 import '../core/training/burn_target.dart';
 import '../core/training/programs.dart';
-import '../core/theme/accent.dart';
+import '../core/theme/app_theme.dart' show AccentColor, AppFont, Palette;
 import '../core/theme/glass.dart' show GlassBackdrop;
 import '../core/training/swaps.dart';
 import '../core/units.dart';
@@ -168,10 +169,24 @@ final glassBackdropProvider = Provider<GlassBackdrop>(
   ),
 );
 
+/// The typeface picked in Settings → Themes & appearance.
+final fontProvider = Provider<AppFont>(
+  (ref) => AppFont.byName(
+    ref.watch(settingsProvider.select((s) => s.valueOrNull?.fontFamily)),
+  ),
+);
+
 final themeModeProvider = Provider<ThemeMode>((ref) {
   final name = ref.watch(appearanceProvider);
   if (name == 'glass') {
     return ref.watch(glassBackdropProvider).isDark
+        ? ThemeMode.dark
+        : ThemeMode.light;
+  }
+  // A named theme is always itself, whatever the phone's setting.
+  final named = Palette.named(name);
+  if (named != null) {
+    return named.brightness == Brightness.dark
         ? ThemeMode.dark
         : ThemeMode.light;
   }
@@ -531,6 +546,14 @@ final widgetDataProvider = Provider.autoDispose<WidgetData?>((ref) {
     weight: lines.weight,
     weightNote: lines.weightNote,
     weightProgress: lines.weightProgress,
+    motivation: motivationLine(
+      goal: settings.weightGoal,
+      now: DateTime.now(),
+      trainedToday: trainedDaysOfWeek([
+        for (final h in history ?? const <WorkoutSummary>[])
+          h.workout.startedAt,
+      ], today)[today.weekday - 1],
+    ),
   );
 });
 
@@ -682,6 +705,18 @@ final waterBarProvider = Provider<WaterBar>((ref) => const WaterBar());
 /// Screen-off breaks from Android, for automatic sleep.
 final screenBreaksProvider = Provider<ScreenBreaks>(
   (ref) => const ScreenBreaks(),
+);
+
+/// Whether tonight's sleep can track itself (refreshed on resume).
+final sleepTrackingProvider = FutureProvider<SleepTracking>(
+  (ref) => ref.watch(screenBreaksProvider).status(),
+);
+
+/// Sleep logs itself (Settings → Steps & activity).
+final autoSleepProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(settingsProvider.select((s) => s.valueOrNull?.autoSleep)) ??
+      true,
 );
 
 /// What the water tracker in the notification bar should show right now.

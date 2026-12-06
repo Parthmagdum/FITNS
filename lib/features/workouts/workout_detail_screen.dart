@@ -95,8 +95,10 @@ class WorkoutDetailScreen extends ConsumerWidget {
                   destructive: true,
                 );
                 if (!ok || !context.mounted) return;
+                final messenger = ScaffoldMessenger.of(context);
                 context.pop();
-                await db.deleteWorkout(w.id);
+                final undo = await db.deleteWorkoutUndoable(w.id);
+                showUndo(messenger, 'Workout deleted', undo);
               },
             ),
         ],

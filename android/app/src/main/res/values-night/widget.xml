@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_glass_top">#F02C2C31</color>
-    <color name="widget_glass_bottom">#F0141417</color>
-    <color name="widget_glass_rim">#2EFFFFFF</color>
+    <color name="widget_glass_top">#F22A2830</color>
+    <color name="widget_glass_bottom">#F20C0C10</color>
+    <color name="widget_glass_rim">#38FFFFFF</color>
     <color name="widget_pill">#1FFFFFFF</color>
     <color name="widget_text">#FFFFFF</color>
     <color name="widget_muted">#9A9AA1</color>

@@ -133,8 +133,10 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
     );
     if (!ok || !mounted) return;
     final db = ref.read(dbProvider);
+    final messenger = ScaffoldMessenger.of(context);
     context.pop();
-    await db.deleteRoutine(widget.routineId!);
+    final undo = await db.deleteRoutineUndoable(widget.routineId!);
+    showUndo(messenger, 'Routine deleted', undo);
   }
 
   @override

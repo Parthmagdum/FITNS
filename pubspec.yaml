@@ -5,7 +5,7 @@ publish_to: 'none'
 # `AppInfo.version` / `AppInfo.buildNumber` mirror this line so the About screen
 # can show it without a platform plugin. `test/branding_test.dart` parses this
 # file and fails if the two ever disagree.
-version: 0.1.36+45
+version: 0.1.37+46
 
 environment:
   # Same floor as XPENC, so a contributor on stable Flutter can build both.
@@ -52,6 +52,23 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Variable.ttf
+    # More typefaces to pick from (Settings → Themes & appearance). All
+    # variable, SIL OFL — see assets/fonts/*-OFL.txt.
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Variable.ttf
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Variable.ttf
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora-Variable.ttf
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Variable.ttf
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Variable.ttf
 
   # The Glass theme's lens (from XPENC, MIT — see CREDITS.md).
   shaders:

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Hype widget: FITNS orange into deep ember, rounded. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315"
+        android:startColor="#FFFF8A3D"
+        android:centerColor="#FFEA580C"
+        android:endColor="#FF7C2D12"
+        android:type="linear"/>
+    <corners android:radius="28dp"/>
+</shape>

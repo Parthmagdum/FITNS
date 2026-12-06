@@ -323,6 +323,7 @@ class _WorkoutLog extends ConsumerWidget {
   /// that has gone.
   Future<void> _drop(BuildContext context, WidgetRef ref) async {
     final db = ref.read(dbProvider);
+    final messenger = ScaffoldMessenger.of(context);
     if (editing) {
       // The detail page underneath shows this workout too.
       context.go('/workouts');
@@ -330,7 +331,8 @@ class _WorkoutLog extends ConsumerWidget {
       ref.read(restTimerProvider.notifier).stop();
       context.pop();
     }
-    await db.deleteWorkout(workout.id);
+    final undo = await db.deleteWorkoutUndoable(workout.id);
+    showUndo(messenger, 'Workout discarded', undo);
   }
 }
 

@@ -2,8 +2,8 @@
 <resources>
     <!-- Home-screen widgets (FitnsWidget.kt, WidgetArt.kt): light. Dark
          in values-night. Glass: a translucent gradient with a light rim. -->
-    <color name="widget_glass_top">#F7FFFFFF</color>
-    <color name="widget_glass_bottom">#EDF1F2F6</color>
+    <color name="widget_glass_top">#FAFFFFFF</color>
+    <color name="widget_glass_bottom">#F2EEF0F5</color>
     <color name="widget_glass_rim">#1A000000</color>
     <color name="widget_pill">#14000000</color>
     <color name="widget_text">#111114</color>
@@ -30,6 +30,8 @@
     <string name="ride_tile_label">Bike ride</string>
     <string name="water_widget_label">FITNS water</string>
     <string name="water_widget_description">Water today, with buttons to add a glass</string>
+    <string name="hype_widget_label">FITNS hype</string>
+    <string name="hype_widget_description">A push to train, every day, and a button to start</string>
     <string name="calories_widget_label">FITNS calories</string>
     <string name="calories_widget_description">Calories left today, with protein, carbs and fat</string>
 </resources>

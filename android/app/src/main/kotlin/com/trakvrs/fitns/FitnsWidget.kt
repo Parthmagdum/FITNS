@@ -47,7 +47,7 @@ class FitnsWidget : AppWidgetProvider() {
         options: Bundle,
     ) = draw(context, manager, intArrayOf(id), Kind.ACTIVITY)
 
-    enum class Kind { ACTIVITY, STEPS, WATER, CALORIES, WORKOUT, BURN, WEIGHT }
+    enum class Kind { ACTIVITY, STEPS, WATER, CALORIES, WORKOUT, BURN, WEIGHT, HYPE }
 
     companion object {
         const val PREFS = "fitns_widget"
@@ -83,6 +83,7 @@ class FitnsWidget : AppWidgetProvider() {
                 putString("weight", data["weight"] as? String ?: "")
                 putString("weightNote", data["weightNote"] as? String ?: "")
                 putInt("weightProgress", (data["weightProgress"] as? Number)?.toInt() ?: -1)
+                putString("motivation", data["motivation"] as? String ?: "")
                 apply()
             }
             refreshAll(context)
@@ -131,6 +132,7 @@ class FitnsWidget : AppWidgetProvider() {
                 StreakWidget::class.java to Kind.WORKOUT,
                 BurnWidget::class.java to Kind.BURN,
                 WeightWidget::class.java to Kind.WEIGHT,
+                HypeWidget::class.java to Kind.HYPE,
             )) {
                 val ids = manager.getAppWidgetIds(ComponentName(context, cls))
                 if (ids.isNotEmpty()) draw(context, manager, ids, kind)
@@ -147,6 +149,7 @@ class FitnsWidget : AppWidgetProvider() {
                 Kind.WORKOUT -> workout(context)
                 Kind.BURN -> burn(context)
                 Kind.WEIGHT -> weight(context)
+                Kind.HYPE -> hype(context)
             }
             for (id in ids) {
                 val views = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -568,6 +571,22 @@ class FitnsWidget : AppWidgetProvider() {
             )
         }
 
+        /** The day's nudge from Dart, the streak, and Let's go. */
+        private fun hype(context: Context): List<Pair<SizeF, RemoteViews>> {
+            val p = prefs(context)
+            val line = p.getString("motivation", null)?.takeIf { it.isNotBlank() }
+                ?: "Workout kar le bhai, biceps miss kar rahe hain 💪"
+            val weeks = p.getInt("streakWeeks", 0)
+            fun fill(v: RemoteViews): RemoteViews {
+                v.setTextViewText(R.id.hy_line, line)
+                v.setTextViewText(R.id.hy_streak, if (weeks > 0) "🔥 $weeks wk" else "")
+                v.setOnClickPendingIntent(R.id.hy_root, open(context, "workout", 350))
+                v.setOnClickPendingIntent(R.id.hy_go, open(context, "workout", 351))
+                return v
+            }
+            return listOf(SizeF(110f, 110f) to fill(views(context, R.layout.widget_hype)))
+        }
+
         /** The Monday of [day]'s week, as a key. */
         private fun weekOf(day: String): String {
             val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -625,4 +644,13 @@ class WeightWidget : AppWidgetProvider() {
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
         FitnsWidget.draw(context, manager, intArrayOf(id), FitnsWidget.Kind.WEIGHT)
+}
+
+/** Hype: the day's nudge to train, and Let's go. */
+class HypeWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+        FitnsWidget.draw(context, manager, ids, FitnsWidget.Kind.HYPE)
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        FitnsWidget.draw(context, manager, intArrayOf(id), FitnsWidget.Kind.HYPE)
 }

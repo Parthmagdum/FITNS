@@ -4,6 +4,9 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fitns/core/dates.dart';
+import 'package:fitns/core/sleep/auto_sleep.dart';
+import 'package:fitns/features/settings/settings_screen.dart'
+    show AppearanceScreen;
 import 'package:fitns/features/workouts/active_workout_screen.dart';
 import 'package:fitns/features/cycling/cycling_screen.dart';
 import 'package:fitns/app.dart';
@@ -216,6 +219,7 @@ void main() {
         overrides: [
           dbProvider.overrideWithValue(db),
           stepSensorProvider.overrideWithValue(FakeStepSensor(steps)),
+          screenBreaksProvider.overrideWithValue(const _NoScreenBreaks()),
           motionSensorsProvider.overrideWithValue(motion),
           documentFilesProvider.overrideWithValue(files),
         ],
@@ -291,7 +295,7 @@ void main() {
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
     await settle(tester);
     expect(selected(), 1);
-    expect(find.text('Edit places'), findsOneWidget);
+    expect(find.byKey(const Key('dream-body')), findsOneWidget);
 
     // On to Food, then back right to Workouts.
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
@@ -1286,6 +1290,16 @@ void main() {
     await tester.tap(find.byKey(const Key('theme-glass')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.themeMode, 'glass');
+    await tester.scrollUntilVisible(
+      find.textContaining('Liquid Glass'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(AppearanceScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.textContaining('Liquid Glass'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
@@ -1527,6 +1541,58 @@ void main() {
     await tester.tap(find.byKey(const Key('page-title')).hitTestable().first);
     await settle(tester);
     expect(list.pixels, 0);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('new themes and fonts are picked in Appearance; the dream '
+      'body and the sleep card show up', (tester) async {
+    final db = await pumpApp(tester);
+    // Today: the sleep card offers to track by itself (no tracker in tests).
+    await scrollToMiddle(
+      tester,
+      find.byKey(const Key('sleep-tracking-turn-on')),
+    );
+    expect(find.text('Track sleep automatically'), findsOneWidget);
+    await scrollToMiddle(
+      tester,
+      find.byKey(const Key('sleep-tracking-turn-on')),
+      up: true,
+    );
+
+    await openSettings(tester);
+    await openAppearance(tester);
+    await tester.tap(find.byKey(const Key('theme-midnight')));
+    await settle(tester);
+    expect((await tester.runAsync(db.getSettings))!.themeMode, 'midnight');
+    final list = find
+        .descendant(
+          of: find.byType(AppearanceScreen),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('font-outfit')),
+      200,
+      scrollable: list,
+    );
+    await tester.tap(find.byKey(const Key('font-outfit')));
+    await settle(tester);
+    expect((await tester.runAsync(db.getSettings))!.fontFamily, 'outfit');
+    expect(
+      Theme.of(tester.element(find.byType(AppearanceScreen))).brightness,
+      Brightness.dark,
+    );
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+
+    // Workouts: the dream body, with a nudge; no goal yet, so it asks.
+    await goToTab(tester, 'Workouts');
+    expect(find.byKey(const Key('dream-body')), findsOneWidget);
+    expect(find.byKey(const Key('motivation-line')), findsOneWidget);
+    expect(find.text('Set my goal'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
@@ -1787,6 +1853,7 @@ void main() {
       'the burn; the burn sections fold away', (tester) async {
     final db = await pumpApp(tester);
     await goToTab(tester, 'Workouts');
+    await scrollToMiddle(tester, find.byKey(const Key('log-activity')));
     await tester.tap(find.byKey(const Key('log-activity')));
     await settle(tester);
     expect(find.text('Log an activity'), findsOneWidget);
@@ -2556,4 +2623,16 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
+}
+
+/// No Android in tests: nothing sees the screen, so sleep can't track
+/// itself yet.
+class _NoScreenBreaks extends ScreenBreaks {
+  const _NoScreenBreaks();
+
+  @override
+  Future<List<ScreenBreak>> drain() async => const [];
+
+  @override
+  Future<SleepTracking> status() async => (usageAccess: false, service: false);
 }

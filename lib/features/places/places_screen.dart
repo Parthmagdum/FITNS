@@ -144,8 +144,10 @@ class _PlaceSheetState extends ConsumerState<_PlaceSheet> {
     );
     if (!ok || !mounted) return;
     final db = ref.read(dbProvider);
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.pop(context);
-    await db.deletePlace(widget.place!.id);
+    final undo = await db.deletePlaceUndoable(widget.place!.id);
+    showUndo(messenger, 'Deleted ${widget.place!.name}', undo);
   }
 
   @override

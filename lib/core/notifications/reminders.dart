@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../data/database.dart';
 import '../dates.dart';
+import '../motivation/motivation.dart';
 
 /// One repeating reminder: daily at [minute] past midnight, or weekly on
 /// [weekday] (1 = Monday … 7 = Sunday).
@@ -61,8 +62,9 @@ List<ReminderSpec> remindersFor(SettingRow settings) => [
       if (settings.workoutReminderDays & (1 << (day - 1)) != 0)
         (
           id: 100 + day,
-          title: 'Time to train',
-          text: 'Your workout is waiting — even a short one counts.',
+          // A different nudge each day, for the goal.
+          title: workoutNudge(settings.weightGoal, day).title,
+          text: workoutNudge(settings.weightGoal, day).text,
           minute: minute,
           weekday: day,
         ),

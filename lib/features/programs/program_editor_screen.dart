@@ -93,8 +93,10 @@ class _ProgramEditorScreenState extends ConsumerState<ProgramEditorScreen> {
     );
     if (!ok || !mounted) return;
     final db = ref.read(dbProvider);
+    final messenger = ScaffoldMessenger.of(context);
     context.pop();
-    await db.deleteProgram(widget.programId!);
+    final undo = await db.deleteProgramUndoable(widget.programId!);
+    showUndo(messenger, 'Program deleted', undo);
   }
 
   @override

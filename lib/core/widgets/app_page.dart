@@ -368,6 +368,10 @@ class HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final radius = BorderRadius.circular(AppTheme.cardRadius);
+    return PressScale(enabled: onTap != null, child: _hero(theme, radius));
+  }
+
+  Widget _hero(ThemeData theme, BorderRadius radius) {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -423,12 +427,54 @@ class SectionCard extends StatelessWidget {
     );
     if (AppSurface.isGlass(context)) {
       // Glass: a frosted pane lit along its top edge (XPENC's GlassPane).
-      return GlassPane(
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        child: Material(type: MaterialType.transparency, child: content),
+      return PressScale(
+        enabled: onTap != null,
+        child: GlassPane(
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          child: Material(type: MaterialType.transparency, child: content),
+        ),
       );
     }
-    return Card(clipBehavior: Clip.antiAlias, child: content);
+    return PressScale(
+      enabled: onTap != null,
+      child: Card(clipBehavior: Clip.antiAlias, child: content),
+    );
+  }
+}
+
+/// A card that sinks a little under the finger and springs back — the
+/// feel of pressing something real.
+class PressScale extends StatefulWidget {
+  const PressScale({super.key, required this.child, this.enabled = true});
+
+  final Widget child;
+  final bool enabled;
+
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  var _down = false;
+
+  void _set(bool v) {
+    if (_down != v && mounted) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down ? 0.97 : 1,
+        duration: Duration(milliseconds: _down ? 90 : 260),
+        curve: _down ? Curves.easeOut : Curves.easeOutBack,
+        child: widget.child,
+      ),
+    );
   }
 }
 
