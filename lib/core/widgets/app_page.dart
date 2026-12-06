@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/glass.dart';
+import 'faded_art.dart';
 
 /// A tab-level page: One UI's large title that collapses into the bar as
 /// the content scrolls, over a padded list of [children].
@@ -19,9 +20,14 @@ class AppPage extends StatelessWidget {
     this.floatingActionButton,
     this.floatingActionButtonLocation = FloatingActionButtonLocation.startFloat,
     this.bottom,
+    this.art,
   });
 
   final String title;
+
+  /// One of FITNS's illustrations (assets/art), fading into the header
+  /// behind the big title; it goes as the header collapses.
+  final String? art;
   final List<Widget> children;
   final List<Widget>? actions;
   final Widget? floatingActionButton;
@@ -80,6 +86,7 @@ class AppPage extends StatelessWidget {
             actions: actions,
             flexibleSpace: _Header(
               title: title,
+              art: art,
               backdrop: glass,
               actions: actions?.length ?? 0,
               back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
@@ -116,12 +123,14 @@ class AppPage extends StatelessWidget {
 class _Header extends StatefulWidget {
   const _Header({
     required this.title,
+    this.art,
     required this.backdrop,
     required this.actions,
     required this.back,
   });
 
   final String title;
+  final String? art;
   final GlassBackdrop? backdrop;
   final int actions;
 
@@ -263,6 +272,22 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
       fit: StackFit.expand,
       children: [
         background,
+        if (widget.art != null && t > 0)
+          Positioned(
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: math.min(MediaQuery.sizeOf(context).width * 0.66, 340),
+            child: Opacity(
+              opacity: t,
+              child: FadedArt(
+                widget.art!,
+                key: const Key('page-art'),
+                opacity: theme.brightness == Brightness.dark ? 0.42 : 0.5,
+                fadeTo: 0.75,
+              ),
+            ),
+          ),
         Positioned(
           left: 0,
           right: 0,

@@ -19,6 +19,7 @@ class WaterScreen extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final settings = ref.watch(settingsProvider).valueOrNull;
     return AppPage(
+      art: 'assets/art/water.png',
       title: 'Water',
       children: [
         WaterCard(day: today, showWeek: true, showRemindersLink: false),

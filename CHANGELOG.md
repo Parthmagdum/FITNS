@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.38-beta.1 — 2026-12-06 (beta)
+
+**A fighter to chase, art on every tab, and Glass themes**
+- **Dream body, redrawn**: FITNS's own comic-style fighter, in a front
+  double biceps, fading into the dark of the card. No photo to pick, nothing
+  moving.
+- **Art on every tab**: Today, Workouts, Food, Water and Body each have
+  their own illustration fading into the header behind the big title. Food
+  gets a whole thali spread with fruit, eggs and a lassi. Nothing to set up.
+- **Glass themes**: six more for Glass (Forest, Lava, Dusk, Rose, Mint and
+  Gold), now right under the theme picker in Settings → Themes & appearance.
+
 ## 0.1.37 — 2026-12-06
 
 **Dream body, sleep that really tracks, and a premium look**

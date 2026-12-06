@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <!-- FITNS's own water: a glass, a bottle and drops. Original artwork. -->
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7CD3FF"/><stop offset="1" stop-color="#1E7BD8"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/><stop offset="1" stop-color="#DDEFFF" stop-opacity="0.45"/>
+    </linearGradient>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  <g stroke="#15110F" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Bottle. -->
+    <g filter="url(#shadow)">
+      <rect x="500" y="40" width="70" height="44" rx="10" fill="#2D3038"/>
+      <path d="M480 110 C480 90 500 80 535 80 C570 80 590 90 590 110 L600 140 L600 470 C600 490 586 500 566 500 L504 500 C484 500 470 490 470 470 L470 140 Z" fill="url(#glass)"/>
+      <path d="M472 220 L598 220 L598 470 C598 488 586 498 566 498 L504 498 C484 498 472 488 472 470 Z" fill="url(#water)"/>
+      <path d="M494 150 L494 460" stroke="#FFFFFF" stroke-width="9" stroke-opacity="0.8"/>
+    </g>
+    <!-- Glass. -->
+    <g filter="url(#shadow)">
+      <path d="M200 200 L380 200 L360 480 C358 494 348 500 336 500 L244 500 C232 500 222 494 220 480 Z" fill="url(#glass)"/>
+      <path d="M210 300 L370 300 L360 480 C358 494 348 500 336 500 L244 500 C232 500 222 494 220 480 Z" fill="url(#water)"/>
+      <path d="M232 230 L248 470" stroke="#FFFFFF" stroke-width="9" stroke-opacity="0.8"/>
+      <circle cx="300" cy="380" r="8" fill="#BDE7FF" stroke-width="2.5"/>
+      <circle cx="320" cy="430" r="5" fill="#BDE7FF" stroke-width="2.5"/>
+    </g>
+    <!-- Drops. -->
+    <g fill="url(#water)">
+      <path d="M680 220 C700 250 716 270 716 292 C716 312 700 326 680 326 C660 326 644 312 644 292 C644 270 660 250 680 220 Z"/>
+      <path d="M720 360 C732 378 742 390 742 404 C742 416 732 426 720 426 C708 426 698 416 698 404 C698 390 708 378 720 360 Z"/>
+      <path d="M120 120 C134 142 146 156 146 172 C146 186 134 196 120 196 C106 196 94 186 94 172 C94 156 106 142 120 120 Z"/>
+    </g>
+  </g>
+</svg>

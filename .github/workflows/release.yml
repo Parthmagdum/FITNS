@@ -157,6 +157,9 @@ jobs:
           tag_name: ${{ env.RELEASE_TAG }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
+          # A tag like v0.1.38-beta.1 is a beta: a pre-release, never Latest.
+          prerelease: ${{ contains(env.RELEASE_TAG, '-') }}
+          make_latest: ${{ !contains(env.RELEASE_TAG, '-') }}
           body: |
             **FITNS — Fitness, tracked offline.** A TRAKVRS app, alongside [XPENC](https://xpenc.in).
 

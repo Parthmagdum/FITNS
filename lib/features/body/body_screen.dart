@@ -32,6 +32,7 @@ class BodyScreen extends ConsumerWidget {
     ];
 
     return AppPage(
+      art: 'assets/art/body.png',
       title: 'Body',
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showBodyLogSheet(context),

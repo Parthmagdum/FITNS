@@ -610,25 +610,25 @@ class AppearanceScreen extends ConsumerWidget {
                 _ThemeTile(mode: m, selected: m == mode, onTap: () => pick(m)),
             ],
           ),
+          if (glass) ...[
+            const SectionLabel('Glass themes'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+              child: Text(
+                'Liquid Glass, the same look as XPENC: frosted cards that '
+                'glow with the colours behind them, and a glass tab bar. '
+                'Twelve to pick from, light and dark:',
+                style: muted,
+              ),
+            ),
+            const _GlassBackdropPicker(),
+          ],
           const SectionLabel('Font'),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
             child: Text('Every word in FITNS, titles too.', style: muted),
           ),
           const _FontPicker(),
-          if (glass) ...[
-            const SectionLabel('Wallpaper'),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-              child: Text(
-                'Liquid Glass, the same look as XPENC: frosted cards that '
-                'glow with the colours behind them, and a glass tab bar. '
-                'Pick what it sits on:',
-                style: muted,
-              ),
-            ),
-            const _GlassBackdropPicker(),
-          ],
           const SectionLabel('Accent colour'),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),

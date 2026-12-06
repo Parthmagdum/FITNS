@@ -37,6 +37,7 @@ class WorkoutsScreen extends ConsumerWidget {
     }
 
     return AppPage(
+      art: 'assets/art/workouts.png',
       title: 'Workouts',
       children: [
         // The body to work towards, and a nudge to get moving.

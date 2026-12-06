@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 760" width="600" height="760">
+  <!-- FITNS's own dream-body fighter: a comic-style front double biceps.
+       Original artwork, drawn for FITNS (GPL, like the app). The right
+       half is the left half mirrored. -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="42%" r="50%">
+      <stop offset="0" stop-color="#FF8A2B" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#FF5A1F" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#FF5A1F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9AE84"/>
+      <stop offset="1" stop-color="#D39066"/>
+    </linearGradient>
+    <linearGradient id="pants" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26252B"/>
+      <stop offset="1" stop-color="#121116"/>
+    </linearGradient>
+
+    <!-- Left half of the body, from the centre line out (open: the
+         centre edge is never inked). -->
+    <path id="bodyL" d="
+      M300 196
+      L276 150
+      C252 170 214 186 184 210
+      C160 204 136 210 128 226
+      C124 196 110 174 98 180
+      C102 160 102 140 98 122
+      L40 118
+      C26 150 18 200 24 240
+      C26 256 30 262 34 264
+      C62 294 120 302 160 302
+      C168 306 174 312 178 318
+      C166 360 174 410 196 452
+      C214 490 230 530 236 570
+      L236 640
+      L300 640"/>
+    <clipPath id="clipL"><use xlink:href="#bodyL"/></clipPath>
+
+    <g id="half">
+      <use xlink:href="#bodyL" fill="url(#skin)"/>
+      <g clip-path="url(#clipL)">
+        <!-- Core shadows: under the arm, inside the forearm, down the side. -->
+        <path fill="#A55E3B" d="M24 236 C60 268 120 276 172 270 L180 320 C130 314 70 304 30 270 Z"/>
+        <path fill="#A55E3B" d="M98 180 C102 160 102 140 98 122 L84 122 C82 150 82 170 86 192 Z"/>
+        <path fill="#8F4D2F" d="M178 318 C166 360 174 410 196 452 C214 490 230 530 236 570 L236 640 L218 640 C216 560 192 480 172 430 C160 390 162 350 170 316 Z"/>
+        <!-- Traps: a mountain from ear to shoulder. -->
+        <path fill="#F0BC94" d="M276 150 C252 170 214 186 184 210 C212 214 244 206 268 196 C276 186 278 168 276 150 Z"/>
+        <!-- Deltoid: a cannonball. -->
+        <path fill="#E9AE84" d="M196 222 C176 206 146 208 132 226 C120 246 128 274 152 286 C176 294 196 280 204 256 Z"/>
+        <path fill="#F6CDA8" d="M176 220 C160 216 146 224 144 238 C156 246 176 244 186 234 C186 226 182 222 176 220 Z"/>
+        <path fill="#A55E3B" d="M132 262 C140 280 158 290 178 288 C196 284 204 268 206 256 L210 300 L130 296 Z"/>
+        <!-- Biceps peak, lit, with a hot highlight. -->
+        <path fill="#F2C29C" d="M136 232 C130 200 116 182 102 182 C86 184 74 200 70 222 C70 240 94 250 120 250 C132 248 138 242 136 232 Z"/>
+        <path fill="#FFE6CC" d="M106 196 C96 196 88 204 90 214 C102 218 116 214 120 206 C116 200 112 196 106 196 Z"/>
+        <path fill="#B8714C" d="M70 222 C72 238 96 252 128 250 C128 260 110 268 80 262 C60 256 56 238 70 222 Z"/>
+        <!-- Forearm: thick, lit along the outside, veins. -->
+        <path fill="#F2C29C" d="M40 118 C28 150 22 196 28 236 L46 232 C44 196 50 156 60 120 Z"/>
+        <path fill="none" stroke="#B8714C" stroke-width="3" stroke-linecap="round" d="M56 140 C52 160 54 176 48 196 M66 150 C66 170 62 186 62 204"/>
+        <!-- Pec: a slab, lit, with a deep crease under. -->
+        <path fill="#F0BC94" d="M300 228 C268 230 226 228 198 242 C190 270 192 306 206 330 C234 350 270 356 300 354 Z"/>
+        <path fill="#FFE0C2" opacity="0.75" d="M252 248 C228 250 216 262 218 278 C238 284 264 276 274 262 C268 252 262 248 252 248 Z"/>
+        <path fill="#8F4D2F" d="M206 330 C234 350 270 356 300 354 L300 372 C268 374 228 366 200 344 Z"/>
+        <!-- Serratus fingers. -->
+        <path fill="#A55E3B" d="M198 356 l26 -8 l-4 14 Z M202 384 l26 -8 l-4 14 Z M208 412 l24 -8 l-4 14 Z"/>
+        <!-- Obliques. -->
+        <path fill="#C27B54" d="M214 440 C232 480 242 530 246 600 L230 600 C228 540 220 486 204 448 Z"/>
+        <!-- Abs: four rows of blocks, lit on top, shaded below. -->
+        <g fill="#B8714C">
+          <rect x="250" y="380" width="46" height="48" rx="12"/>
+          <rect x="248" y="434" width="48" height="50" rx="12"/>
+          <rect x="248" y="490" width="48" height="50" rx="12"/>
+          <rect x="252" y="546" width="44" height="54" rx="14"/>
+        </g>
+        <g fill="#EDB68D">
+          <rect x="252" y="380" width="44" height="40" rx="12"/>
+          <rect x="250" y="434" width="46" height="42" rx="12"/>
+          <rect x="250" y="490" width="46" height="42" rx="12"/>
+          <rect x="254" y="546" width="42" height="46" rx="14"/>
+        </g>
+        <g fill="#FFDDBF" opacity="0.85">
+          <ellipse cx="272" cy="392" rx="13" ry="5"/>
+          <ellipse cx="272" cy="447" rx="14" ry="5"/>
+          <ellipse cx="272" cy="503" rx="14" ry="5"/>
+          <ellipse cx="274" cy="560" rx="12" ry="5"/>
+        </g>
+        <!-- Comic hatching in the deepest shadows. -->
+        <g stroke="#5E2E1A" stroke-width="2" stroke-linecap="round" opacity="0.6">
+          <path d="M40 262 l12 -12 M54 272 l12 -12 M68 280 l12 -12 M82 284 l12 -12 M96 288 l12 -12"/>
+          <path d="M182 360 l10 -10 M184 384 l10 -10 M188 408 l10 -10 M194 432 l10 -10 M202 456 l10 -10"/>
+          <path d="M222 356 l10 -8 M240 362 l10 -8 M258 366 l10 -8"/>
+        </g>
+      </g>
+      <!-- Ink. -->
+      <use xlink:href="#bodyL" fill="none" stroke="#1B0F0A" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <g fill="none" stroke="#1B0F0A" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke-width="4" d="M198 242 C190 270 192 306 206 330 C234 350 270 356 300 356"/>
+        <path stroke-width="3.5" d="M204 256 C196 280 176 294 152 286 C130 276 122 250 132 228"/>
+        <path stroke-width="3.5" d="M70 222 C70 240 94 252 124 250 C132 248 138 242 136 232"/>
+        <path stroke-width="3" d="M184 210 C212 214 244 206 268 196"/>
+        <path stroke-width="2.5" d="M86 192 C82 170 82 150 84 124"/>
+        <path stroke-width="3" d="M178 318 C184 334 192 348 198 356"/>
+        <path stroke-width="3" d="M198 356 l26 -8 M202 384 l26 -8 M208 412 l24 -8"/>
+        <path stroke-width="3" d="M204 448 C220 486 228 540 230 600"/>
+        <path stroke-width="3.5" d="M250 428 C266 432 284 432 298 430 M248 484 C266 488 284 488 298 486 M248 540 C266 544 284 544 298 542"/>
+        <path stroke-width="3" d="M250 386 C246 450 246 530 254 598"/>
+      </g>
+    </g>
+  </defs>
+
+  <ellipse cx="300" cy="330" rx="300" ry="330" fill="url(#glow)"/>
+
+  <!-- Speed lines behind, comic style. -->
+  <g stroke="#FFB27A" stroke-opacity="0.35" stroke-width="3" stroke-linecap="round">
+    <path d="M300 300 L20 40 M300 300 L580 40 M300 300 L0 200 M300 300 L600 200 M300 300 L120 0 M300 300 L480 0"/>
+  </g>
+
+  <use xlink:href="#half"/>
+  <use xlink:href="#half" transform="translate(600 0) scale(-1 1)"/>
+
+  <!-- Centre line between pecs and down the abs. -->
+  <path d="M300 240 L300 362 M300 380 L300 596" stroke="#1B0F0A" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Neck. -->
+  <path d="M264 136 L262 200 C280 210 320 210 338 200 L336 136 Z" fill="#C98460" stroke="#1B0F0A" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M268 178 C282 190 318 190 332 178 M284 200 L292 160 M316 200 L308 160" fill="none" stroke="#1B0F0A" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Head: square jaw, face in shadow, eyes burning. -->
+  <path d="M258 96 C256 70 276 54 300 54 C324 54 344 70 342 96 L340 132 C338 150 326 168 312 176 C306 180 294 180 288 176 C274 168 262 150 260 132 Z"
+        fill="#E2A47A" stroke="#1B0F0A" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M260 104 L340 104 L338 132 C336 150 326 166 312 174 C306 178 294 178 288 174 C274 166 264 150 262 132 Z" fill="#8E4F33" opacity="0.55"/>
+  <!-- Ears. -->
+  <path d="M258 104 C248 102 246 120 256 128 Z M342 104 C352 102 354 120 344 128 Z" fill="#C98460" stroke="#1B0F0A" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Brows and eyes. -->
+  <path d="M268 106 L294 114 L292 120 L270 114 Z M332 106 L306 114 L308 120 L330 114 Z" fill="#1B0F0A"/>
+  <path d="M274 120 L292 124 L288 128 L276 126 Z M326 120 L308 124 L312 128 L324 126 Z" fill="#FFF4D6"/>
+  <!-- Nose and mouth. -->
+  <path d="M300 122 L296 144 L304 146" fill="none" stroke="#1B0F0A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M288 158 C296 156 304 156 312 158" fill="none" stroke="#1B0F0A" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Hair: wild spikes, black with an orange rim. -->
+  <path d="M254 102 L240 70 L262 76 L250 36 L278 56 L282 18 L302 48 L318 14 L324 52 L352 30 L342 70 L364 64 L348 100
+           C344 80 330 66 300 64 C272 64 258 80 254 102 Z"
+        fill="#17121A" stroke="#1B0F0A" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M282 18 L290 40 M318 14 L314 40 M250 36 L266 58 M352 30 L336 58" stroke="#FF7A2B" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Fists. -->
+  <g fill="#E2A47A" stroke="#1B0F0A" stroke-width="4" stroke-linejoin="round">
+    <path d="M34 100 C30 74 48 54 72 54 C94 54 108 70 106 92 C104 112 94 126 72 128 C50 128 36 118 34 100 Z"/>
+    <path d="M566 100 C570 74 552 54 528 54 C506 54 492 70 494 92 C496 112 506 126 528 128 C550 128 564 118 566 100 Z"/>
+  </g>
+  <path d="M46 74 C60 68 80 70 94 78 M40 90 C56 84 80 86 102 94 M44 106 C60 102 80 104 98 110 M554 74 C540 68 520 70 506 78 M560 90 C544 84 520 86 498 94 M556 106 C540 102 520 104 502 110" fill="none" stroke="#1B0F0A" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Belt and fighting trousers. -->
+  <path d="M226 600 C270 612 330 612 374 600 L380 640 C330 652 270 652 220 640 Z" fill="#1A1A20" stroke="#1B0F0A" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M220 640 C270 652 330 652 380 640 L392 760 L208 760 Z" fill="url(#pants)" stroke="#1B0F0A" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M300 612 L300 650 M286 648 L278 700 M314 648 L322 700" stroke="#FF7A2B" stroke-width="5" stroke-linecap="round"/>
+</svg>

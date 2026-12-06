@@ -1,0 +1,4 @@
+Beta:
+- Dream body is now FITNS's own comic-style fighter, fading into the card
+- Every tab has its own illustration fading into the header; Food gets a thali spread
+- 6 new Glass themes: Forest, Lava, Dusk, Rose, Mint, Gold

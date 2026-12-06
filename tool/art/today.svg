@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <!-- FITNS's own morning: the sun up, running shoes, a stopwatch and a
+       bottle. Original artwork, drawn for FITNS. -->
+  <defs>
+    <radialGradient id="sun" cx="45%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FF8A1F"/>
+    </radialGradient>
+    <linearGradient id="shoe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF8A3C"/><stop offset="1" stop-color="#E2481A"/>
+    </linearGradient>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7CC7FF"/><stop offset="1" stop-color="#2F86E0"/>
+    </linearGradient>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g stroke="#15110F" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Sun with rays. -->
+    <g stroke="#FFB23F" stroke-width="10">
+      <path d="M560 40 L560 0 M650 78 L680 50 M690 160 L730 160 M470 78 L440 50 M650 242 L680 270"/>
+    </g>
+    <circle cx="560" cy="160" r="100" fill="url(#sun)" filter="url(#shadow)"/>
+    <path d="M490 130 C500 100 530 80 560 80" fill="none" stroke="#FFF3C4" stroke-width="10"/>
+    <!-- Stopwatch. -->
+    <g filter="url(#shadow)">
+      <rect x="232" y="44" width="36" height="30" rx="6" fill="#2D3038"/>
+      <circle cx="250" cy="170" r="100" fill="#2D3038"/>
+      <circle cx="250" cy="170" r="80" fill="#FFFFFF"/>
+      <path d="M250 104 L250 116 M316 170 L304 170 M250 236 L250 224 M184 170 L196 170" stroke-width="5"/>
+      <path d="M250 170 L292 128" stroke="#FF6A1F" stroke-width="7"/>
+      <path d="M250 170 L250 130" stroke-width="6"/>
+      <circle cx="250" cy="170" r="9" fill="#15110F"/>
+      <path d="M250 170 L250 90 A80 80 0 0 1 307 113 Z" fill="#FF8A3C" fill-opacity="0.25" stroke="none"/>
+    </g>
+    <!-- Running shoe. -->
+    <g filter="url(#shadow)">
+      <path d="M90 420 C90 360 140 330 190 330 C220 330 236 350 270 356 C320 364 380 360 420 390 C450 410 452 450 430 460 L110 460 C96 460 90 444 90 420 Z" fill="url(#shoe)"/>
+      <path d="M86 440 L440 440 C446 456 440 470 426 476 L104 476 C90 476 84 460 86 440 Z" fill="#FFFFFF"/>
+      <path d="M190 330 C200 360 230 380 270 384" fill="none" stroke-width="3.5"/>
+      <g stroke="#FFFFFF" stroke-width="6"><path d="M206 350 L236 342 M222 368 L252 358 M240 384 L270 374"/></g>
+      <path d="M300 400 C340 396 380 404 404 420" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+      <path d="M120 400 C130 380 150 370 170 370" fill="none" stroke="#FFC48F" stroke-width="7"/>
+    </g>
+    <!-- Bottle. -->
+    <g filter="url(#shadow)">
+      <rect x="560" y="290" width="44" height="30" rx="6" fill="#2D3038"/>
+      <rect x="530" y="316" width="104" height="180" rx="30" fill="url(#bottle)"/>
+      <rect x="530" y="370" width="104" height="60" fill="#FFFFFF" fill-opacity="0.85"/>
+      <path d="M552 340 L552 470" stroke="#D6EEFF" stroke-width="8"/>
+    </g>
+    <!-- Footsteps. -->
+    <g fill="#FF8A3C" stroke="none" opacity="0.8">
+      <ellipse cx="690" cy="380" rx="14" ry="24" transform="rotate(20 690 380)"/>
+      <ellipse cx="740" cy="440" rx="14" ry="24" transform="rotate(20 740 440)"/>
+      <ellipse cx="700" cy="490" rx="14" ry="24" transform="rotate(20 700 490)"/>
+    </g>
+  </g>
+</svg>

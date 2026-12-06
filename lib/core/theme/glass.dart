@@ -202,7 +202,7 @@ const _poolSpots = <(Alignment, double)>[
 
 /// What the Glass theme sits on — picked under Settings → Appearance. Plain
 /// pages (white, black) or soft pools of colour, the way iOS wallpapers
-/// glow behind its glass. XPENC's six, value for value.
+/// glow behind its glass. XPENC's six, value for value, then FITNS's own.
 ///
 /// The name is what gets stored, so **never rename a value**. Add new ones
 /// at the end.
@@ -255,6 +255,79 @@ enum GlassBackdrop {
       Color(0xFF2A4FD6),
       Color(0xFF0F7F8A),
       Color(0xFF7A2BB0),
+    ],
+  ),
+  // FITNS's own, after XPENC's six.
+  forest(
+    label: 'Forest',
+    tone: GlassTone.dark,
+    base: Color(0xFF03110B),
+    pools: [
+      Color(0xFF1F7A4A),
+      Color(0xFF0E7C6B),
+      Color(0xFF4F8A2A),
+      Color(0xFF136F5C),
+      Color(0xFF2E6B3A),
+    ],
+  ),
+  lava(
+    label: 'Lava',
+    tone: GlassTone.dark,
+    base: Color(0xFF120403),
+    pools: [
+      Color(0xFFC2361A),
+      Color(0xFFE8711C),
+      Color(0xFF9C1F3C),
+      Color(0xFFD9481F),
+      Color(0xFF7A1F12),
+    ],
+  ),
+  dusk(
+    label: 'Dusk',
+    tone: GlassTone.dark,
+    base: Color(0xFF0B0716),
+    pools: [
+      Color(0xFF6A3FD0),
+      Color(0xFFE0626A),
+      Color(0xFF3B57C9),
+      Color(0xFFF0954A),
+      Color(0xFF8E3BAA),
+    ],
+  ),
+  rose(
+    label: 'Rose',
+    tone: GlassTone.light,
+    base: Color(0xFFFFEEF2),
+    pools: [
+      Color(0xFFFFB3C7),
+      Color(0xFFFFCFE0),
+      Color(0xFFE5B8FF),
+      Color(0xFFFFC2B0),
+      Color(0xFFF9A8D4),
+    ],
+  ),
+  mint(
+    label: 'Mint',
+    tone: GlassTone.light,
+    base: Color(0xFFEAF8F2),
+    pools: [
+      Color(0xFFA8EBD0),
+      Color(0xFFB8E3FF),
+      Color(0xFFCFF5B8),
+      Color(0xFF9EE6E0),
+      Color(0xFFD8F0C8),
+    ],
+  ),
+  gold(
+    label: 'Gold',
+    tone: GlassTone.light,
+    base: Color(0xFFFFF6E6),
+    pools: [
+      Color(0xFFFFD58A),
+      Color(0xFFFFB86B),
+      Color(0xFFFFE6A8),
+      Color(0xFFF7C27A),
+      Color(0xFFFFCFA0),
     ],
   );
 

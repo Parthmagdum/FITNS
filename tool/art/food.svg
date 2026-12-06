@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <!-- FITNS's own food spread, seen from above: a thali with fruit, eggs
+       and a lassi round it. Original artwork, drawn for FITNS. -->
+  <defs>
+    <radialGradient id="steel" cx="45%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#F4F6F8"/>
+      <stop offset="0.7" stop-color="#C9CFD6"/>
+      <stop offset="1" stop-color="#9AA3AD"/>
+    </radialGradient>
+    <radialGradient id="bowl" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#E9EDF1"/>
+      <stop offset="1" stop-color="#8E98A3"/>
+    </radialGradient>
+    <radialGradient id="dal" cx="40%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#FFD45C"/>
+      <stop offset="1" stop-color="#E9A21C"/>
+    </radialGradient>
+    <radialGradient id="curry" cx="40%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#F0703A"/>
+      <stop offset="1" stop-color="#B8371A"/>
+    </radialGradient>
+    <radialGradient id="sabzi" cx="40%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#8CC152"/>
+      <stop offset="1" stop-color="#4E8A2A"/>
+    </radialGradient>
+    <radialGradient id="roti" cx="40%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#F3D29A"/>
+      <stop offset="1" stop-color="#D7A55E"/>
+    </radialGradient>
+    <radialGradient id="lassi" cx="40%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#FFF8EA"/>
+      <stop offset="1" stop-color="#F0DDBB"/>
+    </radialGradient>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <g stroke="#1E1410" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+
+    <!-- Banana, top left. -->
+    <g filter="url(#shadow)">
+      <path d="M60 120 C90 60 170 40 230 70 C236 74 234 82 228 82 C176 70 118 90 86 136 C78 146 56 136 60 120 Z" fill="#FFD43B"/>
+      <path d="M86 136 C118 90 176 70 228 82" fill="none" stroke="#D9A514" stroke-width="3"/>
+      <path d="M228 70 L244 66 L240 80 Z" fill="#6B4B1E"/>
+    </g>
+
+    <!-- Apple, bottom left. -->
+    <g filter="url(#shadow)">
+      <circle cx="110" cy="410" r="58" fill="#E5383B"/>
+      <path d="M80 380 C86 370 98 366 108 368" fill="none" stroke="#FFB3B3" stroke-width="6"/>
+      <path d="M110 352 C112 340 118 332 126 328" fill="none" stroke="#5C3A1A" stroke-width="5"/>
+      <path d="M124 344 C140 326 160 330 166 336 C150 350 136 352 124 344 Z" fill="#5FA83C"/>
+    </g>
+
+    <!-- Boiled eggs, bottom middle. -->
+    <g filter="url(#shadow)">
+      <ellipse cx="250" cy="470" rx="42" ry="32" fill="#FFFDF7"/>
+      <circle cx="250" cy="470" r="17" fill="#FFB627"/>
+      <ellipse cx="340" cy="482" rx="40" ry="30" fill="#FFFDF7"/>
+      <circle cx="340" cy="482" r="16" fill="#FFB627"/>
+    </g>
+
+    <!-- The thali. -->
+    <g filter="url(#shadow)">
+      <circle cx="420" cy="250" r="218" fill="url(#steel)"/>
+      <circle cx="420" cy="250" r="196" fill="none" stroke="#8E98A3" stroke-width="2.5"/>
+    </g>
+
+    <!-- Rice. -->
+    <g>
+      <path d="M380 300 C360 260 400 236 440 246 C486 254 500 296 478 326 C452 358 396 352 380 300 Z" fill="#FFFFFF"/>
+      <g stroke="#D9DEE3" stroke-width="2.5" fill="none">
+        <path d="M410 270 l10 4 M440 268 l9 -3 M462 290 l8 5 M420 300 l10 2 M448 310 l9 -4 M400 316 l9 5 M432 332 l10 0 M466 318 l6 6 M396 290 l7 -5"/>
+      </g>
+      <circle cx="452" cy="276" r="6" fill="#7AC143" stroke-width="2"/>
+    </g>
+
+    <!-- Rotis, stacked. -->
+    <g>
+      <circle cx="300" cy="320" r="70" fill="url(#roti)"/>
+      <circle cx="286" cy="306" r="70" fill="url(#roti)"/>
+      <g fill="#A8692A" stroke="none" opacity="0.75">
+        <circle cx="262" cy="286" r="6"/><circle cx="300" cy="280" r="4"/><circle cx="316" cy="318" r="7"/>
+        <circle cx="270" cy="330" r="5"/><circle cx="296" cy="346" r="4"/><circle cx="240" cy="312" r="4"/>
+        <circle cx="330" cy="292" r="3"/><circle cx="286" cy="306" r="3"/>
+      </g>
+    </g>
+
+    <!-- Dal. -->
+    <g filter="url(#shadow)">
+      <circle cx="318" cy="168" r="64" fill="url(#bowl)"/>
+      <circle cx="318" cy="168" r="52" fill="url(#dal)"/>
+      <g fill="#7AC143" stroke="none"><circle cx="304" cy="156" r="4"/><circle cx="330" cy="172" r="3.5"/><circle cx="318" cy="190" r="3"/></g>
+      <path d="M296 150 C304 144 314 142 322 144" fill="none" stroke="#FFF2B8" stroke-width="4"/>
+    </g>
+
+    <!-- Paneer curry. -->
+    <g filter="url(#shadow)">
+      <circle cx="456" cy="132" r="60" fill="url(#bowl)"/>
+      <circle cx="456" cy="132" r="48" fill="url(#curry)"/>
+      <g fill="#FFF3DC">
+        <rect x="430" y="112" width="20" height="20" rx="4" transform="rotate(-12 440 122)"/>
+        <rect x="460" y="120" width="20" height="20" rx="4" transform="rotate(10 470 130)"/>
+        <rect x="444" y="142" width="20" height="20" rx="4" transform="rotate(-4 454 152)"/>
+      </g>
+      <path d="M432 108 C442 102 452 100 462 102" fill="none" stroke="#FFB08A" stroke-width="4"/>
+    </g>
+
+    <!-- Raita. -->
+    <g filter="url(#shadow)">
+      <circle cx="560" cy="226" r="54" fill="url(#bowl)"/>
+      <circle cx="560" cy="226" r="43" fill="#FCFBF6"/>
+      <g fill="#5FA83C" stroke="none"><circle cx="548" cy="214" r="3"/><circle cx="570" cy="220" r="3"/><circle cx="556" cy="240" r="3"/><circle cx="574" cy="238" r="2.5"/></g>
+      <g fill="#B5651D" stroke="none"><circle cx="562" cy="210" r="2"/><circle cx="546" cy="232" r="2"/></g>
+    </g>
+
+    <!-- Sabzi. -->
+    <g filter="url(#shadow)">
+      <circle cx="536" cy="350" r="56" fill="url(#bowl)"/>
+      <circle cx="536" cy="350" r="45" fill="url(#sabzi)"/>
+      <g fill="#F7C548" stroke-width="2"><rect x="514" y="334" width="14" height="14" rx="3"/><rect x="540" y="352" width="14" height="14" rx="3"/><rect x="530" y="326" width="12" height="12" rx="3"/></g>
+      <g fill="#E85D3A" stroke="none"><circle cx="552" cy="336" r="4"/><circle cx="520" cy="362" r="4"/></g>
+    </g>
+
+    <!-- Salad: onion, tomato, cucumber, lemon, chilli. -->
+    <g>
+      <circle cx="400" cy="400" r="22" fill="#F4E1F0"/>
+      <circle cx="400" cy="400" r="14" fill="none" stroke="#C47AB0" stroke-width="2.5"/>
+      <circle cx="444" cy="410" r="20" fill="#E8483A"/>
+      <path d="M436 404 l8 6 l8 -6" fill="none" stroke="#FFB3A8" stroke-width="2.5"/>
+      <circle cx="372" cy="430" r="16" fill="#9BD06A"/>
+      <circle cx="372" cy="430" r="9" fill="#E6F5D3" stroke-width="2"/>
+      <path d="M470 380 C486 368 504 372 508 386 Z" fill="#FFE14D"/>
+      <path d="M320 410 C330 430 352 444 366 446 L370 438 C352 432 336 420 328 404 Z" fill="#43A047"/>
+    </g>
+
+    <!-- Glass of lassi, top right. -->
+    <g filter="url(#shadow)">
+      <circle cx="700" cy="110" r="62" fill="#DCE9F2"/>
+      <circle cx="700" cy="110" r="50" fill="url(#lassi)"/>
+      <g fill="#D97706" stroke="none"><circle cx="688" cy="100" r="3"/><circle cx="708" cy="116" r="3"/><circle cx="696" cy="124" r="2.5"/></g>
+      <path d="M676 92 C686 84 698 82 708 84" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+    </g>
+
+    <!-- Almonds, right. -->
+    <g fill="#B5713A">
+      <ellipse cx="704" cy="300" rx="16" ry="10" transform="rotate(-30 704 300)"/>
+      <ellipse cx="736" cy="326" rx="16" ry="10" transform="rotate(20 736 326)"/>
+      <ellipse cx="700" cy="342" rx="16" ry="10" transform="rotate(60 700 342)"/>
+      <ellipse cx="740" cy="286" rx="16" ry="10" transform="rotate(-70 740 286)"/>
+    </g>
+
+    <!-- Orange slice, bottom right. -->
+    <g filter="url(#shadow)">
+      <circle cx="700" cy="440" r="50" fill="#FF9F1C"/>
+      <circle cx="700" cy="440" r="40" fill="#FFC15E" stroke-width="2.5"/>
+      <path d="M700 400 L700 480 M660 440 L740 440 M672 412 L728 468 M728 412 L672 468" stroke="#FF9F1C" stroke-width="3"/>
+    </g>
+  </g>
+</svg>

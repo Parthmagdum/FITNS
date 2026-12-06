@@ -1593,6 +1593,11 @@ void main() {
     expect(find.byKey(const Key('dream-body')), findsOneWidget);
     expect(find.byKey(const Key('motivation-line')), findsOneWidget);
     expect(find.text('Set my goal'), findsOneWidget);
+    // FITNS's own fighter fades into the card; the header has its art.
+    expect(find.byKey(const Key('dream-art')), findsOneWidget);
+    expect(find.byKey(const Key('page-art')), findsWidgets);
+    await goToTab(tester, 'Food');
+    expect(find.byKey(const Key('page-art')), findsWidgets);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
@@ -2092,8 +2097,8 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Glass sits on a wallpaper, Aurora first; picking Ocean makes '
-      'it dark glass', (tester) async {
+  testWidgets('Glass sits on a wallpaper, Aurora first; picking Ocean, then '
+      'Lava, makes it dark glass', (tester) async {
     final db = await pumpApp(
       tester,
       seed: (db) => db.updateSettings(
@@ -2113,11 +2118,26 @@ void main() {
     await tester.tap(find.byKey(const Key('glass-bg-ocean')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.glassBackdrop, 'ocean');
+    // FITNS's own glass themes, further along the row.
+    final row = find
+        .ancestor(
+          of: find.byKey(const Key('glass-bg-ocean')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('glass-bg-lava')),
+      120,
+      scrollable: row,
+    );
+    await tester.tap(find.byKey(const Key('glass-bg-lava')));
+    await settle(tester);
+    expect((await tester.runAsync(db.getSettings))!.glassBackdrop, 'lava');
     await tester.pageBack();
     await settle(tester);
     await tester.pageBack();
     await settle(tester);
-    expect(AppSurface.of(page()).backdrop, GlassBackdrop.ocean);
+    expect(AppSurface.of(page()).backdrop, GlassBackdrop.lava);
     expect(Theme.of(page()).brightness, Brightness.dark);
     expect(tester.takeException(), isNull);
     await unmount(tester);

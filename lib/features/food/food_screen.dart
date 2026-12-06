@@ -33,6 +33,7 @@ class FoodScreen extends ConsumerWidget {
         ? 0.0
         : QuickAddButton.size + 14 + ref.watch(navExtraInsetProvider);
     return AppPage(
+      art: 'assets/art/food.png',
       title: 'Food',
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Padding(

@@ -35,6 +35,7 @@ class TodayScreen extends ConsumerWidget {
     final hasWeight = ref.watch(weightHistoryProvider).isNotEmpty;
 
     return AppPage(
+      art: 'assets/art/today.png',
       title: 'Today',
       actions: [
         // Burned / to burn, at a glance; the Workouts tab has it in full.

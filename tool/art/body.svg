@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <!-- FITNS's own body check: a scale, a tape measure and a heart rate.
+       Original artwork, drawn for FITNS. -->
+  <defs>
+    <linearGradient id="scale" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B3F48"/><stop offset="1" stop-color="#1C1F25"/>
+    </linearGradient>
+    <linearGradient id="tape" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD84D"/><stop offset="1" stop-color="#F5B000"/>
+    </linearGradient>
+    <radialGradient id="case" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#FF9A3C"/><stop offset="1" stop-color="#C2410C"/>
+    </radialGradient>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <g stroke="#15110F" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Bathroom scale. -->
+    <g filter="url(#shadow)">
+      <rect x="110" y="140" width="330" height="330" rx="70" fill="url(#scale)"/>
+      <rect x="180" y="190" width="190" height="80" rx="20" fill="#0E2A1E"/>
+      <text x="275" y="248" font-family="Consolas, monospace" font-weight="700" font-size="46" text-anchor="middle" fill="#5CFF9D" stroke="none">72.4</text>
+      <rect x="150" y="300" width="110" height="140" rx="40" fill="#4A4F59"/>
+      <rect x="290" y="300" width="110" height="140" rx="40" fill="#4A4F59"/>
+      <path d="M140 180 C170 156 220 150 260 152" fill="none" stroke="#6E7480" stroke-width="7"/>
+    </g>
+    <!-- Tape measure ribbon, uncoiling. -->
+    <path d="M420 430 C520 470 650 460 720 380 C760 330 740 250 690 230" fill="none" stroke="#15110F" stroke-width="44"/>
+    <path d="M420 430 C520 470 650 460 720 380 C760 330 740 250 690 230" fill="none" stroke="url(#tape)" stroke-width="36"/>
+    <path d="M420 430 C520 470 650 460 720 380 C760 330 740 250 690 230" fill="none" stroke="#15110F" stroke-width="10" stroke-dasharray="3 17" stroke-linecap="butt"/>
+    <!-- Tape case. -->
+    <g filter="url(#shadow)">
+      <circle cx="620" cy="160" r="96" fill="url(#case)"/>
+      <circle cx="620" cy="160" r="42" fill="#2D3038"/>
+      <circle cx="620" cy="160" r="14" fill="#FFB27A"/>
+      <path d="M548 110 C566 84 596 72 626 72" fill="none" stroke="#FFC48F" stroke-width="9"/>
+    </g>
+    <!-- Heartbeat line. -->
+    <path d="M40 80 L120 80 L140 40 L166 120 L190 60 L206 80 L300 80" fill="none" stroke="#FF5A5F" stroke-width="7"/>
+  </g>
+</svg>

@@ -172,6 +172,12 @@ Adapted from the Liquid Glass theme and the hold-➕ quick actions of
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## Illustrations — `assets/art/`
+
+The dream-body fighter and the tab illustrations (Today, Workouts, Food,
+Water, Body) are FITNS's own, drawn for the app as SVG under the app's
+licence. Sources and the render script are in `tool/art/`.
+
 ## Font — `assets/fonts/`
 
 [Inter](https://github.com/rsms/inter) by The Inter Project Authors, under
