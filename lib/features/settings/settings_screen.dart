@@ -681,29 +681,32 @@ class _FontPicker extends ConsumerWidget {
                     ? theme.accent.withValues(alpha: 0.08)
                     : theme.colorScheme.surfaceContainerHigh,
               ),
-              child: ListTile(
-                key: Key('font-${f.name}'),
-                onTap: () => ref
-                    .read(dbProvider)
-                    .updateSettings(
-                      SettingsCompanion(fontFamily: Value(f.name)),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  key: Key('font-${f.name}'),
+                  onTap: () => ref
+                      .read(dbProvider)
+                      .updateSettings(
+                        SettingsCompanion(fontFamily: Value(f.name)),
+                      ),
+                  title: Text(
+                    f.label,
+                    style: TextStyle(
+                      fontFamily: f.family,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
                     ),
-                title: Text(
-                  f.label,
-                  style: TextStyle(
-                    fontFamily: f.family,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
                   ),
+                  subtitle: Text(
+                    '${f.mood} · Workout 1234',
+                    style: TextStyle(fontFamily: f.family),
+                  ),
+                  trailing: f == current
+                      ? Icon(Icons.check_circle, color: theme.accent)
+                      : null,
                 ),
-                subtitle: Text(
-                  '${f.mood} · Workout 1234',
-                  style: TextStyle(fontFamily: f.family),
-                ),
-                trailing: f == current
-                    ? Icon(Icons.check_circle, color: theme.accent)
-                    : null,
               ),
             ),
           ),
