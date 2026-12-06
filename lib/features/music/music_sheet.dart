@@ -278,6 +278,9 @@ class _MusicSheet extends ConsumerWidget {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: music.songs.length,
+            // onReorderItem replaces it on newer Flutter; [move] adjusts the
+            // index itself, so this works on both.
+            // ignore: deprecated_member_use
             onReorder: (from, to) {
               HapticFeedback.selectionClick();
               player.move(from, to);
