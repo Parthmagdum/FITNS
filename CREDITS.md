@@ -174,7 +174,7 @@ Adapted from the Liquid Glass theme and the hold-➕ quick actions of
 
 ## Illustrations — `assets/art/`
 
-The dream-body fighter and the tab illustrations (Today, Workouts, Food,
+The dream-body fighter (Workouts) and the tab illustrations (Today, Food,
 Water, Body) are FITNS's own, drawn for the app as SVG under the app's
 licence. Sources and the render script are in `tool/art/`.
 

@@ -21,6 +21,9 @@ class AppPage extends StatelessWidget {
     this.floatingActionButtonLocation = FloatingActionButtonLocation.startFloat,
     this.bottom,
     this.art,
+    this.artAlignment = Alignment.centerRight,
+    this.expandedHeight = 164,
+    this.artOpacity,
   });
 
   final String title;
@@ -28,6 +31,15 @@ class AppPage extends StatelessWidget {
   /// One of FITNS's illustrations (assets/art), fading into the header
   /// behind the big title; it goes as the header collapses.
   final String? art;
+
+  /// Which part of [art] shows when it's cropped: a figure keeps its head.
+  final Alignment artAlignment;
+
+  /// The header, open: taller for a page whose art is the point.
+  final double expandedHeight;
+
+  /// How strongly [art] shows; a soft default that suits busy pictures.
+  final double? artOpacity;
   final List<Widget> children;
   final List<Widget>? actions;
   final Widget? floatingActionButton;
@@ -78,7 +90,7 @@ class AppPage extends StatelessWidget {
           // bar as the page scrolls.
           SliverAppBar(
             pinned: true,
-            expandedHeight: 164,
+            expandedHeight: expandedHeight,
             toolbarHeight: 64,
             backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
@@ -87,6 +99,8 @@ class AppPage extends StatelessWidget {
             flexibleSpace: _Header(
               title: title,
               art: art,
+              artAlignment: artAlignment,
+              artOpacity: artOpacity,
               backdrop: glass,
               actions: actions?.length ?? 0,
               back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
@@ -124,6 +138,8 @@ class _Header extends StatefulWidget {
   const _Header({
     required this.title,
     this.art,
+    this.artAlignment = Alignment.centerRight,
+    this.artOpacity,
     required this.backdrop,
     required this.actions,
     required this.back,
@@ -131,6 +147,8 @@ class _Header extends StatefulWidget {
 
   final String title;
   final String? art;
+  final Alignment artAlignment;
+  final double? artOpacity;
   final GlassBackdrop? backdrop;
   final int actions;
 
@@ -283,8 +301,11 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
               child: FadedArt(
                 widget.art!,
                 key: const Key('page-art'),
-                opacity: theme.brightness == Brightness.dark ? 0.42 : 0.5,
+                opacity:
+                    widget.artOpacity ??
+                    (theme.brightness == Brightness.dark ? 0.42 : 0.5),
                 fadeTo: 0.75,
+                alignment: widget.artAlignment,
               ),
             ),
           ),

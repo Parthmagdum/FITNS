@@ -6,14 +6,13 @@ import '../../core/dates.dart';
 import '../../core/motivation/motivation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/units.dart';
-import '../../core/widgets/faded_art.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import 'workout_actions.dart';
 
-/// The body the user is working towards, at the top of Workouts: FITNS's
-/// own comic-style fighter fading into the card, a line to get them moving,
-/// how far they've come, and a button to start.
+/// Under the dream body (the fighter fading in behind the Workouts title):
+/// the goal, a line to get them moving, how far they've come, and a button
+/// to start.
 class DreamBodyCard extends ConsumerWidget {
   const DreamBodyCard({super.key});
 
@@ -80,7 +79,7 @@ class DreamBodyCard extends ConsumerWidget {
         borderRadius: radius,
         child: Stack(
           children: [
-            // The goal's glow, and the fighter fading into the dark.
+            // The goal's glow.
             Positioned(
               right: -60,
               top: -40,
@@ -97,22 +96,8 @@ class DreamBodyCard extends ConsumerWidget {
                 ),
               ),
             ),
-            const Positioned(
-              right: -18,
-              top: 0,
-              bottom: 0,
-              width: 210,
-              child: FadedArt(
-                'assets/art/fighter.png',
-                key: Key('dream-art'),
-                opacity: 0.85,
-                fadeFrom: 0.05,
-                fadeTo: 0.55,
-                alignment: Alignment.topCenter,
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 112, 20),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [

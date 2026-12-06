@@ -1,0 +1,4 @@
+Beta 2:
+- Dream body: a manga-style pencil fighter fading in behind the Workouts title
+- Music: seek bar, song covers and artists, drag to reorder, undo remove, remembered shuffle/repeat/volume
+- Music: mini player in workouts; skip or pause Spotify or any app from FITNS

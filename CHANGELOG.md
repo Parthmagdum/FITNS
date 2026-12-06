@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.38-beta.2 — 2026-12-06 (beta)
+
+**A dream body in pencil, and music that does more**
+- **Dream body, drawn again**: a manga-style pencil fighter (head down,
+  hair over his eyes, shoulders and abs shaded) fades in behind the
+  Workouts title, the way every tab's art does.
+- **Music**:
+  - A seek bar with the time gone and left.
+  - The song's own title, artist and cover, read from the file.
+  - Drag songs into any order, and remove one with Undo.
+  - Shuffle, repeat and volume are remembered.
+  - A mini player above the workout's bottom edge.
+  - Skip or pause Spotify, YouTube Music or any app playing, from
+    FITNS.
+
 ## 0.1.38-beta.1 — 2026-12-06 (beta)
 
 **A fighter to chase, art on every tab, and Glass themes**

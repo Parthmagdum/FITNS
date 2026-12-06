@@ -1,3 +1,4 @@
+import 'package:fitns/core/widgets/faded_art.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -1593,9 +1594,13 @@ void main() {
     expect(find.byKey(const Key('dream-body')), findsOneWidget);
     expect(find.byKey(const Key('motivation-line')), findsOneWidget);
     expect(find.text('Set my goal'), findsOneWidget);
-    // FITNS's own fighter fades into the card; the header has its art.
-    expect(find.byKey(const Key('dream-art')), findsOneWidget);
-    expect(find.byKey(const Key('page-art')), findsWidgets);
+    // The dream body fades in behind the title, like every tab's art.
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is FadedArt && w.asset == 'assets/art/fighter.png',
+      ),
+      findsOneWidget,
+    );
     await goToTab(tester, 'Food');
     expect(find.byKey(const Key('page-art')), findsWidgets);
     expect(tester.takeException(), isNull);

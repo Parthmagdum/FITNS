@@ -20,6 +20,7 @@ class MusicState {
     this.shuffle = false,
     this.repeat = SongRepeat.all,
     this.volume = 1,
+    this.details = const {},
   });
 
   final List<Song> songs;
@@ -33,8 +34,17 @@ class MusicState {
   /// 0 to 1, FITNS's own — the phone's volume still applies on top.
   final double volume;
 
+  /// Tags and covers read so far, by song link.
+  final Map<String, SongDetails> details;
+
   Song? get current =>
       index == null || index! >= songs.length ? null : songs[index!];
+
+  SongDetails? get currentDetails =>
+      current == null ? null : details[current!.uri];
+
+  /// The current song's own title if it has one, else its file name.
+  String? get currentTitle => currentDetails?.title ?? current?.title;
 
   MusicState copyWith({
     List<Song>? songs,
@@ -43,6 +53,7 @@ class MusicState {
     bool? shuffle,
     SongRepeat? repeat,
     double? volume,
+    Map<String, SongDetails>? details,
   }) => MusicState(
     songs: songs ?? this.songs,
     index: index == null ? this.index : index(),
@@ -50,26 +61,67 @@ class MusicState {
     shuffle: shuffle ?? this.shuffle,
     repeat: repeat ?? this.repeat,
     volume: volume ?? this.volume,
+    details: details ?? this.details,
   );
 }
 
-/// [Settings.musicTracks] → songs. Anything unreadable is dropped.
-List<Song> decodeSongs(String? raw) {
-  if (raw == null || raw.isEmpty) return const [];
+/// What's stored: the songs, and how they play.
+typedef MusicPrefs = ({
+  List<Song> songs,
+  bool shuffle,
+  SongRepeat repeat,
+  double volume,
+});
+
+/// [Settings.musicTracks] → the songs and how they play. Older versions
+/// stored a bare list of songs; anything unreadable is dropped.
+MusicPrefs decodeMusic(String? raw) {
+  const none = (
+    songs: <Song>[],
+    shuffle: false,
+    repeat: SongRepeat.all,
+    volume: 1.0,
+  );
+  if (raw == null || raw.isEmpty) return none;
   try {
-    return [
-      for (final s in (jsonDecode(raw) as List).whereType<Map>())
-        if (s['uri'] case final String uri)
-          (uri: uri, title: '${s['title'] ?? 'Song'}'),
+    final data = jsonDecode(raw);
+    final list = data is Map ? data['songs'] : data;
+    final songs = [
+      if (list is List)
+        for (final s in list.whereType<Map>())
+          if (s['uri'] case final String uri)
+            (uri: uri, title: '${s['title'] ?? 'Song'}'),
     ];
+    if (data is! Map) {
+      return (
+        songs: songs,
+        shuffle: false,
+        repeat: SongRepeat.all,
+        volume: 1.0,
+      );
+    }
+    return (
+      songs: songs,
+      shuffle: data['shuffle'] == true,
+      repeat: SongRepeat.values.asNameMap()[data['repeat']] ?? SongRepeat.all,
+      volume: ((data['volume'] as num?)?.toDouble() ?? 1).clamp(0.0, 1.0),
+    );
   } on FormatException {
-    return const [];
+    return none;
   }
 }
 
-String encodeSongs(List<Song> songs) => jsonEncode([
-  for (final s in songs) {'uri': s.uri, 'title': s.title},
-]);
+String encodeMusic(MusicState m) => jsonEncode({
+  'songs': [
+    for (final s in m.songs) {'uri': s.uri, 'title': s.title},
+  ],
+  'shuffle': m.shuffle,
+  'repeat': m.repeat.name,
+  'volume': m.volume,
+});
+
+/// [Settings.musicTracks] → songs.
+List<Song> decodeSongs(String? raw) => decodeMusic(raw).songs;
 
 /// Workout music: the user's imported songs, played in order or shuffled,
 /// on repeat or not. Android plays them; this keeps the list and decides
@@ -90,13 +142,28 @@ class MusicController extends StateNotifier<MusicState> {
   var _failures = 0;
 
   Future<void> _load() async {
-    final songs = decodeSongs((await _db.getSettings()).musicTracks);
-    if (mounted) state = state.copyWith(songs: songs);
+    final m = decodeMusic((await _db.getSettings()).musicTracks);
+    if (!mounted) return;
+    state = state.copyWith(
+      songs: m.songs,
+      shuffle: m.shuffle,
+      repeat: m.repeat,
+      volume: m.volume,
+    );
+    if (m.volume != 1) await _bridge.setVolume(m.volume);
   }
 
   Future<void> _save() => _db.updateSettings(
-    SettingsCompanion(musicTracks: Value(encodeSongs(state.songs))),
+    SettingsCompanion(musicTracks: Value(encodeMusic(state))),
   );
+
+  /// Reads [song]'s tags and cover, once.
+  Future<void> _readDetails(Song song) async {
+    if (state.details.containsKey(song.uri)) return;
+    final d = await _bridge.details(song.uri);
+    if (!mounted) return;
+    state = state.copyWith(details: {...state.details, song.uri: d});
+  }
 
   void _onEvent(String event) {
     switch (event) {
@@ -131,7 +198,9 @@ class MusicController extends StateNotifier<MusicState> {
     return added.length;
   }
 
-  Future<void> remove(int i) async {
+  /// Takes song [i] off the list; returns how to put it back.
+  Future<Future<void> Function()> remove(int i) async {
+    final song = state.songs[i];
     final songs = [...state.songs]..removeAt(i);
     final current = state.index;
     if (current == i) await _bridge.stop();
@@ -143,12 +212,41 @@ class MusicController extends StateNotifier<MusicState> {
       playing: current == i ? false : state.playing,
     );
     await _save();
+    return () async {
+      if (state.songs.any((s) => s.uri == song.uri)) return;
+      final back = [...state.songs]..insert(min(i, state.songs.length), song);
+      final now = state.index;
+      state = state.copyWith(
+        songs: back,
+        index: () => now == null ? null : (now >= i ? now + 1 : now),
+      );
+      await _save();
+    };
   }
+
+  /// Moves song [from] to [to] (as [ReorderableListView] counts, [to]
+  /// before removing [from]); the song playing stays the one playing.
+  Future<void> move(int from, int to) async {
+    if (to > from) to--;
+    if (from == to) return;
+    final playing = state.current;
+    final songs = [...state.songs];
+    songs.insert(to, songs.removeAt(from));
+    state = state.copyWith(
+      songs: songs,
+      index: () => playing == null ? null : songs.indexOf(playing),
+    );
+    await _save();
+  }
+
+  Future<void> seek(Duration to) => _bridge.seek(to);
 
   Future<void> playAt(int i) async {
     if (i < 0 || i >= state.songs.length) return;
     state = state.copyWith(index: () => i, playing: true);
-    if (!await _bridge.play(state.songs[i].uri)) _onEvent('failed');
+    final song = state.songs[i];
+    if (!await _bridge.play(song.uri)) return _onEvent('failed');
+    await _readDetails(song);
   }
 
   /// Play or pause; the first song if nothing is loaded yet.
@@ -196,16 +294,25 @@ class MusicController extends StateNotifier<MusicState> {
     return playAt(i > 0 ? i - 1 : n - 1);
   }
 
-  void toggleShuffle() => state = state.copyWith(shuffle: !state.shuffle);
+  Future<void> toggleShuffle() async {
+    state = state.copyWith(shuffle: !state.shuffle);
+    await _save();
+  }
 
-  void cycleRepeat() => state = state.copyWith(
-    repeat: SongRepeat.values[(state.repeat.index + 1) % 3],
-  );
+  Future<void> cycleRepeat() async {
+    state = state.copyWith(
+      repeat: SongRepeat.values[(state.repeat.index + 1) % 3],
+    );
+    await _save();
+  }
 
   Future<void> setVolume(double v) async {
     state = state.copyWith(volume: v.clamp(0, 1));
     await _bridge.setVolume(state.volume);
   }
+
+  /// The volume, stored once the slider's let go.
+  Future<void> saveVolume() => _save();
 }
 
 final musicBridgeProvider = Provider<MusicBridge>((ref) => const MusicBridge());

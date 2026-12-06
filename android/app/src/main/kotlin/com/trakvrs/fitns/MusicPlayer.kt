@@ -2,13 +2,20 @@ package com.trakvrs.fitns
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 
 /**
  * Plays the songs the user imported, one at a time, with Android's own
@@ -16,12 +23,18 @@ import io.flutter.plugin.common.MethodChannel
  * what to play; this tells it back when a song ends, fails, or is paused
  * by something else (a call, another app's sound).
  *
- * Also opens the user's streaming apps: FITNS doesn't play their music, it
- * just gets them there in one tap.
+ * Also opens the user's streaming apps, and steers whatever they're playing
+ * (Spotify, YouTube Music, …) with the same media keys a headset sends:
+ * FITNS doesn't play their music, it just gets them there and back.
  */
 class MusicPlayer(private val context: Context, private val channel: MethodChannel) {
     private var player: MediaPlayer? = null
     private var volume = 1f
+
+    /** The song is loaded: its length and position can be asked. */
+    private var prepared = false
+
+    private val main = Handler(Looper.getMainLooper())
 
     /** Paused by a short interruption, to carry on when it's over. */
     private var resumeAfterLoss = false
@@ -100,6 +113,7 @@ class MusicPlayer(private val context: Context, private val channel: MethodChann
                 true
             }
             p.setOnPreparedListener {
+                prepared = true
                 if (requestFocus()) it.start()
             }
             p.prepareAsync()
@@ -125,7 +139,87 @@ class MusicPlayer(private val context: Context, private val channel: MethodChann
         player?.setVolume(volume, volume)
     }
 
+    /** Where the song is, how long it is, and whether it's playing. */
+    fun position(): Map<String, Any> {
+        val p = player
+        if (p == null || !prepared) return mapOf("position" to 0, "duration" to 0, "playing" to false)
+        return try {
+            mapOf("position" to p.currentPosition, "duration" to p.duration, "playing" to p.isPlaying)
+        } catch (e: Exception) {
+            mapOf("position" to 0, "duration" to 0, "playing" to false)
+        }
+    }
+
+    fun seek(ms: Int) {
+        val p = player ?: return
+        if (prepared) {
+            try {
+                p.seekTo(ms.coerceAtLeast(0))
+            } catch (e: Exception) {
+                // Not seekable: carry on from where it is.
+            }
+        }
+    }
+
+    /**
+     * The song's own tags — title, artist, album — and its cover, shrunk to
+     * at most about 300 px, read off the main thread. Missing ones are null.
+     */
+    fun details(uri: String, done: (Map<String, Any?>) -> Unit) {
+        Thread {
+            val out = HashMap<String, Any?>()
+            val r = MediaMetadataRetriever()
+            try {
+                r.setDataSource(context, Uri.parse(uri))
+                out["title"] = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                out["artist"] = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                out["album"] = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                r.embeddedPicture?.let { out["art"] = shrink(it) }
+            } catch (e: Exception) {
+                // Unreadable tags: the file name will do.
+            } finally {
+                try {
+                    r.release()
+                } catch (e: Exception) {
+                }
+            }
+            main.post { done(out) }
+        }.start()
+    }
+
+    private fun shrink(bytes: ByteArray): ByteArray? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 300) sample *= 2
+        val bitmap = BitmapFactory.decodeByteArray(
+            bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample },
+        ) ?: return null
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        bitmap.recycle()
+        return out.toByteArray()
+    }
+
+    /**
+     * Presses a headset button for whatever app is playing: "playPause",
+     * "next" or "previous". FITNS has no media session of its own, so the
+     * keys go to the music app.
+     */
+    fun mediaKey(key: String): Boolean {
+        val code = when (key) {
+            "playPause" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+            "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+            "previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+            else -> return false
+        }
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+        return true
+    }
+
     fun release(keepFocus: Boolean = false) {
+        prepared = false
         player?.release()
         player = null
         if (!keepFocus) abandonFocus()

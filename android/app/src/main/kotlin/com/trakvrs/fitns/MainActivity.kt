@@ -392,6 +392,13 @@ class MainActivity : FlutterActivity() {
                     player.installed(call.argument<List<String>>("packages") ?: emptyList()),
                 )
                 "open" -> result.success(player.open(call.argument<String>("package")))
+                "position" -> result.success(player.position())
+                "seek" -> {
+                    player.seek(call.argument<Number>("ms")?.toInt() ?: 0)
+                    result.success(null)
+                }
+                "details" -> player.details(call.argument<String>("uri") ?: "") { result.success(it) }
+                "mediaKey" -> result.success(player.mediaKey(call.argument<String>("key") ?: ""))
                 else -> result.notImplemented()
             }
         }

@@ -48,6 +48,20 @@ class FakeMusic extends MusicBridge {
     calls.add('open $package');
     return true;
   }
+
+  var at = (position: Duration.zero, duration: Duration.zero, playing: false);
+  SongDetails tags = (title: null, artist: null, album: null, art: null);
+  @override
+  Future<SongPosition> position() async => at;
+  @override
+  Future<void> seek(Duration to) async => calls.add('seek ${to.inSeconds}');
+  @override
+  Future<SongDetails> details(String uri) async => tags;
+  @override
+  Future<bool> mediaKey(String key) async {
+    calls.add('key $key');
+    return true;
+  }
 }
 
 Song song(String n) => (uri: 'content://music/$n', title: n);
@@ -151,6 +165,59 @@ void main() {
     expect(music.state.playing, isTrue);
   });
 
+  test(
+    'shuffle, repeat and volume are kept; old bare lists still load',
+    () async {
+      await withSongs(['a', 'b']);
+      await music.toggleShuffle();
+      await music.cycleRepeat(); // all → one
+      await music.setVolume(0.4);
+      await music.saveVolume();
+      final again = MusicController(db, FakeMusic());
+      addTearDown(again.dispose);
+      await pumpEventQueue();
+      expect(again.state.songs, hasLength(2));
+      expect(again.state.shuffle, isTrue);
+      expect(again.state.repeat, SongRepeat.one);
+      expect(again.state.volume, closeTo(0.4, 0.001));
+      final old = decodeMusic('[{"uri": "x", "title": "X"}]');
+      expect(old.songs, [(uri: 'x', title: 'X')]);
+      expect(old.repeat, SongRepeat.all);
+    },
+  );
+
+  test('songs reorder; the one playing stays playing', () async {
+    await withSongs(['a', 'b', 'c']);
+    await music.playAt(0);
+    await music.move(0, 3); // a to the end
+    expect([for (final s in music.state.songs) s.title], ['b', 'c', 'a']);
+    expect(music.state.current!.title, 'a');
+    expect(music.state.index, 2);
+  });
+
+  test('a removed song comes back with undo, in its place', () async {
+    await withSongs(['a', 'b', 'c']);
+    await music.playAt(2);
+    final undo = await music.remove(1);
+    expect(music.state.current!.title, 'c');
+    await undo();
+    expect([for (final s in music.state.songs) s.title], ['a', 'b', 'c']);
+    expect(music.state.current!.title, 'c');
+  });
+
+  test("a song's own tags are read when it plays", () async {
+    android.tags = (
+      title: 'Real Title',
+      artist: 'Band',
+      album: null,
+      art: null,
+    );
+    await withSongs(['file_01']);
+    await music.playAt(0);
+    expect(music.state.currentTitle, 'Real Title');
+    expect(music.state.currentDetails!.artist, 'Band');
+  });
+
   test('removing the song playing stops it', () async {
     await withSongs(['a', 'b', 'c']);
     await music.playAt(2);
@@ -176,7 +243,9 @@ void main() {
     expect(decodeSongs('[{"title": "no uri"}, {"uri": "x"}]'), [
       (uri: 'x', title: 'Song'),
     ]);
-    expect(decodeSongs(encodeSongs([song('a')])), [song('a')]);
+    expect(decodeSongs(encodeMusic(MusicState(songs: [song('a')]))), [
+      song('a'),
+    ]);
   });
 
   testWidgets('the sheet plays, adds songs, and opens music apps', (
@@ -229,6 +298,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.calls, contains('play content://music/Sprint'));
     expect(find.byTooltip('Pause'), findsOneWidget);
+    // Android says where the song is: a bar to drag, with the times.
+    fake.at = (
+      position: const Duration(seconds: 30),
+      duration: const Duration(minutes: 3),
+      playing: true,
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(find.byKey(const Key('music-seek')), findsOneWidget);
+    expect(find.text('0:30'), findsOneWidget);
+    expect(find.text('-2:30'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Spotify'),
@@ -238,6 +318,11 @@ void main() {
     await tester.tap(find.text('Spotify'));
     await tester.pumpAndSettle();
     expect(fake.calls.last, 'open com.spotify.music');
+    // Steers the other app with headset keys.
+    await tester.tap(find.byKey(const Key('other-next')));
+    expect(fake.calls.last, 'key next');
+    await tester.tap(find.byKey(const Key('other-play')));
+    expect(fake.calls.last, 'key playPause');
     await tester.pumpWidget(const SizedBox());
   });
 }

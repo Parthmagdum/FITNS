@@ -218,7 +218,7 @@ class _WorkoutLog extends ConsumerWidget {
             ],
           ],
         ),
-        bottomNavigationBar: editing || setup ? null : const RestTimerBar(),
+        bottomNavigationBar: editing || setup ? null : const _WorkoutBottom(),
       ),
     );
   }
@@ -1211,6 +1211,24 @@ class _SetField extends StatelessWidget {
         ),
         onChanged: onChanged,
       ),
+    );
+  }
+}
+
+/// Along the workout's bottom edge: the song playing, then the rest
+/// countdown.
+class _WorkoutBottom extends ConsumerWidget {
+  const _WorkoutBottom();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final resting = ref.watch(restTimerProvider) != null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MusicMiniBar(safeBottom: !resting),
+        const RestTimerBar(),
+      ],
     );
   }
 }

@@ -3,6 +3,17 @@ import 'package:flutter/services.dart';
 /// A song the user imported: a link to the file, and a name to show.
 typedef Song = ({String uri, String title});
 
+/// A song's own tags and cover, when it has them.
+typedef SongDetails = ({
+  String? title,
+  String? artist,
+  String? album,
+  Uint8List? art,
+});
+
+/// Where the playing song is.
+typedef SongPosition = ({Duration position, Duration duration, bool playing});
+
 /// The Dart end of `MusicPlayer.kt`: plays imported songs with Android's
 /// own player, and opens streaming apps. Channel name must match
 /// `MainActivity.kt`. Off Android every call is a quiet no-op.
@@ -44,6 +55,37 @@ class MusicBridge {
   Future<void> stop() => _call<void>('stop');
   Future<void> setVolume(double value) =>
       _call<void>('volume', {'value': value});
+
+  /// Where the song is and how long it is; zero before it's loaded.
+  Future<SongPosition> position() async {
+    final m = await _call<Map<Object?, Object?>>('position');
+    Duration ms(Object? v) => Duration(milliseconds: (v as num?)?.toInt() ?? 0);
+    return (
+      position: ms(m?['position']),
+      duration: ms(m?['duration']),
+      playing: m?['playing'] == true,
+    );
+  }
+
+  Future<void> seek(Duration to) =>
+      _call<void>('seek', {'ms': to.inMilliseconds});
+
+  /// The tags and cover inside the file at [uri].
+  Future<SongDetails> details(String uri) async {
+    final m = await _call<Map<Object?, Object?>>('details', {'uri': uri});
+    String? text(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
+    return (
+      title: text(m?['title']),
+      artist: text(m?['artist']),
+      album: text(m?['album']),
+      art: m?['art'] is Uint8List ? m!['art']! as Uint8List : null,
+    );
+  }
+
+  /// Presses a headset button for the music app playing — Spotify, YouTube
+  /// Music, any: `playPause`, `next` or `previous`.
+  Future<bool> mediaKey(String key) async =>
+      await _call<bool>('mediaKey', {'key': key}) ?? false;
 
   /// Which of [packages] are installed.
   Future<Set<String>> installed(List<String> packages) async => {

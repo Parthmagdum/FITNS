@@ -37,7 +37,11 @@ class WorkoutsScreen extends ConsumerWidget {
     }
 
     return AppPage(
-      art: 'assets/art/workouts.png',
+      // The dream body: FITNS's own fighter, fading in behind the title.
+      art: 'assets/art/fighter.png',
+      artAlignment: Alignment.topCenter,
+      expandedHeight: 240,
+      artOpacity: 0.8,
       title: 'Workouts',
       children: [
         // The body to work towards, and a nudge to get moving.
