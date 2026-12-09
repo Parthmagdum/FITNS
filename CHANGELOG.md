@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0 — 2026-12-09
+
+**FITNS 1.0: the first release for Google Play**
+
+Everything from the 0.1.38 betas, now stable:
+- **Dream body**: a manga-style pencil fighter fading in behind the
+  Workouts title, with your goal, a nudge and how far you've come.
+- **Art on every tab**: Today, Food, Water and Body each have their own
+  illustration fading into the header.
+- **Glass themes**: Forest, Lava, Dusk, Rose, Mint and Gold, twelve in all.
+- **Music**: seek bar, song covers and artists, drag to reorder, undo on
+  remove, remembered shuffle, repeat and volume, a mini player in workouts,
+  and skip or pause Spotify or any app from FITNS.
+
 ## 0.1.38-beta.2 — 2026-12-06 (beta)
 
 **A dream body in pencil, and music that does more**
