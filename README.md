@@ -13,7 +13,7 @@ Workouts, steps, food, water, sleep, bike rides and your body's progress — all
 
 [<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="62">](https://play.google.com/store/apps/details?id=com.trakvrs.fitns)
 
-[⬇️ Download APK](https://github.com/Parthmagdum/FITNS/releases/latest) · [🐛 Report a bug](../../issues/new?template=bug_report.yml) · [✨ Request a feature](../../issues/new?template=feature_request.yml) · [📝 Changelog](CHANGELOG.md)
+[🌐 Website](https://fitns.exosynk.com) · [⬇️ Download APK](https://github.com/Parthmagdum/FITNS/releases/latest) · [🐛 Report a bug](../../issues/new?template=bug_report.yml) · [✨ Request a feature](../../issues/new?template=feature_request.yml) · [📝 Changelog](CHANGELOG.md)
 
 </div>
 
