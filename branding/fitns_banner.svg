@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 400" width="1280" height="400">
+  <!-- The README banner: the FITNS mark, the wordmark with its orange full
+       stop, the tagline, and the dream-body fighter fading in on the right.
+       Rendered to fitns_banner.png by tool/art/render_banner.sh. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B0B0F"/>
+      <stop offset="0.6" stop-color="#15121C"/>
+      <stop offset="1" stop-color="#2A1408"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF8A3C"/>
+      <stop offset="1" stop-color="#E2481A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF6A1F" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FF6A1F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="artFade" gradientUnits="userSpaceOnUse" x1="820" y1="0" x2="1080" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="artFadeDown" gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="0" y2="400">
+      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="artMask">
+      <rect x="0" y="0" width="1280" height="400" fill="url(#artFade)"/>
+    </mask>
+    <mask id="artMaskDown">
+      <rect x="0" y="0" width="1280" height="400" fill="url(#artFadeDown)"/>
+    </mask>
+    <clipPath id="frame"><rect width="1280" height="400" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="400" fill="url(#bg)"/>
+    <ellipse cx="1040" cy="210" rx="300" ry="260" fill="url(#glow)"/>
+    <g mask="url(#artMask)">
+      <g mask="url(#artMaskDown)" opacity="0.9">
+        <image xlink:href="../assets/art/fighter.png" x="840" y="-20" width="390" height="533"/>
+      </g>
+    </g>
+
+    <!-- The mark: a slanted F lifting off, on the accent. -->
+    <g transform="translate(96 112)">
+      <rect width="120" height="120" rx="32" fill="url(#accent)"/>
+      <g transform="translate(60 60) scale(1.95) translate(-54 -54)" fill="#fff">
+        <polygon points="32.02,79.28 40.57,79.28 51.03,41.94 42.47,41.94"/>
+        <polygon points="42.47,41.94 64.44,35.72 64.03,42.72 49.5,47.39"/>
+        <polygon points="63.29,28.72 75.98,33.39 64.16,45.05"/>
+        <polygon points="46.67,57.5 59.21,54.39 58.81,61.39 44.71,64.5"/>
+      </g>
+    </g>
+
+    <text x="250" y="212" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-weight="900" font-size="124" letter-spacing="-5" fill="#FFFFFF">FITNS<tspan fill="#FF6A1F">.</tspan></text>
+    <text x="256" y="268" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-weight="600" font-size="34" fill="#E8E6EE">Fitness, tracked offline.</text>
+    <text x="258" y="312" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-weight="500" font-size="21" letter-spacing="2" fill="#FF8A3C">WORKOUTS · STEPS · FOOD · SLEEP · RIDES · NO INTERNET</text>
+  </g>
+</svg>

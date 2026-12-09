@@ -1,0 +1,43 @@
+name: 🐛 Bug report
+description: Something in FITNS doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Open Workouts
+        2. Tap …
+        3. …
+  - type: input
+    id: version
+    attributes:
+      label: FITNS version
+      description: Settings → About, e.g. 1.0.0 (build 49)
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: e.g. OnePlus Nord 3, Android 14
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Installed from
+      options: [Google Play, GitHub APK, Other]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: Please leave out anything personal.

@@ -1,0 +1,21 @@
+name: ✨ Feature request
+description: An idea to make FITNS better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like FITNS to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why would it help you?
+      description: What are you trying to do in your training, food or sleep?
+  - type: checkboxes
+    id: offline
+    attributes:
+      label: Offline
+      options:
+        - label: It would work without the internet (FITNS has no internet permission).
