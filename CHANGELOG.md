@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0 — 2026-12-12
+
+**Moments, ride routes, freestyle and guided breathing**
+- **Moments**: after a workout, a ride or a freestyle session, take or
+  pick a photo and give it a title, like "50 Push-ups". They gather in
+  a Moments gallery by month, open full screen, and delete with Undo.
+- **Ride routes**: a ride with GPS on now keeps its route and shows it
+  as a drawn path on the ride and in the ride list. No map is loaded,
+  so FITNS stays fully offline.
+- **Freestyle**: a stopwatch for anything without a plan, with an
+  optional "What are you doing?" line. It logs as an activity with its
+  calories.
+- **Guided breathing**: box (4-4-4-4), calm (5-5), recover (4-6) and
+  sleep (4-7-8), for 1 to 10 minutes, with a breathing circle and a
+  tap on each change. It logs as an activity.
+
 ## 1.0.0 — 2026-12-09
 
 **FITNS 1.0: the first release for Google Play**
