@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.39-beta.1 — 2026-12-12 (beta)
+
+**Settings in the tab bar, a sleep switch, and three themes**
+- **Settings has its own place**: it is now the last item in the tab
+  bar, floating or classic, as well as behind the gear on Today and in
+  the FITNS menu.
+- **Sleep tracking on or off any time**: a new Sleep page in Settings
+  and a switch on the sleep card turn automatic tracking on or off. It
+  no longer shows only on first launch.
+- **Three themes**: Classic, Noir and Glass. Classic and Noir come in
+  light, dark or system. Noir has heavy type, ink-outlined cards and a
+  coral accent. Glass keeps six wallpapers: Aurora, White, Black,
+  Ocean, Sunset and Nebula. Older themes move to the nearest one.
+- **Smoother new features**: breathing and freestyle redraw only the
+  circle and the clock, ride routes are decoded once and drawn on
+  their own layer, and moment photos open at screen size.
+
 ## 0.1.38-beta.3 — 2026-12-12 (beta)
 
 **Moments, ride routes, freestyle and guided breathing**

@@ -330,7 +330,10 @@ void main() {
             title: '50 Push-ups',
           ),
         );
-        expect((await upgraded.watchMoments().first).single.title, '50 Push-ups');
+        expect(
+          (await upgraded.watchMoments().first).single.title,
+          '50 Push-ups',
+        );
         await upgraded.addBikeRide(
           BikeRidesCompanion.insert(
             startedAt: DateTime(2026, 12, 12, 7),

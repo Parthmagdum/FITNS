@@ -26,7 +26,8 @@ import '../core/steps/step_stats.dart' show stepCalories;
 import '../core/training/burn.dart';
 import '../core/training/burn_target.dart';
 import '../core/training/programs.dart';
-import '../core/theme/app_theme.dart' show AccentColor, AppFont, Palette;
+import '../core/theme/app_theme.dart' show AccentColor, AppFont;
+import '../core/theme/look.dart';
 import '../core/theme/glass.dart' show GlassBackdrop;
 import '../core/training/swaps.dart';
 import '../core/units.dart';
@@ -60,7 +61,7 @@ final unitsProvider = Provider<UnitSystem>(
       UnitSystem.metric,
 );
 
-/// The look picked in Settings: `system`, `light`, `dark` or `glass`.
+/// The look picked in Settings, as stored (see [parseLook]).
 final appearanceProvider = Provider<String>(
   (ref) =>
       ref.watch(settingsProvider.select((s) => s.valueOrNull?.themeMode)) ??
@@ -145,8 +146,13 @@ final holdTabsProvider = Provider<bool>(
 );
 
 /// The Liquid Glass look (XPENC's).
+/// The look picked in Settings: Classic, Noir or Glass, and a brightness.
+final lookProvider = Provider<Look>(
+  (ref) => parseLook(ref.watch(appearanceProvider)),
+);
+
 final glassThemeProvider = Provider<bool>(
-  (ref) => ref.watch(appearanceProvider) == 'glass',
+  (ref) => ref.watch(lookProvider).style == ThemeStyle.glass,
 );
 
 /// The accent colour picked in Settings → Appearance.
@@ -178,20 +184,17 @@ final fontProvider = Provider<AppFont>(
 );
 
 final themeModeProvider = Provider<ThemeMode>((ref) {
-  final name = ref.watch(appearanceProvider);
-  if (name == 'glass') {
+  final look = ref.watch(lookProvider);
+  if (look.style == ThemeStyle.glass) {
     return ref.watch(glassBackdropProvider).isDark
         ? ThemeMode.dark
         : ThemeMode.light;
   }
-  // A named theme is always itself, whatever the phone's setting.
-  final named = Palette.named(name);
-  if (named != null) {
-    return named.brightness == Brightness.dark
-        ? ThemeMode.dark
-        : ThemeMode.light;
-  }
-  return ThemeMode.values.asNameMap()[name] ?? ThemeMode.light;
+  return switch (look.mode) {
+    LookMode.light => ThemeMode.light,
+    LookMode.dark => ThemeMode.dark,
+    LookMode.system => ThemeMode.system,
+  };
 });
 
 // ── Exercises & routines ────────────────────────────────────────────────────
@@ -720,12 +723,17 @@ final sleepTrackingProvider = FutureProvider<SleepTracking>(
   (ref) => ref.watch(screenBreaksProvider).status(),
 );
 
-/// Sleep logs itself (Settings → Steps & activity).
+/// Sleep logs itself (Settings → Sleep, or the switch on the sleep card).
 final autoSleepProvider = Provider<bool>(
   (ref) =>
       ref.watch(settingsProvider.select((s) => s.valueOrNull?.autoSleep)) ??
       true,
 );
+
+/// Turns sleep tracking on or off.
+Future<void> setAutoSleep(WidgetRef ref, bool on) => ref
+    .read(dbProvider)
+    .updateSettings(SettingsCompanion(autoSleep: Value(on)));
 
 /// What the water tracker in the notification bar should show right now.
 /// Null until the data it's made from has loaded.

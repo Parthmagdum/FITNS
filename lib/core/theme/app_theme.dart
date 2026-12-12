@@ -114,75 +114,35 @@ class Palette {
     onPrimary: Color(0xFF0A0A0B),
   );
 
-  /// Midnight: deep navy, a night sky for the cards.
-  static const midnight = Palette(
-    brightness: Brightness.dark,
-    bg: Color(0xFF070B18),
-    surface: Color(0xFF0C1224),
-    surfaceHigh: Color(0xFF131B33),
-    track: Color(0xFF212B4A),
-    border: Color(0xFF26315A),
-    text: Color(0xFFF2F4FF),
-    textMuted: Color(0xFF98A2C8),
-    accent: Color(0xFFFF7A2F),
-    primary: Color(0xFFF2F4FF),
-    onPrimary: Color(0xFF070B18),
-  );
-
-  /// Forest: dark green, calm.
-  static const forest = Palette(
-    brightness: Brightness.dark,
-    bg: Color(0xFF07110C),
-    surface: Color(0xFF0C1913),
-    surfaceHigh: Color(0xFF12241B),
-    track: Color(0xFF1D3428),
-    border: Color(0xFF244032),
-    text: Color(0xFFEEF7F1),
-    textMuted: Color(0xFF93AC9D),
-    accent: Color(0xFFFF7A2F),
-    primary: Color(0xFFEEF7F1),
-    onPrimary: Color(0xFF07110C),
-  );
-
-  /// Sand: warm cream, like paper.
-  static const sand = Palette(
+  /// Noir, XPENC's value for value: cream paper and near-black ink, or
+  /// ink-black with warm white; a coral accent of its own.
+  static const noirLight = Palette(
     brightness: Brightness.light,
-    bg: Color(0xFFF5EFE4),
-    surface: Color(0xFFF5EFE4),
-    surfaceHigh: Color(0xFFFFFCF6),
-    track: Color(0xFFEBE2D2),
-    border: Color(0xFFE0D3BE),
-    text: Color(0xFF1F1A13),
-    textMuted: Color(0xFF7A6E5F),
-    accent: Color(0xFFEA580C),
-    primary: Color(0xFF1F1A13),
-    onPrimary: Color(0xFFFFFCF6),
+    bg: Color(0xFFF6F1EA),
+    surface: Color(0xFFF6F1EA),
+    surfaceHigh: Color(0xFFFFFDFA),
+    track: Color(0xFFE9E0D5),
+    border: Color(0xFF1B1118),
+    text: Color(0xFF140D12),
+    textMuted: Color(0xFF6E6268),
+    accent: Color(0xFFE2541B),
+    primary: Color(0xFF140D12),
+    onPrimary: Color(0xFFFFF7EE),
   );
 
-  /// Rose: soft blush.
-  static const rose = Palette(
-    brightness: Brightness.light,
-    bg: Color(0xFFFBF0F2),
-    surface: Color(0xFFFBF0F2),
-    surfaceHigh: Color(0xFFFFFFFF),
-    track: Color(0xFFF3DFE4),
-    border: Color(0xFFEBD0D7),
-    text: Color(0xFF1F1216),
-    textMuted: Color(0xFF7D6168),
-    accent: Color(0xFFEA580C),
-    primary: Color(0xFF1F1216),
-    onPrimary: Color(0xFFFFFFFF),
+  static const noirDark = Palette(
+    brightness: Brightness.dark,
+    bg: Color(0xFF0B0A0E),
+    surface: Color(0xFF0B0A0E),
+    surfaceHigh: Color(0xFF18151B),
+    track: Color(0xFF241E28),
+    border: Color(0xFF3A3040),
+    text: Color(0xFFF6F1EC),
+    textMuted: Color(0xFF948C97),
+    accent: Color(0xFFFF9645),
+    primary: Color(0xFFFF9645),
+    onPrimary: Color(0xFF1B1118),
   );
-
-  /// The palette of a named theme (Settings → Themes & appearance), or
-  /// null for light, dark and system, which follow the phone.
-  static Palette? named(String mode) => switch (mode) {
-    'midnight' => midnight,
-    'forest' => forest,
-    'sand' => sand,
-    'rose' => rose,
-    _ => null,
-  };
 
   /// Glass on a bright background (Aurora, White, Sunset): iOS's light
   /// label colours, FITNS orange.
@@ -238,6 +198,49 @@ class AppTheme {
       accent,
     );
     return _liquidGlass(of(p, font: font), p, backdrop);
+  }
+
+  /// Noir, after XPENC's: [Palette.noirLight] or [Palette.noirDark], heavier
+  /// type everywhere and ink outlines on the cards in place of shadows. Its
+  /// own coral unless another accent was picked.
+  static ThemeData noir(
+    Brightness brightness, [
+    AccentColor accent = AccentColor.fallback,
+    AppFont font = AppFont.fallback,
+  ]) {
+    final base = brightness == Brightness.dark
+        ? Palette.noirDark
+        : Palette.noirLight;
+    final p = accent == AccentColor.fallback ? base : base.withAccent(accent);
+    final t = of(p, font: font);
+    TextStyle? heavy(TextStyle? s, FontWeight w) => s?.copyWith(fontWeight: w);
+    final text = t.textTheme;
+    return t.copyWith(
+      textTheme: text.copyWith(
+        displaySmall: heavy(text.displaySmall, FontWeight.w900),
+        headlineLarge: heavy(text.headlineLarge, FontWeight.w900),
+        headlineMedium: heavy(text.headlineMedium, FontWeight.w900),
+        headlineSmall: heavy(text.headlineSmall, FontWeight.w800),
+        titleLarge: heavy(text.titleLarge, FontWeight.w800),
+        titleMedium: heavy(text.titleMedium, FontWeight.w700),
+        titleSmall: heavy(text.titleSmall, FontWeight.w700),
+        labelLarge: heavy(text.labelLarge, FontWeight.w700),
+        bodyLarge: heavy(text.bodyLarge, FontWeight.w500),
+        bodyMedium: heavy(text.bodyMedium, FontWeight.w500),
+      ),
+      cardTheme: t.cardTheme.copyWith(
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(cardRadius - 2),
+          side: BorderSide(
+            color: brightness == Brightness.dark ? p.border : p.text,
+            width: 1.6,
+          ),
+        ),
+      ),
+      // Rows in an outlined card are told apart by spacing alone.
+      dividerTheme: t.dividerTheme.copyWith(color: Colors.transparent),
+    );
   }
 
   static ThemeData of(Palette p, {AppFont font = AppFont.fallback}) {

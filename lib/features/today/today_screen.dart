@@ -46,7 +46,7 @@ class TodayScreen extends ConsumerWidget {
           onPressed: () => context.push('/progress'),
           icon: const Icon(Icons.insights),
         ),
-        // The only way into Settings: not a tab, not on the FITNS button.
+        // One way into Settings; the tab bar has another.
         IconButton(
           key: const Key('today-settings'),
           tooltip: 'Settings',

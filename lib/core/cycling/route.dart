@@ -88,3 +88,23 @@ List<({double x, double y})> projectRoute(List<RoutePoint> points) {
       (x: (p.lon - minLon) * xScale, y: (maxLat - p.lat) * metresPerDegree),
   ];
 }
+
+/// At most [max] points of [points], evenly spread, first and last always
+/// kept: a long ride has thousands, more than any screen can show.
+List<RoutePoint> thinRoute(List<RoutePoint> points, {int max = 400}) {
+  if (points.length <= max) return points;
+  final step = (points.length - 1) / (max - 1);
+  return [for (var i = 0; i < max; i++) points[(i * step).round()]];
+}
+
+final _decoded = <String, List<RoutePoint>>{};
+
+/// [decodeRoute], thinned for drawing and kept for the next build, so a
+/// list of rides doesn't decode every route each time it scrolls. The same
+/// text gives the same list, so a drawing knows it hasn't changed.
+List<RoutePoint> routeForDrawing(String encoded) {
+  final hit = _decoded.remove(encoded);
+  if (hit != null) return _decoded[encoded] = hit; // most recent last
+  if (_decoded.length >= 64) _decoded.remove(_decoded.keys.first);
+  return _decoded[encoded] = thinRoute(decodeRoute(encoded));
+}

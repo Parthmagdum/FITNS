@@ -239,7 +239,6 @@ class MomentImage extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: const Center(child: Icon(Icons.broken_image_outlined)),
     );
-    if (!file.existsSync()) return missing;
     final ratio = MediaQuery.devicePixelRatioOf(context);
     return Image.file(
       file,

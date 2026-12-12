@@ -517,7 +517,7 @@ class _RideTile extends ConsumerWidget {
                 SizedBox(
                   width: 44,
                   height: 44,
-                  child: RouteView(points: decodeRoute(r), strokeWidth: 2),
+                  child: RouteView(points: routeForDrawing(r), strokeWidth: 2),
                 )
               else
                 CircleAvatar(

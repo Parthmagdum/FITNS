@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/notifications/rest_alerts.dart';
 import '../../core/platform/health_connect.dart';
+import '../../core/sleep/auto_sleep.dart';
 import '../../core/steps/step_sensor.dart';
 import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
@@ -177,22 +178,58 @@ class ActivitySettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SectionLabel('Sleep'),
+      ],
+    );
+  }
+}
+
+/// Settings → Sleep: sleep that logs itself, on or off at any time (the
+/// sleep card on Today has the same switch).
+class SleepSettingsScreen extends ConsumerWidget {
+  const SleepSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = _ctx(ref);
+    if (c == null) return _loading;
+    final (:settings, :save) = c;
+    final tracking = ref.watch(sleepTrackingProvider).valueOrNull;
+    return SettingsSubpage(
+      title: 'Sleep',
+      children: [
+        const SectionLabel('Sleep tracking'),
         Card(
-          child: SwitchListTile(
-            key: const Key('auto-sleep'),
-            secondary: const Icon(Icons.bedtime_outlined),
-            title: const Text('Log sleep by itself'),
-            subtitle: Text(
-              stepStatus == StepSensorStatus.granted && settings.allDaySteps
-                  ? 'Phone off or locked at night until you unlock it in '
-                        'the morning is logged as sleep. A quick look at '
-                        'night still counts as one night.'
-                  : 'Needs step counting all day, which notices when the '
-                        'phone goes dark.',
-            ),
-            value: settings.autoSleep,
-            onChanged: (on) => save(SettingsCompanion(autoSleep: Value(on))),
+          child: Column(
+            children: [
+              SwitchListTile(
+                key: const Key('auto-sleep'),
+                secondary: const Icon(Icons.bedtime_outlined),
+                title: const Text('Track sleep automatically'),
+                subtitle: const Text(
+                  'Phone off or locked at night until you unlock it in the '
+                  'morning is logged as sleep. A quick look at night still '
+                  'counts as one night.',
+                ),
+                value: settings.autoSleep,
+                onChanged: (on) =>
+                    save(SettingsCompanion(autoSleep: Value(on))),
+              ),
+              if (settings.autoSleep && tracking != null)
+                ListTile(
+                  key: const Key('sleep-usage-access'),
+                  leading: const Icon(Icons.lock_clock_outlined),
+                  title: const Text('Usage access'),
+                  subtitle: Text(
+                    tracking.works
+                        ? 'Allowed: FITNS can see when the phone was locked'
+                        : 'Needed to see when the phone was locked. Tap to '
+                              'allow it.',
+                  ),
+                  onTap: tracking.works
+                      ? null
+                      : () => ref.read(screenBreaksProvider).openUsageAccess(),
+                ),
+            ],
           ),
         ),
       ],

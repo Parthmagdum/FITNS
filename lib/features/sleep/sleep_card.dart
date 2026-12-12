@@ -167,41 +167,54 @@ class SleepCard extends ConsumerWidget {
                           ),
                       ],
                     ),
-                    if (auto && tracking != null) ...[
-                      const SizedBox(height: 12),
-                      if (tracking.works)
-                        Row(
-                          key: const Key('sleep-tracking-on'),
-                          children: [
-                            Icon(Icons.auto_awesome, size: 16, color: soft),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'Tracks itself: lock your phone at bedtime, '
-                                'unlock it when you wake.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: soft,
-                                ),
-                              ),
+                    const SizedBox(height: 12),
+                    // Always here, so tracking can be turned on or off at
+                    // any time, not just the first time (also Settings →
+                    // Sleep).
+                    Row(
+                      key: const Key('sleep-tracking-row'),
+                      children: [
+                        Icon(Icons.auto_awesome, size: 16, color: soft),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            !auto
+                                ? 'Sleep tracking is off'
+                                : tracking == null || tracking.works
+                                ? 'Tracks itself: lock your phone at bedtime, '
+                                      'unlock it when you wake.'
+                                : 'Needs usage access to track itself',
+                            key: Key(
+                              auto && (tracking?.works ?? true)
+                                  ? 'sleep-tracking-on'
+                                  : 'sleep-tracking-off',
                             ),
-                          ],
-                        )
-                      else
-                        OutlinedButton.icon(
-                          key: const Key('sleep-tracking-turn-on'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: white,
-                            side: BorderSide(
-                              color: white.withValues(alpha: 0.5),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: soft,
                             ),
-                            minimumSize: const Size(64, 40),
                           ),
-                          onPressed: () =>
-                              ref.read(screenBreaksProvider).openUsageAccess(),
-                          icon: const Icon(Icons.auto_awesome, size: 18),
-                          label: const Text('Track sleep automatically'),
                         ),
-                    ],
+                        Switch(
+                          key: const Key('sleep-auto-switch'),
+                          value: auto,
+                          activeThumbColor: white,
+                          onChanged: (on) => setAutoSleep(ref, on),
+                        ),
+                      ],
+                    ),
+                    if (auto && tracking != null && !tracking.works)
+                      OutlinedButton.icon(
+                        key: const Key('sleep-tracking-turn-on'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: white,
+                          side: BorderSide(color: white.withValues(alpha: 0.5)),
+                          minimumSize: const Size(64, 40),
+                        ),
+                        onPressed: () =>
+                            ref.read(screenBreaksProvider).openUsageAccess(),
+                        icon: const Icon(Icons.auto_awesome, size: 18),
+                        label: const Text('Track sleep automatically'),
+                      ),
                   ],
                 ),
               ),

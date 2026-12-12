@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/look.dart';
 import '../../core/branding/app_info.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/glass.dart';
@@ -122,9 +123,9 @@ const _searchable = <_Found>[
     words: 'water drink',
   ),
   (
-    title: 'Log sleep by itself',
-    page: 'Steps & activity',
-    route: '/settings/activity',
+    title: 'Track sleep automatically',
+    page: 'Sleep',
+    route: '/settings/sleep',
     words: 'sleep automatic auto night bed screen',
   ),
   (
@@ -371,6 +372,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               '${settings.allDaySteps ? ' · counting all day' : ''}',
           route: '/settings/activity',
         ),
+        _Row(
+          key: const Key('settings-sleep'),
+          icon: Icons.bedtime_outlined,
+          title: 'Sleep',
+          subtitle: settings.autoSleep
+              ? 'Tracks itself at night'
+              : 'Tracking off · log by hand',
+          route: '/settings/sleep',
+        ),
         const _Row(
           key: Key('settings-workouts'),
           icon: Icons.fitness_center,
@@ -516,11 +526,11 @@ class _AppearanceEntry extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final mode = ref.watch(appearanceProvider);
-    final glass = ref.watch(glassThemeProvider);
+    final look = ref.watch(lookProvider);
+    final glass = look.style == ThemeStyle.glass;
     final accent = ref.watch(accentProvider);
     final parts = [
-      _themeLabel(mode),
+      lookLabel(look),
       if (glass) ref.watch(glassBackdropProvider).label,
       accent.label,
     ];
@@ -549,29 +559,6 @@ class _AppearanceEntry extends ConsumerWidget {
   }
 }
 
-String _themeLabel(String mode) => switch (mode) {
-  'system' => 'System',
-  'dark' => 'Dark',
-  'glass' => 'Glass',
-  'midnight' => 'Midnight',
-  'forest' => 'Forest',
-  'sand' => 'Sand',
-  'rose' => 'Rose',
-  _ => 'Light',
-};
-
-/// Every theme on offer, in the order shown.
-const _themes = [
-  'system',
-  'light',
-  'dark',
-  'glass',
-  'midnight',
-  'forest',
-  'sand',
-  'rose',
-];
-
 /// Every look in one place: the theme, Glass's wallpaper and the accent
 /// colour, with a preview of each.
 class AppearanceScreen extends ConsumerWidget {
@@ -580,14 +567,14 @@ class AppearanceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final mode = ref.watch(appearanceProvider);
-    final glass = ref.watch(glassThemeProvider);
+    final look = ref.watch(lookProvider);
+    final glass = look.style == ThemeStyle.glass;
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    Future<void> pick(String m) => ref
+    Future<void> pick(Look l) => ref
         .read(dbProvider)
-        .updateSettings(SettingsCompanion(themeMode: Value(m)));
+        .updateSettings(SettingsCompanion(themeMode: Value(lookName(l))));
     return Scaffold(
       appBar: AppBar(title: const Text('Themes & appearance')),
       body: ListView(
@@ -599,17 +586,41 @@ class AppearanceScreen extends ConsumerWidget {
         ),
         children: [
           const SectionLabel('Theme'),
-          GridView.count(
-            crossAxisCount: 4,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.62,
+          Row(
             children: [
-              for (final m in _themes)
-                _ThemeTile(mode: m, selected: m == mode, onTap: () => pick(m)),
+              for (final (i, style) in ThemeStyle.values.indexed) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: SizedBox(
+                    height: 196,
+                    child: _ThemeTile(
+                      style: style,
+                      mode: look.mode,
+                      selected: style == look.style,
+                      onTap: () => pick((style: style, mode: look.mode)),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
+          if (!glass) ...[
+            const SizedBox(height: 14),
+            SegmentedButton<LookMode>(
+              key: const Key('theme-mode'),
+              showSelectedIcon: false,
+              segments: [
+                for (final m in LookMode.values)
+                  ButtonSegment(
+                    value: m,
+                    label: Text(m.label, key: Key('theme-mode-${m.name}')),
+                  ),
+              ],
+              selected: {look.mode},
+              onSelectionChanged: (m) =>
+                  pick((style: look.style, mode: m.first)),
+            ),
+          ],
           if (glass) ...[
             const SectionLabel('Glass themes'),
             Padding(
@@ -617,7 +628,7 @@ class AppearanceScreen extends ConsumerWidget {
               child: Text(
                 'Liquid Glass, the same look as XPENC: frosted cards that '
                 'glow with the colours behind them, and a glass tab bar. '
-                'Twelve to pick from, light and dark:',
+                'Six wallpapers, light and dark:',
                 style: muted,
               ),
             ),
@@ -715,15 +726,18 @@ class _FontPicker extends ConsumerWidget {
   }
 }
 
-/// A theme to pick, drawn as a tiny phone screen in its colours.
+/// A look to pick, drawn as a tiny phone screen in its colours, with its
+/// name and what it's like.
 class _ThemeTile extends StatelessWidget {
   const _ThemeTile({
+    required this.style,
     required this.mode,
     required this.selected,
     required this.onTap,
   });
 
-  final String mode;
+  final ThemeStyle style;
+  final LookMode mode;
   final bool selected;
   final VoidCallback onTap;
 
@@ -731,35 +745,49 @@ class _ThemeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.accent;
+    final dark = switch (mode) {
+      LookMode.dark => true,
+      LookMode.light => false,
+      LookMode.system => theme.brightness == Brightness.dark,
+    };
     // Clipped: on a short tile the lower cards just run off the bottom.
-    Widget screen(Color bg, Color card, Color line) => ColoredBox(
+    Widget screen(
+      Color bg,
+      Color card,
+      Color line, {
+      Color? edge,
+      Color? dot,
+    }) => ColoredBox(
       color: bg,
       child: ClipRect(
         child: OverflowBox(
           alignment: Alignment.topCenter,
           maxHeight: double.infinity,
           child: Padding(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(width: 22, height: 5, color: line),
-                const SizedBox(height: 6),
-                for (var i = 0; i < 3; i++)
+                Container(width: 30, height: edge == null ? 6 : 8, color: line),
+                const SizedBox(height: 8),
+                for (var i = 0; i < 4; i++)
                   Container(
-                    height: 16,
-                    margin: const EdgeInsets.only(bottom: 5),
+                    height: 20,
+                    margin: const EdgeInsets.only(bottom: 6),
                     decoration: BoxDecoration(
                       color: card,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(5),
+                      border: edge == null
+                          ? null
+                          : Border.all(color: edge, width: 1.4),
                     ),
                     alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.only(left: 4),
+                    padding: const EdgeInsets.only(left: 5),
                     child: Container(
-                      width: 14,
-                      height: 4,
-                      color: i == 0 ? accent : line,
+                      width: 18,
+                      height: 5,
+                      color: i == 0 ? (dot ?? accent) : line,
                     ),
                   ),
               ],
@@ -768,15 +796,30 @@ class _ThemeTile extends StatelessWidget {
         ),
       ),
     );
-    final named = Palette.named(mode);
-    final preview = switch (mode) {
-      _ when named != null => screen(named.bg, named.surfaceHigh, named.border),
-      'dark' => screen(
-        const Color(0xFF101114),
-        const Color(0xFF1E2026),
-        const Color(0xFF5A5E68),
-      ),
-      'glass' => Stack(
+    final preview = switch (style) {
+      ThemeStyle.classic =>
+        dark
+            ? screen(
+                const Color(0xFF101114),
+                const Color(0xFF1E2026),
+                const Color(0xFF5A5E68),
+              )
+            : screen(
+                const Color(0xFFF4F5F8),
+                Colors.white,
+                const Color(0xFFC9CCD3),
+              ),
+      ThemeStyle.noir => () {
+        final p = dark ? Palette.noirDark : Palette.noirLight;
+        return screen(
+          p.bg,
+          p.surfaceHigh,
+          p.textMuted,
+          edge: dark ? p.border : p.text,
+          dot: p.accent,
+        );
+      }(),
+      ThemeStyle.glass => Stack(
         fit: StackFit.expand,
         children: [
           const GlassBackdropSwatch(GlassBackdrop.ocean),
@@ -787,53 +830,12 @@ class _ThemeTile extends StatelessWidget {
           ),
         ],
       ),
-      'system' => Row(
-        children: [
-          Expanded(
-            child: ClipRect(
-              child: OverflowBox(
-                alignment: Alignment.centerLeft,
-                maxWidth: double.infinity,
-                child: SizedBox(
-                  width: 64,
-                  child: screen(
-                    const Color(0xFFF4F5F8),
-                    Colors.white,
-                    const Color(0xFFC9CCD3),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: ClipRect(
-              child: OverflowBox(
-                alignment: Alignment.centerRight,
-                maxWidth: double.infinity,
-                child: SizedBox(
-                  width: 64,
-                  child: screen(
-                    const Color(0xFF101114),
-                    const Color(0xFF1E2026),
-                    const Color(0xFF5A5E68),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      _ => screen(
-        const Color(0xFFF4F5F8),
-        Colors.white,
-        const Color(0xFFC9CCD3),
-      ),
     };
     return Semantics(
       button: true,
       selected: selected,
       child: GestureDetector(
-        key: Key('theme-$mode'),
+        key: Key('theme-${style.name}'),
         onTap: onTap,
         child: Column(
           children: [
@@ -856,9 +858,17 @@ class _ThemeTile extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              _themeLabel(mode),
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              style.label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+            Text(
+              style.description,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],

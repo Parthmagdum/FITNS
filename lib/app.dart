@@ -11,6 +11,7 @@ import 'core/platform/home_widget.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/launch_reveal.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/look.dart';
 import 'data/providers.dart';
 import 'features/steps/steps_card.dart';
 
@@ -121,8 +122,9 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     if (ref.watch(glassThemeProvider)) {
       return AppTheme.glass(ref.watch(glassBackdropProvider), accent, font);
     }
-    final named = Palette.named(ref.watch(appearanceProvider));
-    if (named != null) return AppTheme.of(named.withAccent(accent), font: font);
+    if (ref.watch(lookProvider).style == ThemeStyle.noir) {
+      return AppTheme.noir(brightness, accent, font);
+    }
     return brightness == Brightness.dark
         ? AppTheme.darkWith(accent, font)
         : AppTheme.lightWith(accent, font);

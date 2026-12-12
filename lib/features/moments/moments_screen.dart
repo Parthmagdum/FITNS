@@ -166,7 +166,13 @@ class MomentViewer extends ConsumerWidget {
         children: [
           Expanded(
             child: InteractiveViewer(
-              child: MomentImage(moment, fit: BoxFit.contain),
+              child: MomentImage(
+                moment,
+                fit: BoxFit.contain,
+                // Decoded at twice the screen's width: sharp when zoomed,
+                // not a 12-megapixel bitmap in memory.
+                thumbnailWidth: MediaQuery.sizeOf(context).width * 2,
+              ),
             ),
           ),
           SafeArea(

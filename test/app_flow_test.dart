@@ -7,7 +7,7 @@ import 'package:drift/native.dart';
 import 'package:fitns/core/dates.dart';
 import 'package:fitns/core/sleep/auto_sleep.dart';
 import 'package:fitns/features/settings/settings_screen.dart'
-    show AppearanceScreen;
+    show AppearanceScreen, SettingsScreen;
 import 'package:fitns/features/workouts/active_workout_screen.dart';
 import 'package:fitns/features/cycling/cycling_screen.dart';
 import 'package:fitns/app.dart';
@@ -1515,13 +1515,14 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('sleep logs itself unless turned off; a tap on the big title '
-      'goes back to the top', (tester) async {
+  testWidgets('sleep logs itself unless turned off, in Settings → Sleep or '
+      'on the sleep card at any time; a tap on the big title goes back to '
+      'the top', (tester) async {
     final db = await pumpApp(tester);
     expect((await tester.runAsync(db.getSettings))!.autoSleep, isTrue);
     await openSettings(tester);
-    await openSettingsPage(tester, 'settings-activity');
-    await scrollToMiddle(tester, find.byKey(const Key('auto-sleep')));
+    await openSettingsPage(tester, 'settings-sleep');
+    expect(find.text('Track sleep automatically'), findsOneWidget);
     await tester.tap(find.byKey(const Key('auto-sleep')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.autoSleep, isFalse);
@@ -1529,6 +1530,18 @@ void main() {
     await settle(tester);
     await tester.pageBack();
     await settle(tester);
+
+    // The card on Today still has the switch, off now, and turns it back on.
+    await scrollToMiddle(tester, find.byKey(const Key('sleep-auto-switch')));
+    expect(find.text('Sleep tracking is off'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sleep-auto-switch')));
+    await settle(tester);
+    expect((await tester.runAsync(db.getSettings))!.autoSleep, isTrue);
+    await scrollToMiddle(
+      tester,
+      find.byKey(const Key('sleep-auto-switch')),
+      up: true,
+    );
 
     await goToTab(tester, 'Food');
     final title = find.byKey(const Key('page-title')).hitTestable().first;
@@ -1563,9 +1576,11 @@ void main() {
 
     await openSettings(tester);
     await openAppearance(tester);
-    await tester.tap(find.byKey(const Key('theme-midnight')));
+    await tester.tap(find.byKey(const Key('theme-noir')));
     await settle(tester);
-    expect((await tester.runAsync(db.getSettings))!.themeMode, 'midnight');
+    await tester.tap(find.byKey(const Key('theme-mode-dark')));
+    await settle(tester);
+    expect((await tester.runAsync(db.getSettings))!.themeMode, 'noir:dark');
     final list = find
         .descendant(
           of: find.byType(AppearanceScreen),
@@ -2098,12 +2113,45 @@ void main() {
       tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
       2,
     );
+    // Settings has its own place at the bar's end, as XPENC's More: it
+    // opens over the tabs and the tab stays as it was.
+    await tester.tap(find.byKey(const Key('tab-4')));
+    await settle(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    expect(
+      tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
+      2,
+    );
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
 
-  testWidgets('Glass sits on a wallpaper, Aurora first; picking Ocean, then '
-      'Lava, makes it dark glass', (tester) async {
+  testWidgets('with the plain tab bar too, Settings is the last item', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      seed: (db) => db.updateSettings(
+        const SettingsCompanion(
+          navStyle: Value('bar'),
+          tabBarStyle: Value('classic'),
+        ),
+      ),
+    );
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tab-4')));
+    await settle(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('Glass sits on a wallpaper, Aurora first; picking Ocean makes '
+      'it dark glass, and a dropped wallpaper falls back to its nearest', (
+    tester,
+  ) async {
     final db = await pumpApp(
       tester,
       seed: (db) => db.updateSettings(
@@ -2123,26 +2171,22 @@ void main() {
     await tester.tap(find.byKey(const Key('glass-bg-ocean')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.glassBackdrop, 'ocean');
-    // FITNS's own glass themes, further along the row.
-    final row = find
-        .ancestor(
-          of: find.byKey(const Key('glass-bg-ocean')),
-          matching: find.byType(Scrollable),
-        )
-        .first;
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('glass-bg-lava')),
-      120,
-      scrollable: row,
+    // XPENC's six only: FITNS's own (Lava and the rest) are gone.
+    expect(find.byKey(const Key('glass-bg-lava')), findsNothing);
+    await tester.pageBack();
+    await settle(tester);
+    await tester.pageBack();
+    await settle(tester);
+    expect(AppSurface.of(page()).backdrop, GlassBackdrop.ocean);
+    expect(Theme.of(page()).brightness, Brightness.dark);
+    // A Lava saved by an older version comes back as Nebula, still dark.
+    await tester.runAsync(
+      () => db.updateSettings(
+        const SettingsCompanion(glassBackdrop: Value('lava')),
+      ),
     );
-    await tester.tap(find.byKey(const Key('glass-bg-lava')));
     await settle(tester);
-    expect((await tester.runAsync(db.getSettings))!.glassBackdrop, 'lava');
-    await tester.pageBack();
-    await settle(tester);
-    await tester.pageBack();
-    await settle(tester);
-    expect(AppSurface.of(page()).backdrop, GlassBackdrop.lava);
+    expect(AppSurface.of(page()).backdrop, GlassBackdrop.nebula);
     expect(Theme.of(page()).brightness, Brightness.dark);
     expect(tester.takeException(), isNull);
     await unmount(tester);
@@ -2522,13 +2566,17 @@ void main() {
   });
 
   testWidgets('the gear on Today opens Settings, whose first card holds '
-      'every theme', (tester) async {
+      'every theme: Classic, Noir and Glass', (tester) async {
     final db = await pumpApp(tester);
     await tester.tap(find.byKey(const Key('today-settings')));
     await settle(tester);
     await openAppearance(tester);
     expect(find.text('Themes & appearance'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('theme-dark')));
+    for (final style in ['classic', 'noir', 'glass']) {
+      expect(find.byKey(Key('theme-$style')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('theme-midnight')), findsNothing);
+    await tester.tap(find.byKey(const Key('theme-mode-dark')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.themeMode, 'dark');
     expect(tester.takeException(), isNull);
