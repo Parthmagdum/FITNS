@@ -2,7 +2,7 @@
 
 ## 0.1.39-beta.1 — 2026-12-12 (beta)
 
-**Settings in the tab bar, a sleep switch, and three themes**
+**A new first launch, Settings in the tab bar, a sleep switch, and three themes**
 - **Settings has its own place**: it is now the last item in the tab
   bar, floating or classic, as well as behind the gear on Today and in
   the FITNS menu.
@@ -13,6 +13,10 @@
   light, dark or system. Noir has heavy type, ink-outlined cards and a
   coral accent. Glass keeps six wallpapers: Aurora, White, Black,
   Ocean, Sunset and Nebula. Older themes move to the nearest one.
+- **A new first launch**: three welcome slides to swipe, then one
+  question a screen with big choices to tap, a year wheel, sliders for
+  height, weight and target, a progress bar, and your daily plan
+  counting up before you save it. Every step can be skipped.
 - **Smoother new features**: breathing and freestyle redraw only the
   circle and the clock, ride routes are decoded once and drawn on
   their own layer, and moment photos open at screen size.

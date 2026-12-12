@@ -233,12 +233,90 @@ void main() {
 
   testWidgets('a new install opens the setup guide, once', (tester) async {
     final db = await pumpApp(tester, setUp: false);
+    // Welcome slides to swipe or step through.
     expect(find.text('Welcome to FITNS'), findsOneWidget);
-    expect(find.text('1 of 5'), findsOneWidget);
-    for (final page in ['Your goal', 'Where you train', 'Steps', 'Reminders']) {
-      await tester.tap(find.text('Next'));
-      await settle(tester);
+    await tester.drag(
+      find.byKey(const Key('setup-slides')),
+      const Offset(-500, 0),
+    );
+    await settle(tester);
+    expect(find.text('A plan made for you'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    expect(find.text('Yours, on this phone'), findsOneWidget);
+    expect(find.text("Let's start"), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+
+    // Then one question a screen. A choice that answers it moves on.
+    expect(find.byKey(const Key('setup-progress')), findsOneWidget);
+    expect(find.text('Which units do you use?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-units-metric')));
+    await settle(tester);
+    expect(find.text('Your body'), findsOneWidget);
+    // Next waits for an answer here.
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('setup-next')))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byKey(const Key('setup-sex-female')));
+    await settle(tester);
+    expect(find.text('When were you born?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    expect(find.text('How tall are you?'), findsOneWidget);
+    expect(find.text('170 cm'), findsOneWidget);
+    await tester.tap(find.byTooltip('More'));
+    await settle(tester);
+    expect(find.text('171 cm'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    expect(find.text('What do you weigh?'), findsOneWidget);
+    expect(find.textContaining('BMI'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('setup-activity-moderate')));
+    await settle(tester);
+    expect(find.text("What's your goal?"), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-goal-lose')));
+    await settle(tester);
+    expect(find.byKey(const Key('setup-target')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('setup-days-4')));
+    await settle(tester);
+    expect(find.text('4 days'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('setup-diet-eggetarian')));
+    await settle(tester);
+
+    // The plan they add up to, saved in one tap.
+    expect(find.text('Your daily plan'), findsOneWidget);
+    expect(find.byKey(const Key('setup-plan-kcal')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-save-plan')));
+    await settle(tester);
+    final saved = (await tester.runAsync(db.getSettings))!;
+    expect(saved.sex, Sex.female);
+    expect(saved.heightMm, 1710);
+    expect(saved.activityLevel, ActivityLevel.moderate);
+    expect(saved.weightGoal, WeightGoal.lose);
+    expect(saved.trainingDaysPerWeek, 4);
+    expect(saved.dietType, DietType.eggetarian);
+    expect(saved.calorieGoal, isNotNull);
+
+    for (final page in [
+      'Where do you train?',
+      'Count your steps',
+      'Reminders',
+    ]) {
       expect(find.text(page), findsWidgets);
+      if (page != 'Reminders') {
+        await tester.tap(find.byKey(const Key('setup-next')));
+        await settle(tester);
+      }
     }
     expect(find.text('Bedtime reminder'), findsOneWidget);
     await tester.tap(find.text('Done'));
