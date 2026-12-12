@@ -1,4 +1,4 @@
-Beta 0.1.39:
+Beta 0.1.39-beta.4:
 - A new, interactive first launch: one question at a time and your plan at the end
 - Settings is now in the tab bar
 - Turn automatic sleep tracking on or off any time, in Settings or on the sleep card

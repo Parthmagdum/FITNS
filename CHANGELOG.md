@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.39-beta.1 — 2026-12-12 (beta)
+## 0.1.39-beta.4 — 2026-12-12 (beta)
 
 **A new first launch, Settings in the tab bar, a sleep switch, and three themes**
 - **Settings has its own place**: it is now the last item in the tab
