@@ -117,7 +117,10 @@ class RideService : Service(), SensorEventListener, LocationListener {
                 meters = p.getFloat("gpsMeters", 0f).toDouble(),
                 movingMs = p.getLong("gpsMovingMs", 0),
                 maxSpeedMps = p.getFloat("gpsMaxMps", 0f).toDouble(),
-            )
+            ).apply {
+                val route = RideRoute(routeFile(this@RideService))
+                onPoint = { lat, lon -> route.add(lat, lon) }
+            }
             try {
                 (getSystemService(LOCATION_SERVICE) as LocationManager).requestLocationUpdates(
                     LocationManager.GPS_PROVIDER,
@@ -316,6 +319,7 @@ class RideService : Service(), SensorEventListener, LocationListener {
         private fun markStarted(context: Context) {
             val p = prefs(context)
             if (!p.getBoolean("running", false)) {
+                routeFile(context).delete()
                 p.edit().clear()
                     .putBoolean("running", true)
                     .putLong("startedAt", System.currentTimeMillis())
@@ -359,8 +363,9 @@ class RideService : Service(), SensorEventListener, LocationListener {
         fun status(context: Context): Map<String, Any>? {
             val p = prefs(context)
             if (!p.contains("startedAt")) return null
+            val running = p.getBoolean("running", false)
             return mapOf(
-                "running" to p.getBoolean("running", false),
+                "running" to running,
                 "startedAt" to p.getLong("startedAt", 0),
                 "revolutions" to p.getLong("revolutions", 0),
                 "movingMs" to p.getLong("movingMs", 0),
@@ -373,13 +378,25 @@ class RideService : Service(), SensorEventListener, LocationListener {
                 "gpsSpeedMps" to p.getFloat("gpsSpeedMps", 0f).toDouble(),
                 "gpsMaxMps" to p.getFloat("gpsMaxMps", 0f).toDouble(),
                 "gyro" to p.getBoolean("gyro", false),
-            )
+            ) + if (running) {
+                emptyMap()
+            } else {
+                // Once stopped, for Dart to save with the ride: the way it
+                // went, as latitude, longitude, latitude, … (empty without GPS).
+                mapOf("route" to RideRoute.read(routeFile(context)))
+            }
         }
 
         /** Forgets the stopped ride once Dart has booked it. */
         fun clear(context: Context) {
             val p = prefs(context)
-            if (!p.getBoolean("running", false)) p.edit().clear().apply()
+            if (!p.getBoolean("running", false)) {
+                p.edit().clear().apply()
+                routeFile(context).delete()
+            }
         }
+
+        /** Where the running ride's GPS points are kept (see [RideRoute]). */
+        private fun routeFile(context: Context) = java.io.File(context.filesDir, "ride_route.txt")
     }
 }

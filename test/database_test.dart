@@ -38,6 +38,10 @@ void main() {
     final file = File('${dir.path}/fitns.db');
     final db = AppDatabase(NativeDatabase(file));
     await db.addBodyEntries(DateTime(2026, 10, 28), {BodyMetric.weight: 72500});
+    if (schema < 25) {
+      await db.customStatement('DROP TABLE moments');
+      await db.customStatement('ALTER TABLE bike_rides DROP COLUMN route');
+    }
     if (schema < 24) {
       for (final column in ['font_family', 'dream_body_path']) {
         await db.customStatement('ALTER TABLE settings DROP COLUMN $column');
@@ -231,6 +235,7 @@ void main() {
     (21, '0.1.30'),
     (22, '0.1.35'),
     (23, '0.1.36'),
+    (24, '1.0.0'),
   ]) {
     test(
       'a $release database (schema $schema) upgrades and keeps its data',
@@ -317,6 +322,32 @@ void main() {
         expect(parseWeights((await upgraded.watchPlaces().first)[1].weights), {
           Equipment.dumbbell: [(grams: 4000, count: 2)],
         });
+        // Schema v25: moments, and a ride's route.
+        await upgraded.addMoment(
+          MomentsCompanion.insert(
+            takenAt: DateTime(2026, 12, 12, 18),
+            path: '/photos/m.jpg',
+            title: '50 Push-ups',
+          ),
+        );
+        expect((await upgraded.watchMoments().first).single.title, '50 Push-ups');
+        await upgraded.addBikeRide(
+          BikeRidesCompanion.insert(
+            startedAt: DateTime(2026, 12, 12, 7),
+            endedAt: DateTime(2026, 12, 12, 8),
+            movingSeconds: 3000,
+            revolutions: 4000,
+            distanceMeters: 15000,
+            kcal: 400,
+            route: const Value('_p~iF~ps|U_ulLnnqC'),
+          ),
+        );
+        expect(
+          (await upgraded.watchBikeRidesSince(DateTime(2026)).first)
+              .single
+              .route,
+          '_p~iF~ps|U_ulLnnqC',
+        );
       },
     );
   }

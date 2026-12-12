@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/cycling/ride_math.dart';
+import '../core/cycling/route.dart';
 import '../core/platform/share_text.dart';
 import '../core/cycling/ride_tracker.dart';
 import '../core/dates.dart';
@@ -605,6 +606,13 @@ final progressPhotosProvider = StreamProvider<List<ProgressPhotoRow>>(
 
 final photoSourceProvider = Provider<PhotoSource>((ref) => const PhotoSource());
 
+// ── Moments ─────────────────────────────────────────────────────────────────
+
+/// Photos kept after workouts, rides and sessions, newest first.
+final momentsProvider = StreamProvider<List<MomentRow>>(
+  (ref) => ref.watch(dbProvider).watchMoments(),
+);
+
 // ── Cycle ───────────────────────────────────────────────────────────────────
 
 final cycleStartsProvider = StreamProvider<List<DateTime>>(
@@ -799,6 +807,9 @@ Future<void> bookRide(
         cadence: cadence,
         kmh: gpsKmh,
         weightKg: weighIns.isEmpty ? null : weighIns.first.value / 1000,
+      ),
+      route: Value(
+        ride.route.length >= 4 ? encodeRoute(pairsOf(ride.route)) : null,
       ),
     ),
   );
