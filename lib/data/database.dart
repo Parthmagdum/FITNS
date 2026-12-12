@@ -118,6 +118,7 @@ int setVolumeGrams(WorkoutSetRow s) => (s.weightGrams ?? 0) * (s.reps ?? 0);
     ProgressPhotos,
     BikeRides,
     Activities,
+    Moments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -127,7 +128,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -253,6 +254,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(settings, settings.dreamBodyPath);
         // Files before v9 got the sleep table whole, auto included.
         if (from >= 9) await m.addColumn(sleepLogs, sleepLogs.auto);
+      }
+      if (from < 25) {
+        if (from >= 14) await m.addColumn(bikeRides, bikeRides.route);
+        await m.createTable(moments);
       }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
@@ -393,9 +398,13 @@ class AppDatabase extends _$AppDatabase {
   /// counter was, and without it the next reading would count every step
   /// since the phone booted as today's.
   Future<List<String>> deleteAllData() => transaction(() async {
-    final photos = [for (final p in await select(progressPhotos).get()) p.path];
+    final photos = [
+      for (final p in await select(progressPhotos).get()) p.path,
+      for (final m in await select(moments).get()) m.path,
+    ];
     // Children before parents, for the foreign keys.
     for (final table in <TableInfo>[
+      moments,
       foodLogs,
       foods,
       waterLogs,
@@ -2089,6 +2098,22 @@ class AppDatabase extends _$AppDatabase {
             )
             ..orderBy([(a) => OrderingTerm.asc(a.startedAt)]))
           .watch();
+
+  // ── Moments ────────────────────────────────────────────────────────────────
+
+  Future<int> addMoment(MomentsCompanion moment) =>
+      into(moments).insert(moment);
+
+  /// Every moment, newest first.
+  Stream<List<MomentRow>> watchMoments() =>
+      (select(moments)..orderBy([(m) => OrderingTerm.desc(m.takenAt)])).watch();
+
+  /// The moment's row only: its file stays until the Undo has passed (see
+  /// deleteMoment in features/moments).
+  Future<UndoDelete> deleteMomentUndoable(MomentRow moment) async {
+    await (delete(moments)..where((m) => m.id.equals(moment.id))).go();
+    return () => into(moments).insert(moment, mode: InsertMode.insertOrIgnore);
+  }
 
   // ── Cycling ────────────────────────────────────────────────────────────────
 

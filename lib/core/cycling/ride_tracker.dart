@@ -33,6 +33,10 @@ typedef RideStatus = ({
 
   /// Pedals are counted from the gyroscope (else the accelerometer).
   bool gyro,
+
+  /// Once stopped, the way the ride went from GPS: latitude, longitude,
+  /// latitude, … Empty while running, and without GPS.
+  List<double> route,
 });
 
 /// The Dart end of `RideService.kt`. Channel name must match
@@ -134,6 +138,13 @@ RideStatus? parseRideStatus(Map<Object?, Object?> map) {
     speedKmh: d('gpsSpeedMps') * 3.6,
     maxKmh: d('gpsMaxMps') * 3.6,
     gyro: map['gyro'] == true,
+    route: switch (map['route']) {
+      final List<Object?> points => [
+        for (final p in points)
+          if (p is num) p.toDouble(),
+      ],
+      _ => const <double>[],
+    },
   );
 }
 

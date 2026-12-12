@@ -75,6 +75,7 @@ void main() {
         speedKmh: 0.0,
         maxKmh: 0.0,
         gyro: true,
+        route: const <double>[],
       );
       await bookRide(db, ride, const []);
       await bookRide(db, ride, const []);
@@ -101,6 +102,7 @@ void main() {
         speedKmh: 0.0,
         maxKmh: 0.0,
         gyro: true,
+        route: const <double>[],
       ), const []);
       expect(await db.watchBikeRidesSince(DateTime(2026)).first, hasLength(1));
     },
@@ -125,6 +127,7 @@ void main() {
       speedKmh: 0.0,
       maxKmh: 24.0,
       gyro: true,
+      route: const <double>[],
     );
     expect(rideMeters(ride), 6000);
     expect(rideMoving(ride), const Duration(minutes: 20));

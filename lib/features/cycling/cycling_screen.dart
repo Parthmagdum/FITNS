@@ -12,7 +12,10 @@ import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../core/cycling/route.dart';
+import 'ride_sheet.dart';
 import 'ride_shortcuts.dart';
+import 'route_view.dart';
 
 /// What to do about location before a ride.
 enum _Gps { allow, settings, without }
@@ -507,12 +510,20 @@ class _RideTile extends ConsumerWidget {
           ride,
         ),
         child: SectionCard(
+          onTap: () => showRideSheet(context, ride),
           child: Row(
             children: [
-              CircleAvatar(
-                backgroundColor: theme.accent.withValues(alpha: 0.16),
-                child: Icon(Icons.directions_bike, color: theme.accent),
-              ),
+              if (ride.route case final String r when r.isNotEmpty)
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: RouteView(points: decodeRoute(r), strokeWidth: 2),
+                )
+              else
+                CircleAvatar(
+                  backgroundColor: theme.accent.withValues(alpha: 0.16),
+                  child: Icon(Icons.directions_bike, color: theme.accent),
+                ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

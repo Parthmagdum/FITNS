@@ -25,6 +25,8 @@ IconData activityIcon(ActivityKind kind) => switch (kind) {
   ActivityKind.dancing => Icons.music_note,
   ActivityKind.hiking => Icons.hiking,
   ActivityKind.yoga => Icons.self_improvement,
+  ActivityKind.freestyle => Icons.bolt,
+  ActivityKind.breathing => Icons.air,
   ActivityKind.other => Icons.local_fire_department,
 };
 
