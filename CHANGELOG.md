@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 — 2026-12-12
+## 1.1.0-beta.1 — 2026-12-12 (beta)
 
 **Moments, ride routes, freestyle and guided breathing**
 - **Moments**: after a workout, a ride or a freestyle session, take or

@@ -1,4 +1,4 @@
-FITNS 1.1
+FITNS 1.1 beta
 - Moments: save a photo with a title after a workout, ride or session
 - Ride routes: your GPS ride drawn as a path, still fully offline
 - Freestyle: time any open session and log it
