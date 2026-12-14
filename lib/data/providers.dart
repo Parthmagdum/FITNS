@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -766,18 +766,42 @@ final rideStatusProvider = StreamProvider.autoDispose<RideStatus?>((
   Future<RideStatus?> read() async {
     final status = await tracker.status();
     if (status == null || status.running) return status;
-    await bookRide(
-      ref.read(dbProvider),
-      status,
-      ref.read(weightHistoryProvider),
-    );
-    await tracker.clear();
+    await bookStoppedRides(ref.read(dbProvider), tracker);
     return null;
   }
 
   yield await read();
   yield* Stream.periodic(const Duration(seconds: 2)).asyncMap((_) => read());
 });
+
+Future<void> _booking = Future.value();
+
+/// Saves every ride that has stopped and isn't saved yet: the one Android
+/// holds, and any set aside when a new ride started before FITNS was
+/// opened. Runs on launch and resume too, so a ride stopped from the
+/// notification is saved without opening the Cycling page. One at a time,
+/// so a ride is never saved twice.
+Future<void> bookStoppedRides(AppDatabase db, RideTracker tracker) {
+  final next = _booking.then((_) => _bookStoppedRides(db, tracker));
+  _booking = next.catchError((Object _) {});
+  return next;
+}
+
+Future<void> _bookStoppedRides(AppDatabase db, RideTracker tracker) async {
+  final weighIns =
+      await (db.select(db.bodyEntries)
+            ..where((e) => e.metric.equalsValue(BodyMetric.weight))
+            ..orderBy([(e) => OrderingTerm.desc(e.measuredAt)]))
+          .get();
+  for (final ride in await tracker.finished()) {
+    await bookRide(db, ride, weighIns);
+    await tracker.forgetFinished(ride.startedAt);
+  }
+  final status = await tracker.status();
+  if (status == null || status.running) return;
+  await bookRide(db, status, weighIns);
+  await tracker.clear();
+}
 
 /// Saves a stopped ride, with its distance and calories worked out — unless
 /// it was already saved, or never got going (under a minute of pedalling).

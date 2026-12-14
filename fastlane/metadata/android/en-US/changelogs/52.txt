@@ -1,0 +1,4 @@
+Beta 0.1.40-beta.1:
+- Bike rides count pedal turns again when GPS shows you riding
+- Rides stopped from the notification, widget or tile are always saved
+- Short walks count once they're over, and steps are no longer lost when Android closes FITNS

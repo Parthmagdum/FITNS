@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.40-beta.1 — 2026-12-14 (beta)
+
+**Cycling and walking track again**
+- **Rides count pedal turns again**: many phones report "steps" with
+  every pedal stroke, and rough roads jolt like footsteps, so FITNS took
+  the ride for walking and could count no turns at all. When GPS shows
+  the bike moving faster than walking pace, turns keep counting.
+- **Every stopped ride is saved**: a ride stopped from the notification,
+  the widget or the Quick Settings tile is saved as soon as FITNS opens,
+  not only on the Cycling page. Starting the next ride before opening
+  FITNS no longer wipes the last one.
+- **Short walks count**: a few steps to the kitchen were held back until
+  the next step, sometimes for hours. They now count once the walk is
+  over. Steps still being checked when Android closed FITNS count too,
+  instead of being lost.
+
 ## 0.1.39-beta.4 — 2026-12-12 (beta)
 
 **A new first launch, Settings in the tab bar, a sleep switch, and three themes**

@@ -30,6 +30,7 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startSteps();
+      _bookRides();
       _syncHealth();
       final water = ref.read(waterBarProvider);
       water.listen(onLogged: _drainWater, onOpen: _openPage);
@@ -89,6 +90,7 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     }
     // Permissions may have been granted or revoked in system settings.
     _startSteps();
+    _bookRides();
     ref.invalidate(restAlertStatusProvider);
     _syncHealth();
     _drainWater();
@@ -144,6 +146,20 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
 
   Future<void> _startSteps() async {
     if (mounted) await syncStepTracking(ref);
+  }
+
+  /// Saves rides stopped from the notification, the widget or the tile
+  /// while FITNS was closed, without waiting for the Cycling page.
+  Future<void> _bookRides() async {
+    if (!mounted) return;
+    try {
+      await bookStoppedRides(
+        ref.read(dbProvider),
+        ref.read(rideTrackerProvider),
+      );
+    } catch (_) {
+      // Left for the next launch.
+    }
   }
 
   /// What Android was last told, so unrelated settings changes don't

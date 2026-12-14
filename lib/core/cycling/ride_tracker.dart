@@ -81,6 +81,30 @@ class RideTracker {
     return map == null ? null : parseRideStatus(map);
   }
 
+  /// Stopped rides FITNS hadn't saved when the next ride started: set aside
+  /// with their routes, oldest first, to be saved now.
+  Future<List<RideStatus>> finished() async {
+    final rides = await _call<List<Object?>>('finished') ?? const [];
+    return [
+      for (final r in rides)
+        if (r is Map<Object?, Object?>) ?parseRideStatus(r),
+    ];
+  }
+
+  /// Forgets a set-aside ride once it's saved.
+  Future<void> forgetFinished(DateTime startedAt) async {
+    try {
+      await _channel.invokeMethod<void>(
+        'forgetFinished',
+        startedAt.millisecondsSinceEpoch,
+      );
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException {
+      // Tried again next time; saving twice is harmless.
+    }
+  }
+
   /// Whether the Bike ride Quick Settings tile can be offered from the app
   /// (Android 13+). Elsewhere it's added by editing Quick Settings.
   Future<bool> canAddTile() =>

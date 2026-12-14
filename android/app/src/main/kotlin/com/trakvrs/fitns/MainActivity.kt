@@ -185,6 +185,11 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "status" -> result.success(RideService.status(this))
+                "finished" -> result.success(RideService.finished(this))
+                "forgetFinished" -> {
+                    (call.arguments as? Number)?.let { RideService.forgetFinished(this, it.toLong()) }
+                    result.success(null)
+                }
                 "clear" -> {
                     RideService.clear(this)
                     result.success(null)
