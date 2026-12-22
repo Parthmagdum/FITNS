@@ -72,7 +72,7 @@
     <uses-feature android:name="android.hardware.camera.autofocus"
         android:required="false"/>
     <application
-        android:label="FITNS"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

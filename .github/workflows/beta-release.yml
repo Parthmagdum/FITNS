@@ -1,0 +1,187 @@
+# Publishes a FITNS beta on every push to BETA, the way XPENC does.
+#
+# Unlike release.yml (a permanent, versioned release from a `v*` tag), this
+# republishes ONE rolling pre-release, tagged `beta` and named
+# "FITNS <version> BETA (<commit>)", so there is always exactly one
+# "current beta" download link. Each push replaces the previous beta.
+#
+# Same release key as release.yml, so a beta updates the last beta, and
+# installs over a GitHub stable APK, without an uninstall.
+
+name: Beta Release APK
+
+on:
+  push:
+    branches: [BETA]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+concurrency:
+  group: beta-release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  beta-release:
+    name: Build, verify & publish beta
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      # Fail before spending ten minutes on a build that can't be published.
+      - name: Check signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Release signing secrets are not set. Run tool/setup_release_signing.py once, then re-run this workflow."
+            exit 1
+          fi
+
+      - name: Install sqlite3
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # Keep in step with ci.yml and release.yml.
+          channel: stable
+          flutter-version: '3.47.8'
+          cache: true
+
+      # Secrets go through env, never straight into the script text.
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/fitns-release.jks"
+          cat > android/key.properties <<EOF
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=$RUNNER_TEMP/fitns-release.jks
+          EOF
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # pubspec.yaml's build number doesn't change between pushes, so every
+      # beta would ship the same versionCode and Android would see no update.
+      # Adding this workflow's run number keeps it always going up, and
+      # never below the build number pubspec.yaml already has.
+      - name: Version, build number and short SHA
+        id: v
+        run: |
+          line="$(grep -m1 '^version:' pubspec.yaml | sed 's/version: *//' | tr -d '[:space:]')"
+          base="${line#*+}"
+          echo "build=$(( base + ${{ github.run_number }} ))" >> "$GITHUB_OUTPUT"
+          # 0.1.40-beta.1 -> 0.1.40: the release name already says BETA.
+          echo "version=$(echo "${line%%+*}" | cut -d- -f1)" >> "$GITHUB_OUTPUT"
+          echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build release APKs
+        run: flutter build apk --release --split-per-abi --build-number=${{ steps.v.outputs.build }}
+
+      # For a Play testing track, if wanted. Same version and signing key.
+      - name: Build release app bundle
+        run: flutter build appbundle --release --build-number=${{ steps.v.outputs.build }}
+
+      - name: Rename to beta asset names
+        run: |
+          mkdir -p release
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk   release/fitns-beta-arm64-v8a.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk release/fitns-beta-armeabi-v7a.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk      release/fitns-beta-x86_64.apk
+          cp build/app/outputs/bundle/release/app-release.aab          release/fitns-beta-play.aab
+
+      # Without libsqlite3.so the app can't open its database, and an APK
+      # without the release signature could never be updated.
+      - name: Verify APKs
+        run: |
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          for apk in release/*.apk; do
+            abi="$(basename "$apk" .apk)"; abi="${abi#fitns-beta-}"
+            pkg="$("${build_tools}aapt2" dump packagename "$apk")"
+            [ "$pkg" = "com.trakvrs.fitns" ] \
+              || { echo "::error::$apk is $pkg, not com.trakvrs.fitns"; exit 1; }
+            # Here-strings, not `| grep -q`: grep quitting early can make the
+            # first command fail under pipefail.
+            files="$(unzip -l "$apk")"
+            grep -q "lib/$abi/libsqlite3.so" <<<"$files" \
+              || { echo "::error::$apk has no lib/$abi/libsqlite3.so"; exit 1; }
+            certs="$("${build_tools}apksigner" verify --print-certs "$apk")"
+            grep -q "CN=FITNS" <<<"$certs" \
+              || { echo "::error::$apk is not signed with the FITNS release key"; exit 1; }
+            echo "ok: $apk"
+          done
+          certs="$(jarsigner -verify -verbose -certs release/fitns-beta-play.aab)"
+          grep -q "CN=FITNS" <<<"$certs" \
+            || { echo "::error::fitns-beta-play.aab is not signed with the FITNS release key"; exit 1; }
+          echo "ok: release/fitns-beta-play.aab"
+
+      - name: Checksums
+        working-directory: release
+        run: sha256sum *.apk *.aab > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      # action-gh-release only edits an existing release and never moves its
+      # tag, so delete the old beta and its tag: every beta is a fresh
+      # release on this exact commit.
+      - name: Remove the previous beta release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release delete beta --cleanup-tag --yes || true
+
+      - name: Publish beta pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beta
+          name: "FITNS ${{ steps.v.outputs.version }} BETA (${{ steps.v.outputs.short }})"
+          prerelease: true
+          make_latest: false
+          target_commitish: ${{ github.sha }}
+          files: |
+            release/fitns-beta-arm64-v8a.apk
+            release/fitns-beta-armeabi-v7a.apk
+            release/fitns-beta-x86_64.apk
+            release/fitns-beta-play.aab
+            release/SHA256SUMS.txt
+          generate_release_notes: false
+          body: |
+            **FITNS ${{ steps.v.outputs.version }} BETA, built automatically from the `BETA` branch, commit ${{ steps.v.outputs.short }} (build ${{ steps.v.outputs.build }}).**
+
+            What's in it: see [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/BETA/CHANGELOG.md).
+
+            This is a work-in-progress build, not a stable release. Things can be broken.
+            This link always points at the latest beta: every push to `BETA` replaces it.
+
+            | Your device | Download |
+            |---|---|
+            | Most phones (2017+) · ⭐ **Recommended** | [`fitns-beta-arm64-v8a.apk`](https://github.com/${{ github.repository }}/releases/download/beta/fitns-beta-arm64-v8a.apk) |
+            | Older 32-bit phones | [`fitns-beta-armeabi-v7a.apk`](https://github.com/${{ github.repository }}/releases/download/beta/fitns-beta-armeabi-v7a.apk) |
+            | Emulators | [`fitns-beta-x86_64.apk`](https://github.com/${{ github.repository }}/releases/download/beta/fitns-beta-x86_64.apk) |
+
+            It installs over FITNS from GitHub and keeps your data. A FITNS from Google Play is signed differently: back up, uninstall, install this, restore.
+            Want stable and beta side by side? Take [FITNS Beta, the separate app](https://github.com/${{ github.repository }}/releases/tag/beta-sep).
+
+            Android only. Everything stays on your phone: the app has no internet permission.
+            Verify your download against `SHA256SUMS.txt`. `fitns-beta-play.aab` is for Play Console, it can't be installed directly.
+            For the stable release, see the [latest release](https://github.com/${{ github.repository }}/releases/latest).
