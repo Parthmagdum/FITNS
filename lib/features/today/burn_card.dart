@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/steps/auto_detect.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/training/burn.dart' show maxCountedWorkout;
 import '../../core/training/burn_target.dart';
@@ -284,7 +285,9 @@ class BurnSection extends ConsumerWidget {
                   activityIcon(a.kind),
                   a.kind.label,
                   a.kcal,
-                  note: '${a.minutes} min',
+                  note: isAutoNote(a.note)
+                      ? '${a.minutes} min · auto, steps count the rest'
+                      : '${a.minutes} min',
                   onDelete: () => _deleteActivity(context, ref, a),
                 ),
               const SizedBox(height: 4),

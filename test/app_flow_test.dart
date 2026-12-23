@@ -2442,6 +2442,14 @@ void main() {
         find.descendant(of: find.byType(AppBar), matching: find.text(title)),
         findsOneWidget,
       );
+      if (key == 'settings-activity') {
+        // Walks, runs, rides and sleep that log themselves, each a switch.
+        await scrollToMiddle(tester, find.byKey(const Key('auto-cycle')));
+        for (final k in ['auto-walk', 'auto-run', 'auto-cycle']) {
+          expect(find.byKey(Key(k)), findsOneWidget);
+        }
+        expect(find.byKey(const Key('auto-detect-sleep')), findsOneWidget);
+      }
       await tester.pageBack();
       await settle(tester);
     }
