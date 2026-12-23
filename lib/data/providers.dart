@@ -20,6 +20,7 @@ import '../core/platform/health_connect.dart';
 import '../core/platform/home_widget.dart';
 import '../core/progress.dart';
 import '../core/platform/photo_source.dart';
+import '../core/steps/auto_detect.dart';
 import '../core/steps/step_sensor.dart';
 import '../core/steps/step_tracker.dart';
 import '../core/steps/step_stats.dart' show stepCalories;
@@ -734,6 +735,16 @@ final autoSleepProvider = Provider<bool>(
 Future<void> setAutoSleep(WidgetRef ref, bool on) => ref
     .read(dbProvider)
     .updateSettings(SettingsCompanion(autoSleep: Value(on)));
+
+/// Walks, runs and bike rides that log themselves (Android's side).
+final autoDetectBridgeProvider = Provider<AutoDetectBridge>(
+  (ref) => const AutoDetectBridge(),
+);
+
+/// Which kinds log themselves, and whether they can (refreshed on resume).
+final autoDetectProvider = FutureProvider<AutoDetectState>(
+  (ref) => ref.watch(autoDetectBridgeProvider).state(),
+);
 
 /// What the water tracker in the notification bar should show right now.
 /// Null until the data it's made from has loaded.

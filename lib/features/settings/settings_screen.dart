@@ -51,6 +51,12 @@ const _searchable = <_Found>[
     words: 'background battery',
   ),
   (
+    title: 'Detect automatically',
+    page: 'Steps & activity',
+    route: '/settings/activity',
+    words: 'auto automatic detect walk run running bike ride cycling sleep',
+  ),
+  (
     title: 'Rest timer alerts',
     page: 'Workouts',
     route: '/settings/workouts',

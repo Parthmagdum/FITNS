@@ -1,0 +1,4 @@
+Beta 0.1.41-beta.1:
+- Walks and runs log themselves from your steps, no tap needed
+- Bike rides log themselves: FITNS notices pedalling and counts the ride
+- Switch each one, and sleep, on or off in Settings → Steps & activity

@@ -6,6 +6,7 @@ import 'core/dates.dart';
 import 'core/notifications/reminders.dart';
 import 'core/notifications/water_bar.dart';
 import 'core/sleep/auto_sleep.dart';
+import 'core/steps/auto_detect.dart';
 import 'core/platform/health_connect.dart';
 import 'core/platform/home_widget.dart';
 import 'core/routing/app_router.dart';
@@ -36,6 +37,7 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       water.listen(onLogged: _drainWater, onOpen: _openPage);
       _drainWater();
       _autoSleep();
+      _autoActivities();
       water.takeOpen().then((page) {
         if (page != null) _openPage(page);
       });
@@ -95,8 +97,10 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     _syncHealth();
     _drainWater();
     _autoSleep();
+    _autoActivities();
     // Usage access may have just been allowed.
     ref.invalidate(sleepTrackingProvider);
+    ref.invalidate(autoDetectProvider);
   }
 
   var _sleeping = false;
@@ -114,6 +118,31 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       await bookAutoSleep(db, breaks);
     } finally {
       _sleeping = false;
+    }
+  }
+
+  var _detecting = false;
+
+  /// Saves the walks and runs the phone found while FITNS was closed.
+  Future<void> _autoActivities() async {
+    if (_detecting || !mounted) return;
+    _detecting = true;
+    try {
+      final found = await ref.read(autoDetectBridgeProvider).drain();
+      if (found.isEmpty || !mounted) return;
+      final db = ref.read(dbProvider);
+      final weights = ref.read(weightHistoryProvider);
+      final settings = await db.getSettings();
+      await bookDetected(
+        db,
+        found,
+        weightGrams: weights.isEmpty ? null : weights.first.value,
+        heightMm: settings.heightMm,
+      );
+    } catch (_) {
+      // Already taken from Android: lost only if saving failed, rare.
+    } finally {
+      _detecting = false;
     }
   }
 

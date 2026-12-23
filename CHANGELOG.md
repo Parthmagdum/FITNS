@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.41-beta.1 — 2026-12-23 (beta)
+
+**Walks, runs and bike rides log themselves**
+- **Walks and runs**: the all-day step counter watches your pace minute
+  by minute. Ten minutes or more at a walking pace is logged as a walk,
+  five minutes or more at a running pace (140+ steps a minute) as a run,
+  with its time, steps and distance. Pottering about the house isn't
+  logged. The steps already count toward the day's burn, so a found walk
+  or run only adds what it burned beyond them.
+- **Bike rides**: when the phone starts moving, FITNS listens for 45
+  seconds with the Cycling page's own pedal counter. Pedalling starts a
+  ride, which counts until you've stopped for 5 minutes and is then saved
+  like any ride. Walking, buses and cars aren't counted, and checks that
+  find nothing wait longer before the next, to save battery. No GPS:
+  distance comes from the pedal turns.
+- **Nothing twice**: a found walk is skipped when a ride, a workout or
+  an activity you logged is already there; a ride you start by hand
+  takes over from a found one.
+- **A quiet notification** says what was logged, and found walks and
+  runs show under Calories burned on Today, marked auto.
+- **Switches**: Settings → Steps & activity → Detect automatically turns
+  walks, runs, bike rides and sleep on or off. It needs Count all day.
+
 ## 0.1.40-beta.1 — 2026-12-14 (beta)
 
 **Cycling and walking track again**
