@@ -124,6 +124,20 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "drainLog" -> result.success(StepLog.drain(this))
+                // Walks and runs that logged themselves (AutoDetect.kt).
+                "drainDetected" -> result.success(AutoDetect.drain(this))
+                "autoDetect" -> result.success(
+                    AutoDetect.settings(this) + mapOf(
+                        "service" to (StepLog.isAllDay(this) && StepCounterService.canCount(this)),
+                        "accelerometer" to (sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null),
+                    ),
+                )
+                "setAutoDetect" -> {
+                    val kind = call.argument<String>("kind") ?: ""
+                    val on = call.argument<Boolean>("on") ?: true
+                    AutoDetect.set(this, kind, on)
+                    result.success(null)
+                }
                 // Screen-off breaks, for automatic sleep (ScreenLog.kt).
                 "drainScreen" -> result.success(ScreenLog.drain(this) + ScreenLog.fromUsage(this))
                 "sleepStatus" -> result.success(

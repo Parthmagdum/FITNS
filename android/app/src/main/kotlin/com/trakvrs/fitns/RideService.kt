@@ -418,6 +418,42 @@ class RideService : Service(), SensorEventListener, LocationListener {
             f.edit().putString("rides", rides.toString()).commit()
         }
 
+        /**
+         * A ride FITNS noticed by itself ([MotionWatch]), set aside like a
+         * stopped ride for Dart to save. No GPS: its distance comes from
+         * the pedal turns. False if the list is full.
+         */
+        fun keepDetected(
+            context: Context,
+            startedAt: Long,
+            stoppedAt: Long,
+            revolutions: Long,
+            movingMs: Long,
+            cadence: Int,
+            gyro: Boolean,
+        ): Boolean {
+            val f = context.getSharedPreferences(FINISHED, Context.MODE_PRIVATE)
+            val rides = try {
+                org.json.JSONArray(f.getString("rides", "[]"))
+            } catch (e: Exception) {
+                org.json.JSONArray()
+            }
+            if (rides.length() >= MAX_FINISHED) return false
+            val json = org.json.JSONObject()
+            for (key in LONGS) json.put(key, 0L)
+            for (key in DOUBLES) json.put(key, 0.0)
+            for (key in FLAGS) json.put(key, false)
+            json.put("startedAt", startedAt)
+                .put("stoppedAt", stoppedAt)
+                .put("revolutions", revolutions)
+                .put("movingMs", movingMs)
+                .put("cadence", cadence)
+                .put("gyro", gyro)
+            rides.put(json)
+            f.edit().putString("rides", rides.toString()).commit()
+            return true
+        }
+
         /** Rides set aside by [keepFinished], oldest first, for Dart to save. */
         fun finished(context: Context): List<Map<String, Any>> {
             val f = context.getSharedPreferences(FINISHED, Context.MODE_PRIVATE)
