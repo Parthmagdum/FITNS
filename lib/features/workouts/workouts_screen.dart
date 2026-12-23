@@ -64,6 +64,8 @@ class WorkoutsScreen extends ConsumerWidget {
           ),
         const SizedBox(height: 12),
         const TrainingSetupCard(),
+        const SizedBox(height: 12),
+        const _MoreWays(),
         if (weekStreak([
               for (final h in history) h.workout.startedAt,
             ], DateTime.now())
@@ -346,6 +348,77 @@ class WorkoutSummaryCard extends ConsumerWidget {
             ),
           ),
           Icon(Icons.chevron_right, color: theme.muted),
+        ],
+      ),
+    );
+  }
+}
+
+/// Freestyle, guided breathing and the moments kept — side by side.
+class _MoreWays extends StatelessWidget {
+  const _MoreWays();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: _WayTile(
+          key: const Key('way-freestyle'),
+          icon: Icons.bolt,
+          label: 'Freestyle',
+          onTap: () => context.push('/freestyle'),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _WayTile(
+          key: const Key('way-breathing'),
+          icon: Icons.air,
+          label: 'Breathing',
+          onTap: () => context.push('/breathing'),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: _WayTile(
+          key: const Key('way-moments'),
+          icon: Icons.photo_library_outlined,
+          label: 'Moments',
+          onTap: () => context.push('/moments'),
+        ),
+      ),
+    ],
+  );
+}
+
+class _WayTile extends StatelessWidget {
+  const _WayTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SectionCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      child: Column(
+        children: [
+          Icon(icon, color: theme.accent),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelLarge,
+          ),
         ],
       ),
     );

@@ -42,6 +42,13 @@ class RideGps(
     var speedMps = 0.0
         private set
 
+    /**
+     * Called with each point the ride is measured through: the first fix,
+     * each one after a gap, and every counted step. [RideRoute] keeps them,
+     * so the ride's way can be drawn once it's saved.
+     */
+    var onPoint: ((latitude: Double, longitude: Double) -> Unit)? = null
+
     /** When the last usable fix came, or 0. */
     var lastFixMs = 0L
         private set
@@ -64,6 +71,7 @@ class RideGps(
             smoothLat = latitude
             smoothLon = longitude
             anchor(latitude, longitude, timeMs)
+            onPoint?.invoke(latitude, longitude)
             speedMps = 0.0
             return
         }
@@ -99,6 +107,7 @@ class RideGps(
         speedMps = now
         if (now > maxSpeedMps) maxSpeedMps = now
         anchor(smoothLat, smoothLon, timeMs)
+        onPoint?.invoke(smoothLat, smoothLon)
     }
 
     /** No fix for a while: the speed reads 0. */

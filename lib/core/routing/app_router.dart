@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/breathing/breathing_screen.dart';
+import '../../features/freestyle/freestyle_screen.dart';
+import '../../features/moments/moments_screen.dart';
 import '../../features/about/about_screen.dart';
 import '../../features/body/body_screen.dart';
 import '../../data/database.dart' show Meal;
@@ -168,6 +171,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const CyclingScreen(autoStart: true),
       ),
       GoRoute(path: '/water', builder: (_, _) => const WaterScreen()),
+      GoRoute(path: '/moments', builder: (_, _) => const MomentsScreen()),
+      GoRoute(path: '/breathing', builder: (_, _) => const BreathingScreen()),
+      GoRoute(path: '/freestyle', builder: (_, _) => const FreestyleScreen()),
       GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupScreen()),
     ],

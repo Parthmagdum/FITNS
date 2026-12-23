@@ -769,6 +769,11 @@ class BikeRides extends Table {
   IntColumn get revolutions => integer()();
   IntColumn get distanceMeters => integer()();
   IntColumn get kcal => integer()();
+
+  /// The way the ride went, from GPS: an encoded polyline (see
+  /// `core/cycling/route.dart`). Null without GPS, and for rides saved before
+  /// schema v25.
+  TextColumn get route => text().nullable()();
 }
 
 /// Kinds of activity logged by hand, with their typical effort in METs
@@ -785,6 +790,13 @@ enum ActivityKind {
   dancing('Dancing / Zumba', 5.5),
   hiking('Hiking / trekking', 6.0),
   yoga('Yoga / stretching', 2.5),
+
+  /// A freestyle session timed in FITNS: whatever the person felt like
+  /// doing. Schema v25 (stored by name, so no migration).
+  freestyle('Freestyle', 5.0),
+
+  /// A guided breathing session timed in FITNS.
+  breathing('Breathing exercise', 1.3),
   other('Other', 5.0);
 
   const ActivityKind(this.label, this.met);
@@ -807,4 +819,29 @@ class Activities extends Table {
   IntColumn get kcal => integer()();
   IntColumn get distanceMeters => integer().nullable()();
   TextColumn get note => text().nullable()();
+}
+
+/// A moment worth keeping: a photo taken after a workout (or any time),
+/// with what was done. The image lives in the app's private storage at
+/// [path], like a progress photo, so this row is left out of backups.
+/// Schema v25.
+@DataClassName('MomentRow')
+@TableIndex(name: 'moments_time', columns: {#takenAt})
+class Moments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get takenAt => dateTime()();
+  TextColumn get path => text()();
+
+  /// What was done — "Push day", "50 push-ups", "Evening ride".
+  TextColumn get title => text().withLength(min: 1, max: 80)();
+
+  /// The numbers under the title — "6 exercises · 42 min". Null: none.
+  TextColumn get detail => text().nullable()();
+
+  /// The workout it was taken after. Survives the workout being deleted.
+  IntColumn get workoutId => integer().nullable().references(
+    Workouts,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }

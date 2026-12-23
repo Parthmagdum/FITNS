@@ -11,6 +11,8 @@ import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../exercises/exercise_guide_sheet.dart';
+import '../moments/moments.dart';
+import '../moments/moments_screen.dart';
 import 'set_format.dart';
 import 'workout_art.dart';
 
@@ -113,6 +115,10 @@ class WorkoutDetailScreen extends ConsumerWidget {
                 ? null
                 : weightAt(ref.watch(weightHistoryProvider), w.startedAt),
           ),
+          if (!inProgress) ...[
+            const SizedBox(height: 12),
+            _Moments(detail: detail),
+          ],
           // An edit in progress may hold sets not yet saved; history shows
           // only what was done.
           for (final entry in detail.entries)
@@ -466,6 +472,87 @@ class _Summary extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// What a moment after [detail] is called: the reps when the whole workout
+/// was one exercise ("50 Push-ups"), else the workout's name.
+String workoutMomentTitle(WorkoutDetail detail) {
+  final done = [
+    for (final e in detail.entries)
+      if (e.sets.any((s) => s.done)) e,
+  ];
+  if (done.length == 1 && done.single.exercise.kind != ExerciseKind.duration) {
+    final reps = done.single.sets
+        .where((s) => s.done)
+        .fold<int>(0, (sum, s) => sum + (s.reps ?? 0));
+    if (reps > 0) return '$reps ${done.single.exercise.name}';
+  }
+  return detail.workout.name;
+}
+
+/// The numbers under a workout's moment: "3 exercises · 42 min".
+String workoutMomentDetail(WorkoutDetail detail) {
+  final w = detail.workout;
+  final exercises = detail.entries.where((e) => e.sets.any((s) => s.done));
+  final n = exercises.length;
+  final parts = [
+    '$n ${n == 1 ? 'exercise' : 'exercises'}',
+    if (w.endedAt case final DateTime end)
+      formatDuration(end.difference(w.startedAt)),
+  ];
+  return parts.join(' · ');
+}
+
+/// The workout's moments, and a button to capture one.
+class _Moments extends ConsumerWidget {
+  const _Moments({required this.detail});
+
+  final WorkoutDetail detail;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mine = [
+      for (final m in ref.watch(momentsProvider).valueOrNull ?? const [])
+        if (m.workoutId == detail.workout.id) m,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (mine.isNotEmpty) ...[
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: mine.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, i) => ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 96,
+                  child: Material(
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => MomentViewer(moment: mine[i]),
+                        ),
+                      ),
+                      child: MomentImage(mine[i], thumbnailWidth: 96),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        CaptureMomentButton(
+          title: workoutMomentTitle(detail),
+          detail: workoutMomentDetail(detail),
+          workoutId: detail.workout.id,
+        ),
+      ],
     );
   }
 }

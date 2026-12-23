@@ -1,0 +1,5 @@
+FITNS 1.1
+- Moments: save a photo with a title after a workout, ride or session
+- Ride routes: your GPS ride drawn as a path, still fully offline
+- Freestyle: time any open session and log it
+- Guided breathing: box, calm, recover and 4-7-8
