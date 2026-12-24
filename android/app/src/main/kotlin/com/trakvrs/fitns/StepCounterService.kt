@@ -28,7 +28,7 @@ import java.util.Calendar
  * Android's step counter only counts while some app has it registered, so
  * without this, steps walked with FITNS closed were simply lost. It runs as a
  * foreground service of type `health` (a silent, minimum-priority
- * notification) and writes readings to [StepLog] — at most every few minutes,
+ * notification) and writes readings to [StepLog] — at most once a minute,
  * plus one either side of midnight so each day gets its own steps.
  *
  * With the screen off the hardware batches readings for minutes at a time
@@ -213,7 +213,12 @@ class StepCounterService : Service(), SensorEventListener {
 
         /** Screen on: a couple of seconds, so a widget keeps up as you walk. */
         private const val LIVE_US = 2 * 1_000_000
-        private const val LOG_EVERY_MS = 5 * 60 * 1000L
+        
+        /**
+         * Often enough to see the pace of a walk or a run, so it can be
+         * noticed as a workout. A line is ~35 bytes, and only steps make one.
+         */
+        private const val LOG_EVERY_MS = 60 * 1000L
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 
         /** The sensor exists and activity recognition is granted. */

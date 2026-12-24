@@ -119,6 +119,9 @@ int setVolumeGrams(WorkoutSetRow s) => (s.weightGrams ?? 0) * (s.reps ?? 0);
     BikeRides,
     Activities,
     Moments,
+    StepSamples,
+    DetectedWorkouts,
+    Trips,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -128,7 +131,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -258,6 +261,22 @@ class AppDatabase extends _$AppDatabase {
       if (from < 25) {
         if (from >= 14) await m.addColumn(bikeRides, bikeRides.route);
         await m.createTable(moments);
+      }
+      if (from < 26) {
+        for (final column in <GeneratedColumn>[
+          settings.autoWorkouts,
+          settings.conectrAi,
+          settings.aiAnswers,
+          settings.conectrBackup,
+          settings.conectrTrips,
+        ]) {
+          await m.addColumn(settings, column);
+        }
+        await m.addColumn(stepWatermarks, stepWatermarks.total);
+        await m.createTable(stepSamples);
+        await m.createTable(detectedWorkouts);
+        await m.createTable(trips);
+        await m.createIndex(tripsTime);
       }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
@@ -405,6 +424,11 @@ class AppDatabase extends _$AppDatabase {
     // Children before parents, for the foreign keys.
     for (final table in <TableInfo>[
       moments,
+      trips,
+      detectedWorkouts,
+      stepSamples,
+      bikeRides,
+      activities,
       foodLogs,
       foods,
       waterLogs,
@@ -2086,6 +2110,13 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteActivity(int id) =>
       (delete(activities)..where((a) => a.id.equals(id))).go();
 
+  /// Activities started from [from] on, newest first.
+  Stream<List<ActivityRow>> watchActivitiesSince(DateTime from) =>
+      (select(activities)
+            ..where((a) => a.startedAt.isBiggerOrEqualValue(from))
+            ..orderBy([(a) => OrderingTerm.desc(a.startedAt)]))
+          .watch();
+
   /// Activities started on [day], oldest first.
   Stream<List<ActivityRow>> watchActivitiesOn(DateTime day) =>
       (select(activities)
@@ -2449,9 +2480,111 @@ class AppDatabase extends _$AppDatabase {
         id: const Value(1),
         counter: counter,
         readAt: at,
+        total: Value((mark?.total ?? 0) + delta),
       ),
     );
+    await _sampleSteps(at, (mark?.total ?? 0) + delta);
   });
+
+  /// Remembers the running total once a minute for the workout detector,
+  /// and forgets what's too old to be news.
+  Future<void> _sampleSteps(DateTime at, int total) async {
+    final last =
+        await (select(stepSamples)
+              ..orderBy([(s) => OrderingTerm.desc(s.at)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (last != null && at.difference(last.at) < const Duration(seconds: 50)) {
+      return;
+    }
+    await into(
+      stepSamples,
+    ).insertOnConflictUpdate(StepSamplesCompanion.insert(at: at, total: total));
+    await (delete(stepSamples)..where(
+          (s) => s.at.isSmallerThanValue(at.subtract(const Duration(days: 2))),
+        ))
+        .go();
+  }
+
+  Future<List<StepSampleRow>> recentStepSamples() =>
+      (select(stepSamples)..orderBy([(s) => OrderingTerm.asc(s.at)])).get();
+
+  // ── Workouts noticed by themselves ──────────────────────────────────────
+
+  Stream<List<DetectedWorkoutRow>> watchDetected() =>
+      (select(detectedWorkouts)
+            ..where((d) => d.status.equalsValue(DetectedStatus.waiting))
+            ..orderBy([(d) => OrderingTerm.desc(d.startedAt)]))
+          .watch();
+
+  /// Whether anything already logged — a workout, a ride, an activity, or
+  /// an earlier detection, whatever was said to it — overlaps [from]–[to].
+  Future<bool> trainedBetween(DateTime from, DateTime to) async {
+    bool overlaps(DateTime a, DateTime b) => a.isBefore(to) && b.isAfter(from);
+    final near = from.subtract(const Duration(days: 1));
+    final done = await (select(
+      workouts,
+    )..where((w) => w.startedAt.isBetweenValues(near, to))).get();
+    if (done.any((w) => overlaps(w.startedAt, w.endedAt ?? to))) return true;
+    final rides = await (select(
+      bikeRides,
+    )..where((r) => r.startedAt.isBetweenValues(near, to))).get();
+    if (rides.any((r) => overlaps(r.startedAt, r.endedAt))) return true;
+    final logged = await (select(
+      activities,
+    )..where((a) => a.startedAt.isBetweenValues(near, to))).get();
+    if (logged.any(
+      (a) =>
+          overlaps(a.startedAt, a.startedAt.add(Duration(minutes: a.minutes))),
+    )) {
+      return true;
+    }
+    final seen = await (select(
+      detectedWorkouts,
+    )..where((d) => d.startedAt.isBetweenValues(near, to))).get();
+    return seen.any((d) => overlaps(d.startedAt, d.endedAt));
+  }
+
+  /// Offers a workout, unless that time is already accounted for. Returns
+  /// whether it was new.
+  Future<bool> addDetected(DetectedWorkoutsCompanion found) =>
+      transaction(() async {
+        if (await trainedBetween(found.startedAt.value, found.endedAt.value)) {
+          return false;
+        }
+        await into(detectedWorkouts).insert(found);
+        return true;
+      });
+
+  Future<void> answerDetected(int id, DetectedStatus status) =>
+      (update(detectedWorkouts)..where((d) => d.id.equals(id))).write(
+        DetectedWorkoutsCompanion(status: Value(status)),
+      );
+
+  // ── Trips from ExoMaps ──────────────────────────────────────────────────
+
+  Stream<List<TripRow>> watchTrips() =>
+      (select(trips)..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
+
+  Stream<TripRow?> watchTrip(String id) =>
+      (select(trips)..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  /// Saves [rows], replacing ones already here. Returns the new ones.
+  Future<List<TripRow>> saveTrips(List<TripRow> rows) => transaction(() async {
+    final known = {
+      for (final id in await (selectOnly(
+        trips,
+      )..addColumns([trips.id])).map((r) => r.read(trips.id)!).get())
+        id,
+    };
+    await batch((b) => b.insertAllOnConflictUpdate(trips, rows));
+    return [
+      for (final r in rows)
+        if (!known.contains(r.id)) r,
+    ];
+  });
+
+  Future<void> deleteTrips() => delete(trips).go();
 
   /// Health Connect's daily step totals, by `dayKey`: each day becomes the
   /// larger of the two counts, so importing never lowers one. Returns how

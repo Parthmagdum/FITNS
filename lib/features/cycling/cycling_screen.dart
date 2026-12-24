@@ -497,7 +497,7 @@ class _RideTile extends ConsumerWidget {
           padding: const EdgeInsets.only(right: 20),
           decoration: BoxDecoration(
             color: theme.colorScheme.errorContainer,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+            borderRadius: BorderRadius.circular(AppLook.of(context).cardRadius),
           ),
           child: Icon(
             Icons.delete_outline,

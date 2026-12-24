@@ -697,6 +697,78 @@ class $SettingsTable extends Settings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _autoWorkoutsMeta = const VerificationMeta(
+    'autoWorkouts',
+  );
+  @override
+  late final GeneratedColumn<bool> autoWorkouts = GeneratedColumn<bool>(
+    'auto_workouts',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_workouts" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _conectrAiMeta = const VerificationMeta(
+    'conectrAi',
+  );
+  @override
+  late final GeneratedColumn<bool> conectrAi = GeneratedColumn<bool>(
+    'conectr_ai',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("conectr_ai" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _aiAnswersMeta = const VerificationMeta(
+    'aiAnswers',
+  );
+  @override
+  late final GeneratedColumn<String> aiAnswers = GeneratedColumn<String>(
+    'ai_answers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _conectrBackupMeta = const VerificationMeta(
+    'conectrBackup',
+  );
+  @override
+  late final GeneratedColumn<bool> conectrBackup = GeneratedColumn<bool>(
+    'conectr_backup',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("conectr_backup" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _conectrTripsMeta = const VerificationMeta(
+    'conectrTrips',
+  );
+  @override
+  late final GeneratedColumn<bool> conectrTrips = GeneratedColumn<bool>(
+    'conectr_trips',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("conectr_trips" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -756,6 +828,11 @@ class $SettingsTable extends Settings
     restRing,
     accentColor,
     musicTracks,
+    autoWorkouts,
+    conectrAi,
+    aiAnswers,
+    conectrBackup,
+    conectrTrips,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1192,6 +1269,45 @@ class $SettingsTable extends Settings
         ),
       );
     }
+    if (data.containsKey('auto_workouts')) {
+      context.handle(
+        _autoWorkoutsMeta,
+        autoWorkouts.isAcceptableOrUnknown(
+          data['auto_workouts']!,
+          _autoWorkoutsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('conectr_ai')) {
+      context.handle(
+        _conectrAiMeta,
+        conectrAi.isAcceptableOrUnknown(data['conectr_ai']!, _conectrAiMeta),
+      );
+    }
+    if (data.containsKey('ai_answers')) {
+      context.handle(
+        _aiAnswersMeta,
+        aiAnswers.isAcceptableOrUnknown(data['ai_answers']!, _aiAnswersMeta),
+      );
+    }
+    if (data.containsKey('conectr_backup')) {
+      context.handle(
+        _conectrBackupMeta,
+        conectrBackup.isAcceptableOrUnknown(
+          data['conectr_backup']!,
+          _conectrBackupMeta,
+        ),
+      );
+    }
+    if (data.containsKey('conectr_trips')) {
+      context.handle(
+        _conectrTripsMeta,
+        conectrTrips.isAcceptableOrUnknown(
+          data['conectr_trips']!,
+          _conectrTripsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1439,6 +1555,26 @@ class $SettingsTable extends Settings
         DriftSqlType.string,
         data['${effectivePrefix}music_tracks'],
       ),
+      autoWorkouts: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_workouts'],
+      )!,
+      conectrAi: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}conectr_ai'],
+      )!,
+      aiAnswers: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ai_answers'],
+      )!,
+      conectrBackup: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}conectr_backup'],
+      )!,
+      conectrTrips: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}conectr_trips'],
+      )!,
     );
   }
 
@@ -1474,8 +1610,9 @@ class $SettingsTable extends Settings
 class SettingRow extends DataClass implements Insertable<SettingRow> {
   final int id;
 
-  /// `system`, `light` or `dark` — a [ThemeMode] name — or `glass`, the
-  /// Liquid Glass look (always dark).
+  /// The look and its mode, as `StyleChoice.stored`: `classic:light`,
+  /// `noir:system`, `glass:dark`. Older values (`light`, `glass`, `forest`…)
+  /// are still read.
   final String themeMode;
   final UnitSystem unitSystem;
 
@@ -1629,7 +1766,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   /// Whether the hold menu also offers the pages (Go to).
   final bool holdTabs;
 
-  /// What Glass sits on: a [GlassBackdrop] name.
+  /// What Glass sat on, a [GlassBackdrop] name. Unused since Glass is
+  /// always black, as in XPENC; kept so nobody's pick is lost.
   final String glassBackdrop;
 
   /// Rest ends with the phone's alarm sound — on the alarm volume, which a
@@ -1643,6 +1781,25 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   /// Links to files on this phone, so they're left out of backups.
   /// Schema v12.
   final String? musicTracks;
+
+  /// Notice walks and runs from the step counter's rhythm, and offer to
+  /// log them. Schema v26, like the rest of this group.
+  final bool autoWorkouts;
+
+  /// Hand CONECTR a summary for the user's AI apps, and show what they
+  /// suggest. Off until turned on: it leaves the phone through CONECTR.
+  final bool conectrAi;
+
+  /// What was said to AI suggestions (id → applied, rejected or failed), as
+  /// JSON: one already answered never comes back, even if CONECTR was away
+  /// when the answer was given. Only the latest are kept.
+  final String aiAnswers;
+
+  /// Keep a backup in Download/BACKUP FITNS for CONECTR to sync.
+  final bool conectrBackup;
+
+  /// Bring walks and rides recorded in ExoMaps over, through CONECTR.
+  final bool conectrTrips;
   const SettingRow({
     required this.id,
     required this.themeMode,
@@ -1701,6 +1858,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     required this.restRing,
     required this.accentColor,
     this.musicTracks,
+    required this.autoWorkouts,
+    required this.conectrAi,
+    required this.aiAnswers,
+    required this.conectrBackup,
+    required this.conectrTrips,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1818,6 +1980,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     if (!nullToAbsent || musicTracks != null) {
       map['music_tracks'] = Variable<String>(musicTracks);
     }
+    map['auto_workouts'] = Variable<bool>(autoWorkouts);
+    map['conectr_ai'] = Variable<bool>(conectrAi);
+    map['ai_answers'] = Variable<String>(aiAnswers);
+    map['conectr_backup'] = Variable<bool>(conectrBackup);
+    map['conectr_trips'] = Variable<bool>(conectrTrips);
     return map;
   }
 
@@ -1924,6 +2091,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       musicTracks: musicTracks == null && nullToAbsent
           ? const Value.absent()
           : Value(musicTracks),
+      autoWorkouts: Value(autoWorkouts),
+      conectrAi: Value(conectrAi),
+      aiAnswers: Value(aiAnswers),
+      conectrBackup: Value(conectrBackup),
+      conectrTrips: Value(conectrTrips),
     );
   }
 
@@ -2018,6 +2190,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       restRing: serializer.fromJson<bool>(json['restRing']),
       accentColor: serializer.fromJson<String>(json['accentColor']),
       musicTracks: serializer.fromJson<String?>(json['musicTracks']),
+      autoWorkouts: serializer.fromJson<bool>(json['autoWorkouts']),
+      conectrAi: serializer.fromJson<bool>(json['conectrAi']),
+      aiAnswers: serializer.fromJson<String>(json['aiAnswers']),
+      conectrBackup: serializer.fromJson<bool>(json['conectrBackup']),
+      conectrTrips: serializer.fromJson<bool>(json['conectrTrips']),
     );
   }
   @override
@@ -2091,6 +2268,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       'restRing': serializer.toJson<bool>(restRing),
       'accentColor': serializer.toJson<String>(accentColor),
       'musicTracks': serializer.toJson<String?>(musicTracks),
+      'autoWorkouts': serializer.toJson<bool>(autoWorkouts),
+      'conectrAi': serializer.toJson<bool>(conectrAi),
+      'aiAnswers': serializer.toJson<String>(aiAnswers),
+      'conectrBackup': serializer.toJson<bool>(conectrBackup),
+      'conectrTrips': serializer.toJson<bool>(conectrTrips),
     };
   }
 
@@ -2152,6 +2334,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     bool? restRing,
     String? accentColor,
     Value<String?> musicTracks = const Value.absent(),
+    bool? autoWorkouts,
+    bool? conectrAi,
+    String? aiAnswers,
+    bool? conectrBackup,
+    bool? conectrTrips,
   }) => SettingRow(
     id: id ?? this.id,
     themeMode: themeMode ?? this.themeMode,
@@ -2236,6 +2423,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     restRing: restRing ?? this.restRing,
     accentColor: accentColor ?? this.accentColor,
     musicTracks: musicTracks.present ? musicTracks.value : this.musicTracks,
+    autoWorkouts: autoWorkouts ?? this.autoWorkouts,
+    conectrAi: conectrAi ?? this.conectrAi,
+    aiAnswers: aiAnswers ?? this.aiAnswers,
+    conectrBackup: conectrBackup ?? this.conectrBackup,
+    conectrTrips: conectrTrips ?? this.conectrTrips,
   );
   SettingRow copyWithCompanion(SettingsCompanion data) {
     return SettingRow(
@@ -2380,6 +2572,17 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       musicTracks: data.musicTracks.present
           ? data.musicTracks.value
           : this.musicTracks,
+      autoWorkouts: data.autoWorkouts.present
+          ? data.autoWorkouts.value
+          : this.autoWorkouts,
+      conectrAi: data.conectrAi.present ? data.conectrAi.value : this.conectrAi,
+      aiAnswers: data.aiAnswers.present ? data.aiAnswers.value : this.aiAnswers,
+      conectrBackup: data.conectrBackup.present
+          ? data.conectrBackup.value
+          : this.conectrBackup,
+      conectrTrips: data.conectrTrips.present
+          ? data.conectrTrips.value
+          : this.conectrTrips,
     );
   }
 
@@ -2442,7 +2645,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ..write('glassBackdrop: $glassBackdrop, ')
           ..write('restRing: $restRing, ')
           ..write('accentColor: $accentColor, ')
-          ..write('musicTracks: $musicTracks')
+          ..write('musicTracks: $musicTracks, ')
+          ..write('autoWorkouts: $autoWorkouts, ')
+          ..write('conectrAi: $conectrAi, ')
+          ..write('aiAnswers: $aiAnswers, ')
+          ..write('conectrBackup: $conectrBackup, ')
+          ..write('conectrTrips: $conectrTrips')
           ..write(')'))
         .toString();
   }
@@ -2506,6 +2714,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     restRing,
     accentColor,
     musicTracks,
+    autoWorkouts,
+    conectrAi,
+    aiAnswers,
+    conectrBackup,
+    conectrTrips,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2567,7 +2780,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           other.glassBackdrop == this.glassBackdrop &&
           other.restRing == this.restRing &&
           other.accentColor == this.accentColor &&
-          other.musicTracks == this.musicTracks);
+          other.musicTracks == this.musicTracks &&
+          other.autoWorkouts == this.autoWorkouts &&
+          other.conectrAi == this.conectrAi &&
+          other.aiAnswers == this.aiAnswers &&
+          other.conectrBackup == this.conectrBackup &&
+          other.conectrTrips == this.conectrTrips);
 }
 
 class SettingsCompanion extends UpdateCompanion<SettingRow> {
@@ -2628,6 +2846,11 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   final Value<bool> restRing;
   final Value<String> accentColor;
   final Value<String?> musicTracks;
+  final Value<bool> autoWorkouts;
+  final Value<bool> conectrAi;
+  final Value<String> aiAnswers;
+  final Value<bool> conectrBackup;
+  final Value<bool> conectrTrips;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.themeMode = const Value.absent(),
@@ -2686,6 +2909,11 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.restRing = const Value.absent(),
     this.accentColor = const Value.absent(),
     this.musicTracks = const Value.absent(),
+    this.autoWorkouts = const Value.absent(),
+    this.conectrAi = const Value.absent(),
+    this.aiAnswers = const Value.absent(),
+    this.conectrBackup = const Value.absent(),
+    this.conectrTrips = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -2745,6 +2973,11 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.restRing = const Value.absent(),
     this.accentColor = const Value.absent(),
     this.musicTracks = const Value.absent(),
+    this.autoWorkouts = const Value.absent(),
+    this.conectrAi = const Value.absent(),
+    this.aiAnswers = const Value.absent(),
+    this.conectrBackup = const Value.absent(),
+    this.conectrTrips = const Value.absent(),
   });
   static Insertable<SettingRow> custom({
     Expression<int>? id,
@@ -2804,6 +3037,11 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Expression<bool>? restRing,
     Expression<String>? accentColor,
     Expression<String>? musicTracks,
+    Expression<bool>? autoWorkouts,
+    Expression<bool>? conectrAi,
+    Expression<String>? aiAnswers,
+    Expression<bool>? conectrBackup,
+    Expression<bool>? conectrTrips,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2873,6 +3111,11 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       if (restRing != null) 'rest_ring': restRing,
       if (accentColor != null) 'accent_color': accentColor,
       if (musicTracks != null) 'music_tracks': musicTracks,
+      if (autoWorkouts != null) 'auto_workouts': autoWorkouts,
+      if (conectrAi != null) 'conectr_ai': conectrAi,
+      if (aiAnswers != null) 'ai_answers': aiAnswers,
+      if (conectrBackup != null) 'conectr_backup': conectrBackup,
+      if (conectrTrips != null) 'conectr_trips': conectrTrips,
     });
   }
 
@@ -2934,6 +3177,11 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Value<bool>? restRing,
     Value<String>? accentColor,
     Value<String?>? musicTracks,
+    Value<bool>? autoWorkouts,
+    Value<bool>? conectrAi,
+    Value<String>? aiAnswers,
+    Value<bool>? conectrBackup,
+    Value<bool>? conectrTrips,
   }) {
     return SettingsCompanion(
       id: id ?? this.id,
@@ -2998,6 +3246,11 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       restRing: restRing ?? this.restRing,
       accentColor: accentColor ?? this.accentColor,
       musicTracks: musicTracks ?? this.musicTracks,
+      autoWorkouts: autoWorkouts ?? this.autoWorkouts,
+      conectrAi: conectrAi ?? this.conectrAi,
+      aiAnswers: aiAnswers ?? this.aiAnswers,
+      conectrBackup: conectrBackup ?? this.conectrBackup,
+      conectrTrips: conectrTrips ?? this.conectrTrips,
     );
   }
 
@@ -3197,6 +3450,21 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     if (musicTracks.present) {
       map['music_tracks'] = Variable<String>(musicTracks.value);
     }
+    if (autoWorkouts.present) {
+      map['auto_workouts'] = Variable<bool>(autoWorkouts.value);
+    }
+    if (conectrAi.present) {
+      map['conectr_ai'] = Variable<bool>(conectrAi.value);
+    }
+    if (aiAnswers.present) {
+      map['ai_answers'] = Variable<String>(aiAnswers.value);
+    }
+    if (conectrBackup.present) {
+      map['conectr_backup'] = Variable<bool>(conectrBackup.value);
+    }
+    if (conectrTrips.present) {
+      map['conectr_trips'] = Variable<bool>(conectrTrips.value);
+    }
     return map;
   }
 
@@ -3259,7 +3527,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           ..write('glassBackdrop: $glassBackdrop, ')
           ..write('restRing: $restRing, ')
           ..write('accentColor: $accentColor, ')
-          ..write('musicTracks: $musicTracks')
+          ..write('musicTracks: $musicTracks, ')
+          ..write('autoWorkouts: $autoWorkouts, ')
+          ..write('conectrAi: $conectrAi, ')
+          ..write('aiAnswers: $aiAnswers, ')
+          ..write('conectrBackup: $conectrBackup, ')
+          ..write('conectrTrips: $conectrTrips')
           ..write(')'))
         .toString();
   }
@@ -7406,8 +7679,18 @@ class $StepWatermarksTable extends StepWatermarks
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _totalMeta = const VerificationMeta('total');
   @override
-  List<GeneratedColumn> get $columns => [id, counter, readAt];
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+    'total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, counter, readAt, total];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -7439,6 +7722,12 @@ class $StepWatermarksTable extends StepWatermarks
     } else if (isInserting) {
       context.missing(_readAtMeta);
     }
+    if (data.containsKey('total')) {
+      context.handle(
+        _totalMeta,
+        total.isAcceptableOrUnknown(data['total']!, _totalMeta),
+      );
+    }
     return context;
   }
 
@@ -7460,6 +7749,10 @@ class $StepWatermarksTable extends StepWatermarks
         DriftSqlType.dateTime,
         data['${effectivePrefix}read_at'],
       )!,
+      total: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total'],
+      )!,
     );
   }
 
@@ -7474,10 +7767,15 @@ class StepWatermarkRow extends DataClass
   final int id;
   final int counter;
   final DateTime readAt;
+
+  /// Every step ever booked on this phone. Unlike [counter] it never goes
+  /// back to zero, so [StepSamples] can be compared. Schema v26.
+  final int total;
   const StepWatermarkRow({
     required this.id,
     required this.counter,
     required this.readAt,
+    required this.total,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7485,6 +7783,7 @@ class StepWatermarkRow extends DataClass
     map['id'] = Variable<int>(id);
     map['counter'] = Variable<int>(counter);
     map['read_at'] = Variable<DateTime>(readAt);
+    map['total'] = Variable<int>(total);
     return map;
   }
 
@@ -7493,6 +7792,7 @@ class StepWatermarkRow extends DataClass
       id: Value(id),
       counter: Value(counter),
       readAt: Value(readAt),
+      total: Value(total),
     );
   }
 
@@ -7505,6 +7805,7 @@ class StepWatermarkRow extends DataClass
       id: serializer.fromJson<int>(json['id']),
       counter: serializer.fromJson<int>(json['counter']),
       readAt: serializer.fromJson<DateTime>(json['readAt']),
+      total: serializer.fromJson<int>(json['total']),
     );
   }
   @override
@@ -7514,20 +7815,27 @@ class StepWatermarkRow extends DataClass
       'id': serializer.toJson<int>(id),
       'counter': serializer.toJson<int>(counter),
       'readAt': serializer.toJson<DateTime>(readAt),
+      'total': serializer.toJson<int>(total),
     };
   }
 
-  StepWatermarkRow copyWith({int? id, int? counter, DateTime? readAt}) =>
-      StepWatermarkRow(
-        id: id ?? this.id,
-        counter: counter ?? this.counter,
-        readAt: readAt ?? this.readAt,
-      );
+  StepWatermarkRow copyWith({
+    int? id,
+    int? counter,
+    DateTime? readAt,
+    int? total,
+  }) => StepWatermarkRow(
+    id: id ?? this.id,
+    counter: counter ?? this.counter,
+    readAt: readAt ?? this.readAt,
+    total: total ?? this.total,
+  );
   StepWatermarkRow copyWithCompanion(StepWatermarksCompanion data) {
     return StepWatermarkRow(
       id: data.id.present ? data.id.value : this.id,
       counter: data.counter.present ? data.counter.value : this.counter,
       readAt: data.readAt.present ? data.readAt.value : this.readAt,
+      total: data.total.present ? data.total.value : this.total,
     );
   }
 
@@ -7536,46 +7844,53 @@ class StepWatermarkRow extends DataClass
     return (StringBuffer('StepWatermarkRow(')
           ..write('id: $id, ')
           ..write('counter: $counter, ')
-          ..write('readAt: $readAt')
+          ..write('readAt: $readAt, ')
+          ..write('total: $total')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, counter, readAt);
+  int get hashCode => Object.hash(id, counter, readAt, total);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StepWatermarkRow &&
           other.id == this.id &&
           other.counter == this.counter &&
-          other.readAt == this.readAt);
+          other.readAt == this.readAt &&
+          other.total == this.total);
 }
 
 class StepWatermarksCompanion extends UpdateCompanion<StepWatermarkRow> {
   final Value<int> id;
   final Value<int> counter;
   final Value<DateTime> readAt;
+  final Value<int> total;
   const StepWatermarksCompanion({
     this.id = const Value.absent(),
     this.counter = const Value.absent(),
     this.readAt = const Value.absent(),
+    this.total = const Value.absent(),
   });
   StepWatermarksCompanion.insert({
     this.id = const Value.absent(),
     required int counter,
     required DateTime readAt,
+    this.total = const Value.absent(),
   }) : counter = Value(counter),
        readAt = Value(readAt);
   static Insertable<StepWatermarkRow> custom({
     Expression<int>? id,
     Expression<int>? counter,
     Expression<DateTime>? readAt,
+    Expression<int>? total,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (counter != null) 'counter': counter,
       if (readAt != null) 'read_at': readAt,
+      if (total != null) 'total': total,
     });
   }
 
@@ -7583,11 +7898,13 @@ class StepWatermarksCompanion extends UpdateCompanion<StepWatermarkRow> {
     Value<int>? id,
     Value<int>? counter,
     Value<DateTime>? readAt,
+    Value<int>? total,
   }) {
     return StepWatermarksCompanion(
       id: id ?? this.id,
       counter: counter ?? this.counter,
       readAt: readAt ?? this.readAt,
+      total: total ?? this.total,
     );
   }
 
@@ -7603,6 +7920,9 @@ class StepWatermarksCompanion extends UpdateCompanion<StepWatermarkRow> {
     if (readAt.present) {
       map['read_at'] = Variable<DateTime>(readAt.value);
     }
+    if (total.present) {
+      map['total'] = Variable<int>(total.value);
+    }
     return map;
   }
 
@@ -7611,7 +7931,8 @@ class StepWatermarksCompanion extends UpdateCompanion<StepWatermarkRow> {
     return (StringBuffer('StepWatermarksCompanion(')
           ..write('id: $id, ')
           ..write('counter: $counter, ')
-          ..write('readAt: $readAt')
+          ..write('readAt: $readAt, ')
+          ..write('total: $total')
           ..write(')'))
         .toString();
   }
@@ -12168,6 +12489,1307 @@ class MomentsCompanion extends UpdateCompanion<MomentRow> {
   }
 }
 
+class $StepSamplesTable extends StepSamples
+    with TableInfo<$StepSamplesTable, StepSampleRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StepSamplesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<DateTime> at = GeneratedColumn<DateTime>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalMeta = const VerificationMeta('total');
+  @override
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+    'total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [at, total];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'step_samples';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StepSampleRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('total')) {
+      context.handle(
+        _totalMeta,
+        total.isAcceptableOrUnknown(data['total']!, _totalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {at};
+  @override
+  StepSampleRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StepSampleRow(
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}at'],
+      )!,
+      total: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total'],
+      )!,
+    );
+  }
+
+  @override
+  $StepSamplesTable createAlias(String alias) {
+    return $StepSamplesTable(attachedDatabase, alias);
+  }
+}
+
+class StepSampleRow extends DataClass implements Insertable<StepSampleRow> {
+  final DateTime at;
+  final int total;
+  const StepSampleRow({required this.at, required this.total});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['at'] = Variable<DateTime>(at);
+    map['total'] = Variable<int>(total);
+    return map;
+  }
+
+  StepSamplesCompanion toCompanion(bool nullToAbsent) {
+    return StepSamplesCompanion(at: Value(at), total: Value(total));
+  }
+
+  factory StepSampleRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StepSampleRow(
+      at: serializer.fromJson<DateTime>(json['at']),
+      total: serializer.fromJson<int>(json['total']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'at': serializer.toJson<DateTime>(at),
+      'total': serializer.toJson<int>(total),
+    };
+  }
+
+  StepSampleRow copyWith({DateTime? at, int? total}) =>
+      StepSampleRow(at: at ?? this.at, total: total ?? this.total);
+  StepSampleRow copyWithCompanion(StepSamplesCompanion data) {
+    return StepSampleRow(
+      at: data.at.present ? data.at.value : this.at,
+      total: data.total.present ? data.total.value : this.total,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StepSampleRow(')
+          ..write('at: $at, ')
+          ..write('total: $total')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(at, total);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StepSampleRow &&
+          other.at == this.at &&
+          other.total == this.total);
+}
+
+class StepSamplesCompanion extends UpdateCompanion<StepSampleRow> {
+  final Value<DateTime> at;
+  final Value<int> total;
+  final Value<int> rowid;
+  const StepSamplesCompanion({
+    this.at = const Value.absent(),
+    this.total = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StepSamplesCompanion.insert({
+    required DateTime at,
+    required int total,
+    this.rowid = const Value.absent(),
+  }) : at = Value(at),
+       total = Value(total);
+  static Insertable<StepSampleRow> custom({
+    Expression<DateTime>? at,
+    Expression<int>? total,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (at != null) 'at': at,
+      if (total != null) 'total': total,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StepSamplesCompanion copyWith({
+    Value<DateTime>? at,
+    Value<int>? total,
+    Value<int>? rowid,
+  }) {
+    return StepSamplesCompanion(
+      at: at ?? this.at,
+      total: total ?? this.total,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (at.present) {
+      map['at'] = Variable<DateTime>(at.value);
+    }
+    if (total.present) {
+      map['total'] = Variable<int>(total.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StepSamplesCompanion(')
+          ..write('at: $at, ')
+          ..write('total: $total, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DetectedWorkoutsTable extends DetectedWorkouts
+    with TableInfo<$DetectedWorkoutsTable, DetectedWorkoutRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DetectedWorkoutsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ActivityKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ActivityKind>($DetectedWorkoutsTable.$converterkind);
+  static const VerificationMeta _minutesMeta = const VerificationMeta(
+    'minutes',
+  );
+  @override
+  late final GeneratedColumn<int> minutes = GeneratedColumn<int>(
+    'minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stepsMeta = const VerificationMeta('steps');
+  @override
+  late final GeneratedColumn<int> steps = GeneratedColumn<int>(
+    'steps',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _distanceMetersMeta = const VerificationMeta(
+    'distanceMeters',
+  );
+  @override
+  late final GeneratedColumn<int> distanceMeters = GeneratedColumn<int>(
+    'distance_meters',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DetectedStatus, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(DetectedStatus.waiting.name),
+      ).withConverter<DetectedStatus>($DetectedWorkoutsTable.$converterstatus);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    startedAt,
+    endedAt,
+    kind,
+    minutes,
+    steps,
+    distanceMeters,
+    status,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'detected_workouts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DetectedWorkoutRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endedAtMeta);
+    }
+    if (data.containsKey('minutes')) {
+      context.handle(
+        _minutesMeta,
+        minutes.isAcceptableOrUnknown(data['minutes']!, _minutesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_minutesMeta);
+    }
+    if (data.containsKey('steps')) {
+      context.handle(
+        _stepsMeta,
+        steps.isAcceptableOrUnknown(data['steps']!, _stepsMeta),
+      );
+    }
+    if (data.containsKey('distance_meters')) {
+      context.handle(
+        _distanceMetersMeta,
+        distanceMeters.isAcceptableOrUnknown(
+          data['distance_meters']!,
+          _distanceMetersMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DetectedWorkoutRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DetectedWorkoutRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      )!,
+      kind: $DetectedWorkoutsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      minutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minutes'],
+      )!,
+      steps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}steps'],
+      ),
+      distanceMeters: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}distance_meters'],
+      ),
+      status: $DetectedWorkoutsTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $DetectedWorkoutsTable createAlias(String alias) {
+    return $DetectedWorkoutsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ActivityKind, String, String> $converterkind =
+      const EnumNameConverter<ActivityKind>(ActivityKind.values);
+  static JsonTypeConverter2<DetectedStatus, String, String> $converterstatus =
+      const EnumNameConverter<DetectedStatus>(DetectedStatus.values);
+}
+
+class DetectedWorkoutRow extends DataClass
+    implements Insertable<DetectedWorkoutRow> {
+  final int id;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final ActivityKind kind;
+  final int minutes;
+
+  /// Null for a ride.
+  final int? steps;
+  final int? distanceMeters;
+  final DetectedStatus status;
+  const DetectedWorkoutRow({
+    required this.id,
+    required this.startedAt,
+    required this.endedAt,
+    required this.kind,
+    required this.minutes,
+    this.steps,
+    this.distanceMeters,
+    required this.status,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['ended_at'] = Variable<DateTime>(endedAt);
+    {
+      map['kind'] = Variable<String>(
+        $DetectedWorkoutsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['minutes'] = Variable<int>(minutes);
+    if (!nullToAbsent || steps != null) {
+      map['steps'] = Variable<int>(steps);
+    }
+    if (!nullToAbsent || distanceMeters != null) {
+      map['distance_meters'] = Variable<int>(distanceMeters);
+    }
+    {
+      map['status'] = Variable<String>(
+        $DetectedWorkoutsTable.$converterstatus.toSql(status),
+      );
+    }
+    return map;
+  }
+
+  DetectedWorkoutsCompanion toCompanion(bool nullToAbsent) {
+    return DetectedWorkoutsCompanion(
+      id: Value(id),
+      startedAt: Value(startedAt),
+      endedAt: Value(endedAt),
+      kind: Value(kind),
+      minutes: Value(minutes),
+      steps: steps == null && nullToAbsent
+          ? const Value.absent()
+          : Value(steps),
+      distanceMeters: distanceMeters == null && nullToAbsent
+          ? const Value.absent()
+          : Value(distanceMeters),
+      status: Value(status),
+    );
+  }
+
+  factory DetectedWorkoutRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DetectedWorkoutRow(
+      id: serializer.fromJson<int>(json['id']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime>(json['endedAt']),
+      kind: $DetectedWorkoutsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      minutes: serializer.fromJson<int>(json['minutes']),
+      steps: serializer.fromJson<int?>(json['steps']),
+      distanceMeters: serializer.fromJson<int?>(json['distanceMeters']),
+      status: $DetectedWorkoutsTable.$converterstatus.fromJson(
+        serializer.fromJson<String>(json['status']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime>(endedAt),
+      'kind': serializer.toJson<String>(
+        $DetectedWorkoutsTable.$converterkind.toJson(kind),
+      ),
+      'minutes': serializer.toJson<int>(minutes),
+      'steps': serializer.toJson<int?>(steps),
+      'distanceMeters': serializer.toJson<int?>(distanceMeters),
+      'status': serializer.toJson<String>(
+        $DetectedWorkoutsTable.$converterstatus.toJson(status),
+      ),
+    };
+  }
+
+  DetectedWorkoutRow copyWith({
+    int? id,
+    DateTime? startedAt,
+    DateTime? endedAt,
+    ActivityKind? kind,
+    int? minutes,
+    Value<int?> steps = const Value.absent(),
+    Value<int?> distanceMeters = const Value.absent(),
+    DetectedStatus? status,
+  }) => DetectedWorkoutRow(
+    id: id ?? this.id,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    kind: kind ?? this.kind,
+    minutes: minutes ?? this.minutes,
+    steps: steps.present ? steps.value : this.steps,
+    distanceMeters: distanceMeters.present
+        ? distanceMeters.value
+        : this.distanceMeters,
+    status: status ?? this.status,
+  );
+  DetectedWorkoutRow copyWithCompanion(DetectedWorkoutsCompanion data) {
+    return DetectedWorkoutRow(
+      id: data.id.present ? data.id.value : this.id,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      minutes: data.minutes.present ? data.minutes.value : this.minutes,
+      steps: data.steps.present ? data.steps.value : this.steps,
+      distanceMeters: data.distanceMeters.present
+          ? data.distanceMeters.value
+          : this.distanceMeters,
+      status: data.status.present ? data.status.value : this.status,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DetectedWorkoutRow(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('kind: $kind, ')
+          ..write('minutes: $minutes, ')
+          ..write('steps: $steps, ')
+          ..write('distanceMeters: $distanceMeters, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    startedAt,
+    endedAt,
+    kind,
+    minutes,
+    steps,
+    distanceMeters,
+    status,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DetectedWorkoutRow &&
+          other.id == this.id &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.kind == this.kind &&
+          other.minutes == this.minutes &&
+          other.steps == this.steps &&
+          other.distanceMeters == this.distanceMeters &&
+          other.status == this.status);
+}
+
+class DetectedWorkoutsCompanion extends UpdateCompanion<DetectedWorkoutRow> {
+  final Value<int> id;
+  final Value<DateTime> startedAt;
+  final Value<DateTime> endedAt;
+  final Value<ActivityKind> kind;
+  final Value<int> minutes;
+  final Value<int?> steps;
+  final Value<int?> distanceMeters;
+  final Value<DetectedStatus> status;
+  const DetectedWorkoutsCompanion({
+    this.id = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.minutes = const Value.absent(),
+    this.steps = const Value.absent(),
+    this.distanceMeters = const Value.absent(),
+    this.status = const Value.absent(),
+  });
+  DetectedWorkoutsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required ActivityKind kind,
+    required int minutes,
+    this.steps = const Value.absent(),
+    this.distanceMeters = const Value.absent(),
+    this.status = const Value.absent(),
+  }) : startedAt = Value(startedAt),
+       endedAt = Value(endedAt),
+       kind = Value(kind),
+       minutes = Value(minutes);
+  static Insertable<DetectedWorkoutRow> custom({
+    Expression<int>? id,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<String>? kind,
+    Expression<int>? minutes,
+    Expression<int>? steps,
+    Expression<int>? distanceMeters,
+    Expression<String>? status,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (kind != null) 'kind': kind,
+      if (minutes != null) 'minutes': minutes,
+      if (steps != null) 'steps': steps,
+      if (distanceMeters != null) 'distance_meters': distanceMeters,
+      if (status != null) 'status': status,
+    });
+  }
+
+  DetectedWorkoutsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? startedAt,
+    Value<DateTime>? endedAt,
+    Value<ActivityKind>? kind,
+    Value<int>? minutes,
+    Value<int?>? steps,
+    Value<int?>? distanceMeters,
+    Value<DetectedStatus>? status,
+  }) {
+    return DetectedWorkoutsCompanion(
+      id: id ?? this.id,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      kind: kind ?? this.kind,
+      minutes: minutes ?? this.minutes,
+      steps: steps ?? this.steps,
+      distanceMeters: distanceMeters ?? this.distanceMeters,
+      status: status ?? this.status,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $DetectedWorkoutsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (minutes.present) {
+      map['minutes'] = Variable<int>(minutes.value);
+    }
+    if (steps.present) {
+      map['steps'] = Variable<int>(steps.value);
+    }
+    if (distanceMeters.present) {
+      map['distance_meters'] = Variable<int>(distanceMeters.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $DetectedWorkoutsTable.$converterstatus.toSql(status.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DetectedWorkoutsCompanion(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('kind: $kind, ')
+          ..write('minutes: $minutes, ')
+          ..write('steps: $steps, ')
+          ..write('distanceMeters: $distanceMeters, ')
+          ..write('status: $status')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TripsTable extends Trips with TableInfo<$TripsTable, TripRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TripsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ActivityKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ActivityKind>($TripsTable.$converterkind);
+  static const VerificationMeta _distanceMetersMeta = const VerificationMeta(
+    'distanceMeters',
+  );
+  @override
+  late final GeneratedColumn<int> distanceMeters = GeneratedColumn<int>(
+    'distance_meters',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _movingSecondsMeta = const VerificationMeta(
+    'movingSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> movingSeconds = GeneratedColumn<int>(
+    'moving_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _topSpeedMeta = const VerificationMeta(
+    'topSpeed',
+  );
+  @override
+  late final GeneratedColumn<int> topSpeed = GeneratedColumn<int>(
+    'top_speed',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trackMeta = const VerificationMeta('track');
+  @override
+  late final GeneratedColumn<String> track = GeneratedColumn<String>(
+    'track',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _placesMeta = const VerificationMeta('places');
+  @override
+  late final GeneratedColumn<String> places = GeneratedColumn<String>(
+    'places',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    startedAt,
+    endedAt,
+    kind,
+    distanceMeters,
+    movingSeconds,
+    topSpeed,
+    track,
+    places,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trips';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TripRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endedAtMeta);
+    }
+    if (data.containsKey('distance_meters')) {
+      context.handle(
+        _distanceMetersMeta,
+        distanceMeters.isAcceptableOrUnknown(
+          data['distance_meters']!,
+          _distanceMetersMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_distanceMetersMeta);
+    }
+    if (data.containsKey('moving_seconds')) {
+      context.handle(
+        _movingSecondsMeta,
+        movingSeconds.isAcceptableOrUnknown(
+          data['moving_seconds']!,
+          _movingSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_movingSecondsMeta);
+    }
+    if (data.containsKey('top_speed')) {
+      context.handle(
+        _topSpeedMeta,
+        topSpeed.isAcceptableOrUnknown(data['top_speed']!, _topSpeedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_topSpeedMeta);
+    }
+    if (data.containsKey('track')) {
+      context.handle(
+        _trackMeta,
+        track.isAcceptableOrUnknown(data['track']!, _trackMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_trackMeta);
+    }
+    if (data.containsKey('places')) {
+      context.handle(
+        _placesMeta,
+        places.isAcceptableOrUnknown(data['places']!, _placesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TripRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TripRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      )!,
+      kind: $TripsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      distanceMeters: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}distance_meters'],
+      )!,
+      movingSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}moving_seconds'],
+      )!,
+      topSpeed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}top_speed'],
+      )!,
+      track: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}track'],
+      )!,
+      places: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}places'],
+      )!,
+    );
+  }
+
+  @override
+  $TripsTable createAlias(String alias) {
+    return $TripsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<ActivityKind, String, String> $converterkind =
+      const EnumNameConverter<ActivityKind>(ActivityKind.values);
+}
+
+class TripRow extends DataClass implements Insertable<TripRow> {
+  /// ExoMaps' own id, so bringing trips over again changes nothing.
+  final String id;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final ActivityKind kind;
+  final int distanceMeters;
+  final int movingSeconds;
+
+  /// Tenths of a km/h.
+  final int topSpeed;
+
+  /// `[[lat, lon, km/h, seconds from the start], …]` as JSON. The last two
+  /// are missing from a trip recorded before ExoMaps kept them.
+  final String track;
+
+  /// The user's own places along the way, `[{name, lat, lon}, …]` as JSON,
+  /// to name the areas with.
+  final String places;
+  const TripRow({
+    required this.id,
+    required this.startedAt,
+    required this.endedAt,
+    required this.kind,
+    required this.distanceMeters,
+    required this.movingSeconds,
+    required this.topSpeed,
+    required this.track,
+    required this.places,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['ended_at'] = Variable<DateTime>(endedAt);
+    {
+      map['kind'] = Variable<String>($TripsTable.$converterkind.toSql(kind));
+    }
+    map['distance_meters'] = Variable<int>(distanceMeters);
+    map['moving_seconds'] = Variable<int>(movingSeconds);
+    map['top_speed'] = Variable<int>(topSpeed);
+    map['track'] = Variable<String>(track);
+    map['places'] = Variable<String>(places);
+    return map;
+  }
+
+  TripsCompanion toCompanion(bool nullToAbsent) {
+    return TripsCompanion(
+      id: Value(id),
+      startedAt: Value(startedAt),
+      endedAt: Value(endedAt),
+      kind: Value(kind),
+      distanceMeters: Value(distanceMeters),
+      movingSeconds: Value(movingSeconds),
+      topSpeed: Value(topSpeed),
+      track: Value(track),
+      places: Value(places),
+    );
+  }
+
+  factory TripRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TripRow(
+      id: serializer.fromJson<String>(json['id']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime>(json['endedAt']),
+      kind: $TripsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      distanceMeters: serializer.fromJson<int>(json['distanceMeters']),
+      movingSeconds: serializer.fromJson<int>(json['movingSeconds']),
+      topSpeed: serializer.fromJson<int>(json['topSpeed']),
+      track: serializer.fromJson<String>(json['track']),
+      places: serializer.fromJson<String>(json['places']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime>(endedAt),
+      'kind': serializer.toJson<String>(
+        $TripsTable.$converterkind.toJson(kind),
+      ),
+      'distanceMeters': serializer.toJson<int>(distanceMeters),
+      'movingSeconds': serializer.toJson<int>(movingSeconds),
+      'topSpeed': serializer.toJson<int>(topSpeed),
+      'track': serializer.toJson<String>(track),
+      'places': serializer.toJson<String>(places),
+    };
+  }
+
+  TripRow copyWith({
+    String? id,
+    DateTime? startedAt,
+    DateTime? endedAt,
+    ActivityKind? kind,
+    int? distanceMeters,
+    int? movingSeconds,
+    int? topSpeed,
+    String? track,
+    String? places,
+  }) => TripRow(
+    id: id ?? this.id,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    kind: kind ?? this.kind,
+    distanceMeters: distanceMeters ?? this.distanceMeters,
+    movingSeconds: movingSeconds ?? this.movingSeconds,
+    topSpeed: topSpeed ?? this.topSpeed,
+    track: track ?? this.track,
+    places: places ?? this.places,
+  );
+  TripRow copyWithCompanion(TripsCompanion data) {
+    return TripRow(
+      id: data.id.present ? data.id.value : this.id,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      distanceMeters: data.distanceMeters.present
+          ? data.distanceMeters.value
+          : this.distanceMeters,
+      movingSeconds: data.movingSeconds.present
+          ? data.movingSeconds.value
+          : this.movingSeconds,
+      topSpeed: data.topSpeed.present ? data.topSpeed.value : this.topSpeed,
+      track: data.track.present ? data.track.value : this.track,
+      places: data.places.present ? data.places.value : this.places,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripRow(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('kind: $kind, ')
+          ..write('distanceMeters: $distanceMeters, ')
+          ..write('movingSeconds: $movingSeconds, ')
+          ..write('topSpeed: $topSpeed, ')
+          ..write('track: $track, ')
+          ..write('places: $places')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    startedAt,
+    endedAt,
+    kind,
+    distanceMeters,
+    movingSeconds,
+    topSpeed,
+    track,
+    places,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TripRow &&
+          other.id == this.id &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.kind == this.kind &&
+          other.distanceMeters == this.distanceMeters &&
+          other.movingSeconds == this.movingSeconds &&
+          other.topSpeed == this.topSpeed &&
+          other.track == this.track &&
+          other.places == this.places);
+}
+
+class TripsCompanion extends UpdateCompanion<TripRow> {
+  final Value<String> id;
+  final Value<DateTime> startedAt;
+  final Value<DateTime> endedAt;
+  final Value<ActivityKind> kind;
+  final Value<int> distanceMeters;
+  final Value<int> movingSeconds;
+  final Value<int> topSpeed;
+  final Value<String> track;
+  final Value<String> places;
+  final Value<int> rowid;
+  const TripsCompanion({
+    this.id = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.distanceMeters = const Value.absent(),
+    this.movingSeconds = const Value.absent(),
+    this.topSpeed = const Value.absent(),
+    this.track = const Value.absent(),
+    this.places = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TripsCompanion.insert({
+    required String id,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required ActivityKind kind,
+    required int distanceMeters,
+    required int movingSeconds,
+    required int topSpeed,
+    required String track,
+    this.places = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       startedAt = Value(startedAt),
+       endedAt = Value(endedAt),
+       kind = Value(kind),
+       distanceMeters = Value(distanceMeters),
+       movingSeconds = Value(movingSeconds),
+       topSpeed = Value(topSpeed),
+       track = Value(track);
+  static Insertable<TripRow> custom({
+    Expression<String>? id,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<String>? kind,
+    Expression<int>? distanceMeters,
+    Expression<int>? movingSeconds,
+    Expression<int>? topSpeed,
+    Expression<String>? track,
+    Expression<String>? places,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (kind != null) 'kind': kind,
+      if (distanceMeters != null) 'distance_meters': distanceMeters,
+      if (movingSeconds != null) 'moving_seconds': movingSeconds,
+      if (topSpeed != null) 'top_speed': topSpeed,
+      if (track != null) 'track': track,
+      if (places != null) 'places': places,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TripsCompanion copyWith({
+    Value<String>? id,
+    Value<DateTime>? startedAt,
+    Value<DateTime>? endedAt,
+    Value<ActivityKind>? kind,
+    Value<int>? distanceMeters,
+    Value<int>? movingSeconds,
+    Value<int>? topSpeed,
+    Value<String>? track,
+    Value<String>? places,
+    Value<int>? rowid,
+  }) {
+    return TripsCompanion(
+      id: id ?? this.id,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      kind: kind ?? this.kind,
+      distanceMeters: distanceMeters ?? this.distanceMeters,
+      movingSeconds: movingSeconds ?? this.movingSeconds,
+      topSpeed: topSpeed ?? this.topSpeed,
+      track: track ?? this.track,
+      places: places ?? this.places,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $TripsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (distanceMeters.present) {
+      map['distance_meters'] = Variable<int>(distanceMeters.value);
+    }
+    if (movingSeconds.present) {
+      map['moving_seconds'] = Variable<int>(movingSeconds.value);
+    }
+    if (topSpeed.present) {
+      map['top_speed'] = Variable<int>(topSpeed.value);
+    }
+    if (track.present) {
+      map['track'] = Variable<String>(track.value);
+    }
+    if (places.present) {
+      map['places'] = Variable<String>(places.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TripsCompanion(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('kind: $kind, ')
+          ..write('distanceMeters: $distanceMeters, ')
+          ..write('movingSeconds: $movingSeconds, ')
+          ..write('topSpeed: $topSpeed, ')
+          ..write('track: $track, ')
+          ..write('places: $places, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -12198,6 +13820,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BikeRidesTable bikeRides = $BikeRidesTable(this);
   late final $ActivitiesTable activities = $ActivitiesTable(this);
   late final $MomentsTable moments = $MomentsTable(this);
+  late final $StepSamplesTable stepSamples = $StepSamplesTable(this);
+  late final $DetectedWorkoutsTable detectedWorkouts = $DetectedWorkoutsTable(
+    this,
+  );
+  late final $TripsTable trips = $TripsTable(this);
   late final Index routineExercisesRoutine = Index(
     'routine_exercises_routine',
     'CREATE INDEX routine_exercises_routine ON routine_exercises (routine_id)',
@@ -12254,6 +13881,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'moments_time',
     'CREATE INDEX moments_time ON moments (taken_at)',
   );
+  late final Index tripsTime = Index(
+    'trips_time',
+    'CREATE INDEX trips_time ON trips (started_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -12282,6 +13913,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bikeRides,
     activities,
     moments,
+    stepSamples,
+    detectedWorkouts,
+    trips,
     routineExercisesRoutine,
     workoutsEndedStarted,
     workoutExercisesWorkout,
@@ -12296,6 +13930,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bikeRidesTime,
     activitiesTime,
     momentsTime,
+    tripsTime,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -12424,6 +14059,11 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<bool> restRing,
       Value<String> accentColor,
       Value<String?> musicTracks,
+      Value<bool> autoWorkouts,
+      Value<bool> conectrAi,
+      Value<String> aiAnswers,
+      Value<bool> conectrBackup,
+      Value<bool> conectrTrips,
     });
 typedef $$SettingsTableUpdateCompanionBuilder =
     SettingsCompanion Function({
@@ -12484,6 +14124,11 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<bool> restRing,
       Value<String> accentColor,
       Value<String?> musicTracks,
+      Value<bool> autoWorkouts,
+      Value<bool> conectrAi,
+      Value<String> aiAnswers,
+      Value<bool> conectrBackup,
+      Value<bool> conectrTrips,
     });
 
 class $$SettingsTableFilterComposer
@@ -12784,6 +14429,31 @@ class $$SettingsTableFilterComposer
     column: $table.musicTracks,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<bool> get autoWorkouts => $composableBuilder(
+    column: $table.autoWorkouts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get conectrAi => $composableBuilder(
+    column: $table.conectrAi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get aiAnswers => $composableBuilder(
+    column: $table.aiAnswers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get conectrBackup => $composableBuilder(
+    column: $table.conectrBackup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get conectrTrips => $composableBuilder(
+    column: $table.conectrTrips,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$SettingsTableOrderingComposer
@@ -13079,6 +14749,31 @@ class $$SettingsTableOrderingComposer
     column: $table.musicTracks,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get autoWorkouts => $composableBuilder(
+    column: $table.autoWorkouts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get conectrAi => $composableBuilder(
+    column: $table.conectrAi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get aiAnswers => $composableBuilder(
+    column: $table.aiAnswers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get conectrBackup => $composableBuilder(
+    column: $table.conectrBackup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get conectrTrips => $composableBuilder(
+    column: $table.conectrTrips,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SettingsTableAnnotationComposer
@@ -13347,6 +15042,27 @@ class $$SettingsTableAnnotationComposer
     column: $table.musicTracks,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get autoWorkouts => $composableBuilder(
+    column: $table.autoWorkouts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get conectrAi =>
+      $composableBuilder(column: $table.conectrAi, builder: (column) => column);
+
+  GeneratedColumn<String> get aiAnswers =>
+      $composableBuilder(column: $table.aiAnswers, builder: (column) => column);
+
+  GeneratedColumn<bool> get conectrBackup => $composableBuilder(
+    column: $table.conectrBackup,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get conectrTrips => $composableBuilder(
+    column: $table.conectrTrips,
+    builder: (column) => column,
+  );
 }
 
 class $$SettingsTableTableManager
@@ -13437,6 +15153,11 @@ class $$SettingsTableTableManager
                 Value<bool> restRing = const Value.absent(),
                 Value<String> accentColor = const Value.absent(),
                 Value<String?> musicTracks = const Value.absent(),
+                Value<bool> autoWorkouts = const Value.absent(),
+                Value<bool> conectrAi = const Value.absent(),
+                Value<String> aiAnswers = const Value.absent(),
+                Value<bool> conectrBackup = const Value.absent(),
+                Value<bool> conectrTrips = const Value.absent(),
               }) => SettingsCompanion(
                 id: id,
                 themeMode: themeMode,
@@ -13495,6 +15216,11 @@ class $$SettingsTableTableManager
                 restRing: restRing,
                 accentColor: accentColor,
                 musicTracks: musicTracks,
+                autoWorkouts: autoWorkouts,
+                conectrAi: conectrAi,
+                aiAnswers: aiAnswers,
+                conectrBackup: conectrBackup,
+                conectrTrips: conectrTrips,
               ),
           createCompanionCallback:
               ({
@@ -13555,6 +15281,11 @@ class $$SettingsTableTableManager
                 Value<bool> restRing = const Value.absent(),
                 Value<String> accentColor = const Value.absent(),
                 Value<String?> musicTracks = const Value.absent(),
+                Value<bool> autoWorkouts = const Value.absent(),
+                Value<bool> conectrAi = const Value.absent(),
+                Value<String> aiAnswers = const Value.absent(),
+                Value<bool> conectrBackup = const Value.absent(),
+                Value<bool> conectrTrips = const Value.absent(),
               }) => SettingsCompanion.insert(
                 id: id,
                 themeMode: themeMode,
@@ -13613,6 +15344,11 @@ class $$SettingsTableTableManager
                 restRing: restRing,
                 accentColor: accentColor,
                 musicTracks: musicTracks,
+                autoWorkouts: autoWorkouts,
+                conectrAi: conectrAi,
+                aiAnswers: aiAnswers,
+                conectrBackup: conectrBackup,
+                conectrTrips: conectrTrips,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -17931,12 +19667,14 @@ typedef $$StepWatermarksTableCreateCompanionBuilder =
       Value<int> id,
       required int counter,
       required DateTime readAt,
+      Value<int> total,
     });
 typedef $$StepWatermarksTableUpdateCompanionBuilder =
     StepWatermarksCompanion Function({
       Value<int> id,
       Value<int> counter,
       Value<DateTime> readAt,
+      Value<int> total,
     });
 
 class $$StepWatermarksTableFilterComposer
@@ -17960,6 +19698,11 @@ class $$StepWatermarksTableFilterComposer
 
   ColumnFilters<DateTime> get readAt => $composableBuilder(
     column: $table.readAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get total => $composableBuilder(
+    column: $table.total,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -17987,6 +19730,11 @@ class $$StepWatermarksTableOrderingComposer
     column: $table.readAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$StepWatermarksTableAnnotationComposer
@@ -18006,6 +19754,9 @@ class $$StepWatermarksTableAnnotationComposer
 
   GeneratedColumn<DateTime> get readAt =>
       $composableBuilder(column: $table.readAt, builder: (column) => column);
+
+  GeneratedColumn<int> get total =>
+      $composableBuilder(column: $table.total, builder: (column) => column);
 }
 
 class $$StepWatermarksTableTableManager
@@ -18048,20 +19799,24 @@ class $$StepWatermarksTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int> counter = const Value.absent(),
                 Value<DateTime> readAt = const Value.absent(),
+                Value<int> total = const Value.absent(),
               }) => StepWatermarksCompanion(
                 id: id,
                 counter: counter,
                 readAt: readAt,
+                total: total,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required int counter,
                 required DateTime readAt,
+                Value<int> total = const Value.absent(),
               }) => StepWatermarksCompanion.insert(
                 id: id,
                 counter: counter,
                 readAt: readAt,
+                total: total,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -20855,6 +22610,684 @@ typedef $$MomentsTableProcessedTableManager =
       MomentRow,
       PrefetchHooks Function({bool workoutId})
     >;
+typedef $$StepSamplesTableCreateCompanionBuilder =
+    StepSamplesCompanion Function({
+      required DateTime at,
+      required int total,
+      Value<int> rowid,
+    });
+typedef $$StepSamplesTableUpdateCompanionBuilder =
+    StepSamplesCompanion Function({
+      Value<DateTime> at,
+      Value<int> total,
+      Value<int> rowid,
+    });
+
+class $$StepSamplesTableFilterComposer
+    extends Composer<_$AppDatabase, $StepSamplesTable> {
+  $$StepSamplesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StepSamplesTableOrderingComposer
+    extends Composer<_$AppDatabase, $StepSamplesTable> {
+  $$StepSamplesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StepSamplesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StepSamplesTable> {
+  $$StepSamplesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<int> get total =>
+      $composableBuilder(column: $table.total, builder: (column) => column);
+}
+
+class $$StepSamplesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StepSamplesTable,
+          StepSampleRow,
+          $$StepSamplesTableFilterComposer,
+          $$StepSamplesTableOrderingComposer,
+          $$StepSamplesTableAnnotationComposer,
+          $$StepSamplesTableCreateCompanionBuilder,
+          $$StepSamplesTableUpdateCompanionBuilder,
+          (
+            StepSampleRow,
+            BaseReferences<_$AppDatabase, $StepSamplesTable, StepSampleRow>,
+          ),
+          StepSampleRow,
+          PrefetchHooks Function()
+        > {
+  $$StepSamplesTableTableManager(_$AppDatabase db, $StepSamplesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StepSamplesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StepSamplesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StepSamplesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> at = const Value.absent(),
+                Value<int> total = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StepSamplesCompanion(at: at, total: total, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required DateTime at,
+                required int total,
+                Value<int> rowid = const Value.absent(),
+              }) => StepSamplesCompanion.insert(
+                at: at,
+                total: total,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StepSamplesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StepSamplesTable,
+      StepSampleRow,
+      $$StepSamplesTableFilterComposer,
+      $$StepSamplesTableOrderingComposer,
+      $$StepSamplesTableAnnotationComposer,
+      $$StepSamplesTableCreateCompanionBuilder,
+      $$StepSamplesTableUpdateCompanionBuilder,
+      (
+        StepSampleRow,
+        BaseReferences<_$AppDatabase, $StepSamplesTable, StepSampleRow>,
+      ),
+      StepSampleRow,
+      PrefetchHooks Function()
+    >;
+typedef $$DetectedWorkoutsTableCreateCompanionBuilder =
+    DetectedWorkoutsCompanion Function({
+      Value<int> id,
+      required DateTime startedAt,
+      required DateTime endedAt,
+      required ActivityKind kind,
+      required int minutes,
+      Value<int?> steps,
+      Value<int?> distanceMeters,
+      Value<DetectedStatus> status,
+    });
+typedef $$DetectedWorkoutsTableUpdateCompanionBuilder =
+    DetectedWorkoutsCompanion Function({
+      Value<int> id,
+      Value<DateTime> startedAt,
+      Value<DateTime> endedAt,
+      Value<ActivityKind> kind,
+      Value<int> minutes,
+      Value<int?> steps,
+      Value<int?> distanceMeters,
+      Value<DetectedStatus> status,
+    });
+
+class $$DetectedWorkoutsTableFilterComposer
+    extends Composer<_$AppDatabase, $DetectedWorkoutsTable> {
+  $$DetectedWorkoutsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ActivityKind, ActivityKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get steps => $composableBuilder(
+    column: $table.steps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get distanceMeters => $composableBuilder(
+    column: $table.distanceMeters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DetectedStatus, DetectedStatus, String>
+  get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+}
+
+class $$DetectedWorkoutsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DetectedWorkoutsTable> {
+  $$DetectedWorkoutsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minutes => $composableBuilder(
+    column: $table.minutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get steps => $composableBuilder(
+    column: $table.steps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get distanceMeters => $composableBuilder(
+    column: $table.distanceMeters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DetectedWorkoutsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DetectedWorkoutsTable> {
+  $$DetectedWorkoutsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ActivityKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get minutes =>
+      $composableBuilder(column: $table.minutes, builder: (column) => column);
+
+  GeneratedColumn<int> get steps =>
+      $composableBuilder(column: $table.steps, builder: (column) => column);
+
+  GeneratedColumn<int> get distanceMeters => $composableBuilder(
+    column: $table.distanceMeters,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<DetectedStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+}
+
+class $$DetectedWorkoutsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DetectedWorkoutsTable,
+          DetectedWorkoutRow,
+          $$DetectedWorkoutsTableFilterComposer,
+          $$DetectedWorkoutsTableOrderingComposer,
+          $$DetectedWorkoutsTableAnnotationComposer,
+          $$DetectedWorkoutsTableCreateCompanionBuilder,
+          $$DetectedWorkoutsTableUpdateCompanionBuilder,
+          (
+            DetectedWorkoutRow,
+            BaseReferences<
+              _$AppDatabase,
+              $DetectedWorkoutsTable,
+              DetectedWorkoutRow
+            >,
+          ),
+          DetectedWorkoutRow,
+          PrefetchHooks Function()
+        > {
+  $$DetectedWorkoutsTableTableManager(
+    _$AppDatabase db,
+    $DetectedWorkoutsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DetectedWorkoutsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DetectedWorkoutsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DetectedWorkoutsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime> endedAt = const Value.absent(),
+                Value<ActivityKind> kind = const Value.absent(),
+                Value<int> minutes = const Value.absent(),
+                Value<int?> steps = const Value.absent(),
+                Value<int?> distanceMeters = const Value.absent(),
+                Value<DetectedStatus> status = const Value.absent(),
+              }) => DetectedWorkoutsCompanion(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                kind: kind,
+                minutes: minutes,
+                steps: steps,
+                distanceMeters: distanceMeters,
+                status: status,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime startedAt,
+                required DateTime endedAt,
+                required ActivityKind kind,
+                required int minutes,
+                Value<int?> steps = const Value.absent(),
+                Value<int?> distanceMeters = const Value.absent(),
+                Value<DetectedStatus> status = const Value.absent(),
+              }) => DetectedWorkoutsCompanion.insert(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                kind: kind,
+                minutes: minutes,
+                steps: steps,
+                distanceMeters: distanceMeters,
+                status: status,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DetectedWorkoutsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DetectedWorkoutsTable,
+      DetectedWorkoutRow,
+      $$DetectedWorkoutsTableFilterComposer,
+      $$DetectedWorkoutsTableOrderingComposer,
+      $$DetectedWorkoutsTableAnnotationComposer,
+      $$DetectedWorkoutsTableCreateCompanionBuilder,
+      $$DetectedWorkoutsTableUpdateCompanionBuilder,
+      (
+        DetectedWorkoutRow,
+        BaseReferences<
+          _$AppDatabase,
+          $DetectedWorkoutsTable,
+          DetectedWorkoutRow
+        >,
+      ),
+      DetectedWorkoutRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TripsTableCreateCompanionBuilder =
+    TripsCompanion Function({
+      required String id,
+      required DateTime startedAt,
+      required DateTime endedAt,
+      required ActivityKind kind,
+      required int distanceMeters,
+      required int movingSeconds,
+      required int topSpeed,
+      required String track,
+      Value<String> places,
+      Value<int> rowid,
+    });
+typedef $$TripsTableUpdateCompanionBuilder =
+    TripsCompanion Function({
+      Value<String> id,
+      Value<DateTime> startedAt,
+      Value<DateTime> endedAt,
+      Value<ActivityKind> kind,
+      Value<int> distanceMeters,
+      Value<int> movingSeconds,
+      Value<int> topSpeed,
+      Value<String> track,
+      Value<String> places,
+      Value<int> rowid,
+    });
+
+class $$TripsTableFilterComposer extends Composer<_$AppDatabase, $TripsTable> {
+  $$TripsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ActivityKind, ActivityKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get distanceMeters => $composableBuilder(
+    column: $table.distanceMeters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get movingSeconds => $composableBuilder(
+    column: $table.movingSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get topSpeed => $composableBuilder(
+    column: $table.topSpeed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get track => $composableBuilder(
+    column: $table.track,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get places => $composableBuilder(
+    column: $table.places,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TripsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TripsTable> {
+  $$TripsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get distanceMeters => $composableBuilder(
+    column: $table.distanceMeters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get movingSeconds => $composableBuilder(
+    column: $table.movingSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get topSpeed => $composableBuilder(
+    column: $table.topSpeed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get track => $composableBuilder(
+    column: $table.track,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get places => $composableBuilder(
+    column: $table.places,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TripsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TripsTable> {
+  $$TripsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ActivityKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get distanceMeters => $composableBuilder(
+    column: $table.distanceMeters,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get movingSeconds => $composableBuilder(
+    column: $table.movingSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get topSpeed =>
+      $composableBuilder(column: $table.topSpeed, builder: (column) => column);
+
+  GeneratedColumn<String> get track =>
+      $composableBuilder(column: $table.track, builder: (column) => column);
+
+  GeneratedColumn<String> get places =>
+      $composableBuilder(column: $table.places, builder: (column) => column);
+}
+
+class $$TripsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TripsTable,
+          TripRow,
+          $$TripsTableFilterComposer,
+          $$TripsTableOrderingComposer,
+          $$TripsTableAnnotationComposer,
+          $$TripsTableCreateCompanionBuilder,
+          $$TripsTableUpdateCompanionBuilder,
+          (TripRow, BaseReferences<_$AppDatabase, $TripsTable, TripRow>),
+          TripRow,
+          PrefetchHooks Function()
+        > {
+  $$TripsTableTableManager(_$AppDatabase db, $TripsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TripsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TripsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TripsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime> endedAt = const Value.absent(),
+                Value<ActivityKind> kind = const Value.absent(),
+                Value<int> distanceMeters = const Value.absent(),
+                Value<int> movingSeconds = const Value.absent(),
+                Value<int> topSpeed = const Value.absent(),
+                Value<String> track = const Value.absent(),
+                Value<String> places = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TripsCompanion(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                kind: kind,
+                distanceMeters: distanceMeters,
+                movingSeconds: movingSeconds,
+                topSpeed: topSpeed,
+                track: track,
+                places: places,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required DateTime startedAt,
+                required DateTime endedAt,
+                required ActivityKind kind,
+                required int distanceMeters,
+                required int movingSeconds,
+                required int topSpeed,
+                required String track,
+                Value<String> places = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TripsCompanion.insert(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                kind: kind,
+                distanceMeters: distanceMeters,
+                movingSeconds: movingSeconds,
+                topSpeed: topSpeed,
+                track: track,
+                places: places,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TripsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TripsTable,
+      TripRow,
+      $$TripsTableFilterComposer,
+      $$TripsTableOrderingComposer,
+      $$TripsTableAnnotationComposer,
+      $$TripsTableCreateCompanionBuilder,
+      $$TripsTableUpdateCompanionBuilder,
+      (TripRow, BaseReferences<_$AppDatabase, $TripsTable, TripRow>),
+      TripRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -20905,4 +23338,10 @@ class $AppDatabaseManager {
       $$ActivitiesTableTableManager(_db, _db.activities);
   $$MomentsTableTableManager get moments =>
       $$MomentsTableTableManager(_db, _db.moments);
+  $$StepSamplesTableTableManager get stepSamples =>
+      $$StepSamplesTableTableManager(_db, _db.stepSamples);
+  $$DetectedWorkoutsTableTableManager get detectedWorkouts =>
+      $$DetectedWorkoutsTableTableManager(_db, _db.detectedWorkouts);
+  $$TripsTableTableManager get trips =>
+      $$TripsTableTableManager(_db, _db.trips);
 }

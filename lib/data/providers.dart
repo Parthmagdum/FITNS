@@ -26,8 +26,8 @@ import '../core/steps/step_stats.dart' show stepCalories;
 import '../core/training/burn.dart';
 import '../core/training/burn_target.dart';
 import '../core/training/programs.dart';
-import '../core/theme/app_theme.dart' show AccentColor, AppFont, Palette;
-import '../core/theme/glass.dart' show GlassBackdrop;
+import '../core/theme/app_theme.dart'
+    show AccentColor, AppFont, AppStyle, StyleChoice;
 import '../core/training/swaps.dart';
 import '../core/units.dart';
 import 'backup.dart';
@@ -43,6 +43,9 @@ final dbProvider = Provider<AppDatabase>((ref) {
 final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(ref.watch(dbProvider)),
 );
+
+/// The time now, for advice that goes by the clock. Tests set their own.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final documentFilesProvider = Provider<DocumentFiles>(
   (ref) => const DocumentFiles(),
@@ -60,11 +63,11 @@ final unitsProvider = Provider<UnitSystem>(
       UnitSystem.metric,
 );
 
-/// The look picked in Settings: `system`, `light`, `dark` or `glass`.
-final appearanceProvider = Provider<String>(
-  (ref) =>
-      ref.watch(settingsProvider.select((s) => s.valueOrNull?.themeMode)) ??
-      'light',
+/// The look picked in Settings, and its light, dark or system mode.
+final styleProvider = Provider<StyleChoice>(
+  (ref) => StyleChoice.parse(
+    ref.watch(settingsProvider.select((s) => s.valueOrNull?.themeMode)),
+  ),
 );
 
 /// A tab bar along the bottom instead of the FITNS button.
@@ -146,7 +149,7 @@ final holdTabsProvider = Provider<bool>(
 
 /// The Liquid Glass look (XPENC's).
 final glassThemeProvider = Provider<bool>(
-  (ref) => ref.watch(appearanceProvider) == 'glass',
+  (ref) => ref.watch(styleProvider).style == AppStyle.glass,
 );
 
 /// The accent colour picked in Settings → Appearance.
@@ -163,13 +166,6 @@ final restRingProvider = Provider<bool>(
       true,
 );
 
-/// What Glass sits on.
-final glassBackdropProvider = Provider<GlassBackdrop>(
-  (ref) => GlassBackdrop.byName(
-    ref.watch(settingsProvider.select((s) => s.valueOrNull?.glassBackdrop)),
-  ),
-);
-
 /// The typeface picked in Settings → Themes & appearance.
 final fontProvider = Provider<AppFont>(
   (ref) => AppFont.byName(
@@ -177,22 +173,9 @@ final fontProvider = Provider<AppFont>(
   ),
 );
 
-final themeModeProvider = Provider<ThemeMode>((ref) {
-  final name = ref.watch(appearanceProvider);
-  if (name == 'glass') {
-    return ref.watch(glassBackdropProvider).isDark
-        ? ThemeMode.dark
-        : ThemeMode.light;
-  }
-  // A named theme is always itself, whatever the phone's setting.
-  final named = Palette.named(name);
-  if (named != null) {
-    return named.brightness == Brightness.dark
-        ? ThemeMode.dark
-        : ThemeMode.light;
-  }
-  return ThemeMode.values.asNameMap()[name] ?? ThemeMode.light;
-});
+final themeModeProvider = Provider<ThemeMode>(
+  (ref) => ref.watch(styleProvider).effectiveMode,
+);
 
 // ── Exercises & routines ────────────────────────────────────────────────────
 
@@ -832,6 +815,15 @@ typedef TodayBurn = ({int workouts, int steps, int cycling, int activities});
 /// Activities logged by hand today.
 final todayActivitiesProvider = StreamProvider<List<ActivityRow>>(
   (ref) => ref.watch(dbProvider).watchActivitiesOn(ref.watch(todayProvider)),
+);
+
+/// Activities logged by hand over the last two weeks, newest first.
+final recentActivitiesProvider = StreamProvider<List<ActivityRow>>(
+  (ref) => ref
+      .watch(dbProvider)
+      .watchActivitiesSince(
+        ref.watch(todayProvider).subtract(const Duration(days: 13)),
+      ),
 );
 
 /// Today's finished workouts, steps and bike rides, burned.

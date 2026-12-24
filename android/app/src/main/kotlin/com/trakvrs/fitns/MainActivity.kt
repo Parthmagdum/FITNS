@@ -52,6 +52,8 @@ class MainActivity : FlutterActivity() {
     private var pendingMusic: MethodChannel.Result? = null
     private var music: MusicPlayer? = null
 
+    private var conectr: ConectrBridge? = null
+
     /** Health Connect, on Android 8+ only — the class isn't touched below. */
     private val health: HealthBridge? by lazy {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) HealthBridge(this) else null
@@ -76,6 +78,8 @@ class MainActivity : FlutterActivity() {
         // The music belongs to FITNS being open; it stops with it.
         music?.release()
         music = null
+        conectr?.close()
+        conectr = null
         WaterBar.onLogged = null
         water = null
         super.onDestroy()
@@ -92,6 +96,7 @@ class MainActivity : FlutterActivity() {
     /** The page a notification asked FITNS to open, read once. */
     private fun takeOpen(intent: Intent?): String? {
         if (intent == null) return null
+        if (ConectrBridge.openedForSuggestion(intent)) return "today"
         val page = intent.getStringExtra(WaterBar.EXTRA_OPEN) ?: return null
         intent.removeExtra(WaterBar.EXTRA_OPEN)
         return page
@@ -402,6 +407,12 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // CONECTR: backups, AI apps and ExoMaps' trips (ConectrBridge.kt).
+        val conectrChannel = MethodChannel(messenger, CONECTR_METHODS)
+        val bridge = ConectrBridge(applicationContext, conectrChannel)
+        conectr = bridge
+        conectrChannel.setMethodCallHandler(bridge)
 
         // Water in the notification bar (WaterBar.kt).
         pendingPage = takeOpen(intent)
@@ -786,6 +797,7 @@ class MainActivity : FlutterActivity() {
         private const val BARCODE_METHODS = "fitns/barcode"
         private const val HEALTH_METHODS = "fitns/health"
         private const val MUSIC_METHODS = "fitns/music"
+        private const val CONECTR_METHODS = "fitns/conectr"
         private const val WATER_METHODS = "fitns/water"
         private const val RIDE_METHODS = "fitns/ride"
         // Request codes must differ from each other and from HealthBridge.REQUEST (4110).

@@ -26,29 +26,12 @@ class SuggestedWorkoutsSection extends ConsumerWidget {
     final exercises = ref.watch(exercisesProvider).valueOrNull;
     if (exercises == null) return const SizedBox.shrink();
     final byKey = {for (final e in exercises) ?e.seedKey: e};
-    final equipment = ref.watch(trainingConditionsProvider).equipment;
-    final gym =
-        equipment == null ||
-        equipment.any(
-          (e) => const {
-            Equipment.barbell,
-            Equipment.machine,
-            Equipment.cable,
-          }.contains(e),
-        );
+    final gym = trainsAtGym(ref.watch(trainingConditionsProvider).equipment);
     final last = ref.watch(lastTrainedProvider).valueOrNull ?? const {};
     final pick = recommendFocus(last, DateTime.now());
     final picked = suggestionFor(pick.focus, gym: gym);
     final focus = ref.watch(_focusProvider) ?? pick.focus;
-    final days = pick.daysSince;
-    final reason = last.isEmpty
-        ? 'A balanced start: every big muscle in one session.'
-        : days == null
-        ? 'You haven\'t trained ${pick.focus.label.toLowerCase()} yet.'
-        : days == 0
-        ? 'Everything trained today. A light ${pick.focus.label.toLowerCase()} session if you want more.'
-        : '${pick.focus.label} last trained '
-              '${days == 1 ? 'yesterday' : '$days days ago'}.';
+    final reason = focusReason(pick, everTrained: last.isNotEmpty);
     final options = [
       for (final w in suggestedWorkouts)
         if (w.focus == focus && w != picked) w,
@@ -129,7 +112,8 @@ List<RoutineItem> suggestionItems(
       ),
 ];
 
-List<RoutineItemInput> _inputs(List<RoutineItem> items) => [
+/// [items] as a workout to start or a routine to save.
+List<RoutineItemInput> suggestionInputs(List<RoutineItem> items) => [
   for (final i in items)
     (
       exerciseId: i.exercise.id,
@@ -174,7 +158,7 @@ class _SuggestionCard extends ConsumerWidget {
       onPlay: () => startWorkout(
         context,
         ref,
-        template: (name: workout.name, items: _inputs(items)),
+        template: (name: workout.name, items: suggestionInputs(items)),
       ),
     );
   }
@@ -236,7 +220,10 @@ Future<void> showSuggestionSheet(
                   startWorkout(
                     context,
                     ref,
-                    template: (name: workout.name, items: _inputs(items)),
+                    template: (
+                      name: workout.name,
+                      items: suggestionInputs(items),
+                    ),
                   );
                 },
                 icon: const Icon(Icons.play_arrow_rounded),
@@ -249,7 +236,10 @@ Future<void> showSuggestionSheet(
                   final messenger = ScaffoldMessenger.of(context);
                   final id = await ref
                       .read(dbProvider)
-                      .saveRoutine(name: workout.name, items: _inputs(items));
+                      .saveRoutine(
+                        name: workout.name,
+                        items: suggestionInputs(items),
+                      );
                   messenger
                     ..hideCurrentSnackBar()
                     ..showSnackBar(

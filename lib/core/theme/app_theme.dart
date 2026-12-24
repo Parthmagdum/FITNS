@@ -4,10 +4,12 @@ import 'package:flutter/services.dart';
 
 import 'accent.dart';
 import 'app_font.dart';
+import 'app_style.dart';
 import 'glass.dart';
 
 export 'accent.dart';
 export 'app_font.dart';
+export 'app_style.dart';
 export 'glass.dart' show AppSurface, GlassBackdrop;
 
 /// Every colour the theme varies. The monochrome pair is XPENC's Classic
@@ -50,8 +52,11 @@ class Palette {
   final Color primary;
   final Color onPrimary;
 
-  /// This palette with [accent] — its shade for this brightness.
+  /// This palette with [accent] — its shade for this brightness. Orange is
+  /// FITNS's own and leaves each look its own shade of it. Noir's dark
+  /// buttons are the accent, so they follow.
   Palette withAccent(AccentColor accent) {
+    if (accent == AccentColor.fallback) return this;
     final a = accent.forBrightness(brightness);
     return Palette(
       brightness: brightness,
@@ -63,18 +68,18 @@ class Palette {
       text: text,
       textMuted: textMuted,
       accent: a,
-      primary: primary,
+      primary: primary == this.accent ? a : primary,
       onPrimary: onPrimary,
     );
   }
 
   static const light = Palette(
     brightness: Brightness.light,
-    bg: Color(0xFFF4F3F1),
-    surface: Color(0xFFF4F3F1),
+    bg: Color(0xFFF2F2F5),
+    surface: Color(0xFFF2F2F5),
     surfaceHigh: Color(0xFFFFFFFF),
-    track: Color(0xFFEDEBE8),
-    border: Color(0xFFE3E0DC),
+    track: Color(0xFFE5E5EA),
+    border: Color(0xFFDBDBE1),
     text: Color(0xFF0A0A0B),
     textMuted: Color(0xFF6B6B70),
     accent: Color(0xFFEA580C),
@@ -114,74 +119,41 @@ class Palette {
     onPrimary: Color(0xFF0A0A0B),
   );
 
-  /// Midnight: deep navy, a night sky for the cards.
-  static const midnight = Palette(
-    brightness: Brightness.dark,
-    bg: Color(0xFF070B18),
-    surface: Color(0xFF0C1224),
-    surfaceHigh: Color(0xFF131B33),
-    track: Color(0xFF212B4A),
-    border: Color(0xFF26315A),
-    text: Color(0xFFF2F4FF),
-    textMuted: Color(0xFF98A2C8),
-    accent: Color(0xFFFF7A2F),
-    primary: Color(0xFFF2F4FF),
-    onPrimary: Color(0xFF070B18),
-  );
-
-  /// Forest: dark green, calm.
-  static const forest = Palette(
-    brightness: Brightness.dark,
-    bg: Color(0xFF07110C),
-    surface: Color(0xFF0C1913),
-    surfaceHigh: Color(0xFF12241B),
-    track: Color(0xFF1D3428),
-    border: Color(0xFF244032),
-    text: Color(0xFFEEF7F1),
-    textMuted: Color(0xFF93AC9D),
-    accent: Color(0xFFFF7A2F),
-    primary: Color(0xFFEEF7F1),
-    onPrimary: Color(0xFF07110C),
-  );
-
-  /// Sand: warm cream, like paper.
-  static const sand = Palette(
+  /// Noir on paper: warm cream, ink outlines, burnt coral.
+  static const noirLight = Palette(
     brightness: Brightness.light,
-    bg: Color(0xFFF5EFE4),
-    surface: Color(0xFFF5EFE4),
-    surfaceHigh: Color(0xFFFFFCF6),
-    track: Color(0xFFEBE2D2),
-    border: Color(0xFFE0D3BE),
-    text: Color(0xFF1F1A13),
-    textMuted: Color(0xFF7A6E5F),
-    accent: Color(0xFFEA580C),
-    primary: Color(0xFF1F1A13),
-    onPrimary: Color(0xFFFFFCF6),
+    bg: Color(0xFFF6F1EA),
+    surface: Color(0xFFF6F1EA),
+    surfaceHigh: Color(0xFFFFFDFA),
+    track: Color(0xFFE9E0D5),
+    border: Color(0xFF1B1118),
+    text: Color(0xFF140D12),
+    textMuted: Color(0xFF6E6268),
+    accent: Color(0xFFE2541B),
+    primary: Color(0xFF140D12),
+    onPrimary: Color(0xFFFFF7EE),
   );
 
-  /// Rose: soft blush.
-  static const rose = Palette(
-    brightness: Brightness.light,
-    bg: Color(0xFFFBF0F2),
-    surface: Color(0xFFFBF0F2),
-    surfaceHigh: Color(0xFFFFFFFF),
-    track: Color(0xFFF3DFE4),
-    border: Color(0xFFEBD0D7),
-    text: Color(0xFF1F1216),
-    textMuted: Color(0xFF7D6168),
-    accent: Color(0xFFEA580C),
-    primary: Color(0xFF1F1216),
-    onPrimary: Color(0xFFFFFFFF),
+  /// Noir at night: aubergine black lit by orange.
+  static const noirDark = Palette(
+    brightness: Brightness.dark,
+    bg: Color(0xFF0B0A0E),
+    surface: Color(0xFF0B0A0E),
+    surfaceHigh: Color(0xFF18151B),
+    track: Color(0xFF241E28),
+    border: Color(0xFF3A3040),
+    text: Color(0xFFF6F1EC),
+    textMuted: Color(0xFF948C97),
+    accent: Color(0xFFFF9645),
+    primary: Color(0xFFFF9645),
+    onPrimary: Color(0xFF1B1118),
   );
 
-  /// The palette of a named theme (Settings → Themes & appearance), or
-  /// null for light, dark and system, which follow the phone.
-  static Palette? named(String mode) => switch (mode) {
-    'midnight' => midnight,
-    'forest' => forest,
-    'sand' => sand,
-    'rose' => rose,
-    _ => null,
+  /// The palette of [style], light or dark. Glass has only the one.
+  static Palette forStyle(AppStyle style, Brightness b) => switch (style) {
+    AppStyle.classic => b == Brightness.dark ? dark : light,
+    AppStyle.noir => b == Brightness.dark ? noirDark : noirLight,
+    AppStyle.glass => glass,
   };
 
   /// Glass on a bright background (Aurora, White, Sunset): iOS's light
@@ -201,14 +173,10 @@ class Palette {
   );
 }
 
-/// One UI–inspired: large rounded cards, generous spacing, big titles.
-/// Orange carries the main action on every screen; cards lift gently off
-/// the page in light mode and get a hairline edge in dark.
+/// The three looks, XPENC's: large rounded cards, generous spacing, big
+/// titles. What sets them apart besides colour is in [AppLook].
 class AppTheme {
   const AppTheme._();
-
-  static const cardRadius = 24.0;
-  static const controlRadius = 16.0;
 
   /// Inter, as in XPENC — a variable font, so one file covers every
   /// weight. Bundled in assets/fonts (SIL OFL, see Inter-OFL.txt).
@@ -217,15 +185,19 @@ class AppTheme {
   static ThemeData get light => of(Palette.light);
   static ThemeData get dark => of(Palette.dark);
 
-  /// Light or dark with the accent and font picked in Settings.
-  static ThemeData lightWith(
-    AccentColor accent, [
+  /// [style] in light or dark, with the accent and font picked in Settings.
+  static ThemeData styled(
+    AppStyle style,
+    Brightness brightness, {
+    AccentColor accent = AccentColor.fallback,
     AppFont font = AppFont.fallback,
-  ]) => of(Palette.light.withAccent(accent), font: font);
-  static ThemeData darkWith(
-    AccentColor accent, [
-    AppFont font = AppFont.fallback,
-  ]) => of(Palette.dark.withAccent(accent), font: font);
+  }) => style == AppStyle.glass
+      ? glass(GlassBackdrop.black, accent, font)
+      : of(
+          Palette.forStyle(style, brightness).withAccent(accent),
+          font: font,
+          look: AppLook.byStyle(style),
+        );
 
   /// The Liquid Glass look, after XPENC's, over [backdrop] — light glass
   /// on a bright one, dark on a dark one.
@@ -237,18 +209,42 @@ class AppTheme {
     final p = (backdrop.isDark ? Palette.glass : Palette.glassLight).withAccent(
       accent,
     );
-    return _liquidGlass(of(p, font: font), p, backdrop);
+    return _liquidGlass(of(p, font: font, look: AppLook.glass), p, backdrop);
   }
 
-  static ThemeData of(Palette p, {AppFont font = AppFont.fallback}) {
-    final family = font.family;
+  static ThemeData of(
+    Palette p, {
+    AppFont font = AppFont.fallback,
+    AppLook look = AppLook.classic,
+  }) {
+    // The first font is "the look's own": Sora and Manrope under Noir.
+    final own = font == AppFont.fallback;
+    final family = own ? look.bodyFamily ?? font.family : font.family;
+    final display = own ? look.displayFamily ?? family : family;
+    final cardRadius = look.cardRadius;
+    final controlRadius = look.controlRadius;
+    // An ink outline is for cards and the bar; fields, chips and dividers
+    // keep a hairline, or every line on the page shouts.
+    final hairline = look.outlined
+        ? Color.alphaBlend(p.border.withValues(alpha: 0.22), p.surfaceHigh)
+        : p.border;
+    final onAccent = p.accent.computeLuminance() > 0.4
+        ? const Color(0xFF1B1118)
+        : Colors.white;
     final isDark = p.brightness == Brightness.dark;
+    // Noir's bolder type: a step up for the small labels.
+    final body = look.outlined ? FontWeight.w600 : FontWeight.w500;
+    TextStyle? head(TextStyle? t, double extra) => t?.copyWith(
+      fontFamily: display,
+      fontWeight: look.headlineWeight,
+      letterSpacing: look.headlineSpacing + extra,
+    );
     final scheme = ColorScheme(
       brightness: p.brightness,
       primary: p.primary,
       onPrimary: p.onPrimary,
       secondary: p.accent,
-      onSecondary: Colors.white,
+      onSecondary: onAccent,
       error: const Color(0xFFDC2626),
       onError: Colors.white,
       surface: p.surface,
@@ -257,8 +253,8 @@ class AppTheme {
       surfaceContainerHigh: p.surfaceHigh,
       surfaceContainer: p.surfaceHigh,
       onSurfaceVariant: p.textMuted,
-      outline: p.border,
-      outlineVariant: p.border,
+      outline: hairline,
+      outlineVariant: hairline,
     );
     final base = ThemeData(
       useMaterial3: true,
@@ -275,29 +271,19 @@ class AppTheme {
     );
 
     return base.copyWith(
-      extensions: const [AppSurface.solid],
+      extensions: [AppSurface.solid, look],
       textTheme: text.copyWith(
-        displaySmall: text.displaySmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: -1,
+        displaySmall: head(text.displaySmall, -0.6),
+        headlineLarge: head(text.headlineLarge, -0.4),
+        headlineMedium: head(text.headlineMedium, -0.1),
+        headlineSmall: head(text.headlineSmall, 0.1),
+        titleLarge: head(text.titleLarge, 0.2),
+        titleMedium: text.titleMedium?.copyWith(
+          fontWeight: look.outlined ? FontWeight.w700 : FontWeight.w600,
         ),
-        headlineLarge: text.headlineLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.8,
+        bodyMedium: text.bodyMedium?.copyWith(
+          fontWeight: look.outlined ? FontWeight.w500 : FontWeight.w400,
         ),
-        headlineMedium: text.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.5,
-        ),
-        headlineSmall: text.headlineSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
-        ),
-        titleLarge: text.titleLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.2,
-        ),
-        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: p.bg,
@@ -313,49 +299,49 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: p.surfaceHigh,
         surfaceTintColor: Colors.transparent,
-        elevation: isDark ? 0 : 2,
-        shadowColor: Colors.black.withValues(alpha: 0.18),
+        elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(cardRadius),
-          side: isDark ? BorderSide(color: p.border) : BorderSide.none,
+          side: BorderSide(color: p.border, width: look.borderWidth),
         ),
       ),
-      dividerTheme: DividerThemeData(color: p.border, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(
+        color: look.dividers ? hairline : hairline.withValues(alpha: 0.5),
+        thickness: 1,
+        space: 1,
+      ),
       listTileTheme: ListTileThemeData(
         iconColor: p.textMuted,
         textColor: p.text,
         shape: controlShape,
       ),
-      // Capsule buttons, bold labels, a soft glow under the main one.
+      // Ink buttons, as in XPENC: the accent is kept for what's live.
       filledButtonTheme: FilledButtonThemeData(
-        style:
-            FilledButton.styleFrom(
-              backgroundColor: p.accent,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(64, 54),
-              shape: const StadiumBorder(),
-              elevation: 0,
-              shadowColor: p.accent.withValues(alpha: 0.45),
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              textStyle: TextStyle(
-                fontFamily: family,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
-                letterSpacing: -0.1,
-              ),
-            ).copyWith(
-              elevation: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.pressed) ? 1 : 4,
-              ),
-            ),
+        style: FilledButton.styleFrom(
+          backgroundColor: p.primary,
+          foregroundColor: p.onPrimary,
+          minimumSize: const Size(64, 54),
+          shape: controlShape,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          textStyle: TextStyle(
+            fontFamily: family,
+            fontWeight: FontWeight.w700,
+            fontSize: 16,
+            letterSpacing: -0.1,
+          ),
+        ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 54),
-          shape: const StadiumBorder(),
+          shape: controlShape,
           foregroundColor: p.text,
-          side: BorderSide(color: p.border, width: 1.2),
+          side: BorderSide(
+            color: look.outlined ? p.border : hairline,
+            width: look.outlined ? look.borderWidth : 1.2,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           textStyle: TextStyle(
             fontFamily: family,
@@ -367,13 +353,13 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: p.accent,
-          shape: const StadiumBorder(),
+          shape: controlShape,
           textStyle: TextStyle(fontFamily: family, fontWeight: FontWeight.w700),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: p.accent,
-        foregroundColor: Colors.white,
+        foregroundColor: onAccent,
         elevation: 3,
         shape: controlShape,
       ),
@@ -381,11 +367,11 @@ class AppTheme {
         filled: true,
         fillColor: p.track,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(controlRadius),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(controlRadius),
           borderSide: BorderSide(color: p.accent, width: 1.5),
         ),
         contentPadding: const EdgeInsets.symmetric(
@@ -400,9 +386,9 @@ class AppTheme {
         labelStyle: TextStyle(
           fontFamily: family,
           color: p.text,
-          fontWeight: FontWeight.w500,
+          fontWeight: body,
         ),
-        side: BorderSide(color: p.border),
+        side: BorderSide(color: hairline),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -451,7 +437,7 @@ class AppTheme {
         backgroundColor: p.surfaceHigh,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        shape: const RoundedRectangleBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(cardRadius)),
         ),
       ),
@@ -470,10 +456,12 @@ class AppTheme {
           borderRadius: BorderRadius.circular(controlRadius),
         ),
       ),
-      pageTransitionsTheme: const PageTransitionsTheme(
+      pageTransitionsTheme: PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: look.brisk
+              ? const _BriskTransitionsBuilder()
+              : const FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: const CupertinoPageTransitionsBuilder(),
         },
       ),
     );
@@ -498,7 +486,10 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
   );
   return t.copyWith(
     colorScheme: scheme,
-    extensions: [AppSurface(glass: true, backdrop: backdrop)],
+    extensions: [
+      AppSurface(glass: true, backdrop: backdrop),
+      AppLook.glass,
+    ],
     // The wallpaper shows through every page (see [PageBackdrop]).
     scaffoldBackgroundColor: Colors.transparent,
     canvasColor: tone.solidFrost,
@@ -510,6 +501,12 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
     // — nothing ghosting through behind the title. (Tab pages draw their
     // own glass header instead: see AppPage.)
     appBarTheme: t.appBarTheme.copyWith(
+      centerTitle: true,
+      titleTextStyle: t.textTheme.titleMedium?.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.4,
+      ),
       backgroundColor: WidgetStateColor.resolveWith(
         (states) => states.contains(WidgetState.scrolledUnder)
             ? Color.alphaBlend(tone.floating, backdrop.base)
@@ -520,7 +517,7 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
       color: tone.frostHigh,
       elevation: 0,
       shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        borderRadius: BorderRadius.circular(AppLook.glass.cardRadius),
         side: BorderSide(color: tone.edge, width: 0.5),
       ),
     ),
@@ -537,6 +534,8 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
     filledButtonTheme: FilledButtonThemeData(
       style: t.filledButtonTheme.style?.copyWith(
         shape: const WidgetStatePropertyAll(stadium),
+        backgroundColor: WidgetStatePropertyAll(p.accent),
+        foregroundColor: const WidgetStatePropertyAll(Colors.white),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -559,8 +558,22 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
     dialogTheme: t.dialogTheme.copyWith(
       backgroundColor: Color.alphaBlend(tone.floating, backdrop.base),
       barrierColor: tone.barrier,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
     ),
-    popupMenuTheme: PopupMenuThemeData(color: tone.solidFrost),
+    popupMenuTheme: PopupMenuThemeData(
+      color: tone.solidFrost,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    // iOS's switch: green when on, a white thumb always.
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? const Color(0xFF30D158)
+            : const Color(0x52787880),
+      ),
+    ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: tone.solidFrost,
       surfaceTintColor: Colors.transparent,
@@ -592,6 +605,17 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
       closeButtonIconBuilder: (_) => const GlassNavGlyph(Icons.close_rounded),
     ),
   );
+}
+
+/// Classic's page push: the platform's own, at half the length.
+class _BriskTransitionsBuilder extends FadeForwardsPageTransitionsBuilder {
+  const _BriskTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 240);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 200);
 }
 
 /// Paints the Glass wallpaper behind a page — the stand-in for
@@ -728,6 +752,21 @@ extension FitnsColors on ThemeData {
     end: Alignment.bottomRight,
     colors: [accent, Color.lerp(accent, const Color(0xFFB91C1C), 0.55)!],
   );
+
+  /// The hero card's wash: dark ink under Classic and Noir, the accent
+  /// under Glass. White text reads on all three.
+  LinearGradient get heroGradient {
+    final colors = extension<AppLook>()?.heroColors ?? const [];
+    if (colors.isEmpty) return accentGradient;
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: colors,
+    );
+  }
+
+  /// Text and icons on the accent itself.
+  Color get onAccent => colorScheme.onSecondary;
   Color get muted => colorScheme.onSurfaceVariant;
   Color get track => colorScheme.surfaceContainerHighest;
 }

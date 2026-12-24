@@ -275,6 +275,10 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE"/>
         </intent>
+        <!-- CONECTR, the online companion app: backups, AI apps and
+             ExoMaps' trips go through it, app to app on this phone, and
+             only once turned on in Settings (ConectrBridge.kt). -->
+        <package android:name="com.yash.xpenc.conectr"/>
         <!-- Workout music: which streaming apps are installed, for the
              shortcuts. Must match lib/features/music/music_apps.dart. -->
         <package android:name="com.spotify.music"/>

@@ -324,3 +324,27 @@ SuggestedWorkout suggestionFor(WorkoutFocus focus, {required bool gym}) {
   final options = suggestedWorkouts.where((w) => w.focus == focus);
   return options.firstWhere((w) => w.home != gym, orElse: () => options.first);
 }
+
+/// Whether [equipment] is a gym's. Null (no place picked) counts as one.
+bool trainsAtGym(Set<Equipment>? equipment) =>
+    equipment == null ||
+    equipment.any(
+      const {Equipment.barbell, Equipment.machine, Equipment.cable}.contains,
+    );
+
+/// Why [due] is the one to train today, in a sentence.
+String focusReason(
+  ({WorkoutFocus focus, int? daysSince}) due, {
+  required bool everTrained,
+}) {
+  final name = due.focus.label;
+  if (!everTrained) return 'A balanced start: every big muscle in one session.';
+  return switch (due.daysSince) {
+    null => 'You haven\'t trained ${name.toLowerCase()} yet.',
+    0 =>
+      'Everything trained today. A light ${name.toLowerCase()} session if '
+          'you want more.',
+    1 => '$name last trained yesterday.',
+    final days => '$name last trained $days days ago.',
+  };
+}

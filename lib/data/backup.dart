@@ -61,7 +61,8 @@ class BackupService {
   /// 7 (0.1.2): adds the exact weights owned at each place.
   /// 8 (0.1.11): adds bikeRides.
   /// 9 (0.1.22): adds activities.
-  static const formatVersion = 9;
+  /// 10 (1.2.0): adds trips.
+  static const formatVersion = 10;
 
   static String fileName(DateTime now) =>
       'fitns-backup-${now.year}-${_two(now.month)}-${_two(now.day)}.json';
@@ -102,6 +103,7 @@ class BackupService {
       'cycleStarts': await all(db.cycleStarts),
       'bikeRides': await all(db.bikeRides),
       'activities': await all(db.activities),
+      'trips': await all(db.trips),
     };
     return const JsonEncoder.withIndent(' ').convert(data);
   }
@@ -131,6 +133,7 @@ class BackupService {
     'cycleStarts',
     'bikeRides',
     'activities',
+    'trips',
   ];
 
   /// Checks [text] is a FITNS backup this version can read.
@@ -177,9 +180,21 @@ class BackupService {
       await db.transaction(() async {
         // Settings an older backup doesn't know about keep this phone's
         // values, rather than failing the restore.
+        final mine = (await db.getSettings()).toJson();
+        final theirs = data['settings']! as Map<String, Object?>;
         final settings = {
-          ...(await db.getSettings()).toJson(),
-          ...data['settings']! as Map<String, Object?>,
+          ...mine,
+          ...theirs,
+          // What goes through CONECTR is agreed to on each phone, so a
+          // backup never switches it on.
+          for (final key in const [
+            'conectrAi',
+            'conectrBackup',
+            'conectrTrips',
+          ])
+            key: mine[key],
+          // Suggestions answered on either phone stay answered.
+          'aiAnswers': _merged(theirs['aiAnswers'], mine['aiAnswers']),
         };
         // Children before parents, for the foreign keys.
         for (final table in <TableInfo>[
@@ -198,6 +213,9 @@ class BackupService {
           db.cycleStarts,
           db.bikeRides,
           db.activities,
+          db.trips,
+          db.detectedWorkouts,
+          db.stepSamples,
           // Photos aren't in backups — their files stay on the old phone —
           // so rows pointing at them go too.
           db.progressPhotos,
@@ -271,6 +289,7 @@ class BackupService {
             db.activities,
             rows('activities').map(ActivityRow.fromJson),
           );
+          b.insertAll(db.trips, rows('trips').map(TripRow.fromJson));
         });
         // A backup from an older FITNS lacks any built-ins added since.
         await db.seedExerciseLibrary();
@@ -285,4 +304,18 @@ class BackupService {
       );
     }
   }
+}
+
+/// Two JSON maps as one; [b] wins, and anything unreadable counts as empty.
+String _merged(Object? a, Object? b) {
+  Map<String, Object?> read(Object? v) {
+    try {
+      final json = v is String ? jsonDecode(v) : null;
+      return json is Map<String, Object?> ? json : const {};
+    } on FormatException {
+      return const {};
+    }
+  }
+
+  return jsonEncode({...read(a), ...read(b)});
 }
