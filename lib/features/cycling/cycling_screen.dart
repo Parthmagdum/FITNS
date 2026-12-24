@@ -266,6 +266,19 @@ class CyclingScreen extends ConsumerWidget {
             )
           else
             for (final r in rides) _RideTile(ride: r, units: units),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              key: const Key('ride-areas'),
+              leading: const Icon(Icons.route_outlined),
+              title: const Text('How fast, area by area'),
+              subtitle: const Text(
+                'Rides recorded in ExoMaps, coloured by speed.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/trips'),
+            ),
+          ),
           const SizedBox(height: 16),
           Text(
             'With location allowed, distance and speed come from your '

@@ -61,7 +61,9 @@ class CoachHero extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             call.why,
-            style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white70),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: Colors.white.withValues(alpha: 0.88),
+            ),
           ),
           const SizedBox(height: 18),
           _Readiness(day.readiness),
@@ -196,7 +198,7 @@ class _Readiness extends StatelessWidget {
                     Text(
                       'Readiness',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white70,
+                        color: Colors.white.withValues(alpha: 0.88),
                       ),
                     ),
                     Text(
@@ -225,7 +227,9 @@ class _Readiness extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               r.reasons.join('. '),
-              style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: Colors.white.withValues(alpha: 0.88),
+              ),
             ),
           ],
         ],
@@ -255,7 +259,7 @@ class _RunningWorkout extends StatelessWidget {
                 Text(
                   active.inSetup ? 'Setting up' : 'In progress',
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: Colors.white70,
+                    color: Colors.white.withValues(alpha: 0.88),
                     fontWeight: FontWeight.w700,
                   ),
                 ),

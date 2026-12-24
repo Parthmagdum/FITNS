@@ -192,7 +192,7 @@ class _MusicSheet extends ConsumerWidget {
               child: IconButton(
                 tooltip: music.playing ? 'Pause' : 'Play',
                 iconSize: 40,
-                color: Colors.white,
+                color: theme.onAccent,
                 padding: const EdgeInsets.all(14),
                 onPressed: hasSongs ? player.toggle : null,
                 icon: AnimatedSwitcher(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show Brightness, Color;
+import 'package:flutter/material.dart' show Brightness, Color, HSLColor;
 
 /// The accent colours on offer under Settings → Appearance: progress rings,
 /// the selected tab, the FITNS button, highlights. Each has a shade for
@@ -27,4 +27,20 @@ enum AccentColor {
       values.asNameMap()[name] ?? fallback;
 
   Color forBrightness(Brightness b) => b == Brightness.dark ? dark : light;
+}
+
+/// Text and icons on [accent]: white while it stands out (3:1), else ink —
+/// the brighter shades for dark pages are too light for white.
+Color inkOn(Color accent) => accent.computeLuminance() > 0.3
+    ? const Color(0xFF1B1118)
+    : const Color(0xFFFFFFFF);
+
+/// [accent], or the shade of it deep enough to go with white: as a wash
+/// under white text, or an icon on a white button.
+Color deepEnoughForWhite(Color accent) {
+  var hsl = HSLColor.fromColor(accent);
+  while (hsl.toColor().computeLuminance() > 0.26 && hsl.lightness > 0.2) {
+    hsl = hsl.withLightness(hsl.lightness - 0.01);
+  }
+  return hsl.toColor();
 }

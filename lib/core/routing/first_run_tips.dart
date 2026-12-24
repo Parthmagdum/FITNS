@@ -290,7 +290,7 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
                   child: Icon(
                     _demoIcons[i],
                     size: 20,
-                    color: i < 7 ? Colors.white : const Color(0xFF1C1C1E),
+                    color: i < 7 ? theme.onAccent : const Color(0xFF1C1C1E),
                   ),
                 ),
               ),

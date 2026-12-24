@@ -310,7 +310,7 @@ class _HoldPreview extends ConsumerWidget {
                     i < actions.length ? actions[i].icon : Icons.apps,
                     size: 17,
                     color: i < actions.length
-                        ? Colors.white
+                        ? theme.onAccent
                         : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -423,7 +423,7 @@ class _ShortcutRow extends StatelessWidget {
           child: Icon(
             action.icon,
             size: 18,
-            color: on ? Colors.white : theme.colorScheme.onSurfaceVariant,
+            color: on ? theme.onAccent : theme.colorScheme.onSurfaceVariant,
           ),
         ),
         title: Text(action.label),

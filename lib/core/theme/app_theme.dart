@@ -207,9 +207,7 @@ class AppTheme {
     final hairline = look.outlined
         ? Color.alphaBlend(p.border.withValues(alpha: 0.22), p.surfaceHigh)
         : p.border;
-    final onAccent = p.accent.computeLuminance() > 0.4
-        ? const Color(0xFF1B1118)
-        : Colors.white;
+    final onAccent = inkOn(p.accent);
     final isDark = p.brightness == Brightness.dark;
     // Noir's bolder type: a step up for the small labels.
     final body = look.outlined ? FontWeight.w600 : FontWeight.w500;
@@ -537,7 +535,7 @@ ThemeData _liquidGlass(ThemeData t, Palette p) {
       style: t.filledButtonTheme.style?.copyWith(
         shape: const WidgetStatePropertyAll(stadium),
         backgroundColor: WidgetStatePropertyAll(p.accent),
-        foregroundColor: const WidgetStatePropertyAll(Colors.white),
+        foregroundColor: WidgetStatePropertyAll(inkOn(p.accent)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -619,11 +617,15 @@ class _BriskTransitionsBuilder extends FadeForwardsPageTransitionsBuilder {
 extension FitnsColors on ThemeData {
   Color get accent => colorScheme.secondary;
 
-  /// The hero gradient: FITNS orange into a deeper red-orange.
+  /// The hero gradient: FITNS orange into a deeper red-orange. White reads
+  /// on all of it.
   LinearGradient get accentGradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [accent, Color.lerp(accent, const Color(0xFFB91C1C), 0.55)!],
+    colors: [
+      accentOnWhite,
+      Color.lerp(accentOnWhite, const Color(0xFFB91C1C), 0.55)!,
+    ],
   );
 
   /// The hero card's wash: dark ink under Classic and Noir, the accent
@@ -640,6 +642,9 @@ extension FitnsColors on ThemeData {
 
   /// Text and icons on the accent itself.
   Color get onAccent => colorScheme.onSecondary;
+
+  /// The accent for an icon on a white button.
+  Color get accentOnWhite => deepEnoughForWhite(accent);
   Color get muted => colorScheme.onSurfaceVariant;
   Color get track => colorScheme.surfaceContainerHighest;
 }

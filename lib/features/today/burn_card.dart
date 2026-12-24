@@ -281,7 +281,7 @@ class BurnSection extends ConsumerWidget {
                   activityIcon(a.kind),
                   a.kind.label,
                   a.kcal,
-                  note: '${a.minutes} min',
+                  note: ['${a.minutes} min', ?a.note].join(', '),
                   onDelete: () => _deleteActivity(context, ref, a),
                 ),
               const SizedBox(height: 4),

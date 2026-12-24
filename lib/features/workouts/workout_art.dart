@@ -314,7 +314,7 @@ class PhotoBanner extends StatelessWidget {
                               child: IconButton(
                                 tooltip: playTooltip,
                                 iconSize: 30,
-                                color: theme.accent,
+                                color: theme.accentOnWhite,
                                 onPressed: onPlay,
                                 icon: const Icon(Icons.play_arrow_rounded),
                               ),

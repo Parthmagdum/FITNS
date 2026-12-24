@@ -924,7 +924,11 @@ class _AccentPicker extends ConsumerWidget {
                     color: a.forBrightness(theme.brightness),
                   ),
                   child: a == current
-                      ? const Icon(Icons.check, color: Colors.white, size: 20)
+                      ? Icon(
+                          Icons.check,
+                          color: inkOn(a.forBrightness(theme.brightness)),
+                          size: 20,
+                        )
                       : null,
                 ),
               ),
