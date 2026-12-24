@@ -211,10 +211,7 @@ class _MealSection extends ConsumerWidget {
                       '${logs.length == 1 ? 'food' : 'foods'}',
             onTap: () => context.push('/food/add/${dayKey(day)}/${meal.name}'),
             action: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: theme.accent,
-              ),
+              style: whiteButton(),
               onPressed: () =>
                   context.push('/food/add/${dayKey(day)}/${meal.name}'),
               icon: const Icon(Icons.add, size: 18),

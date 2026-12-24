@@ -118,27 +118,45 @@ class _TripScreenState extends ConsumerState<TripScreen> {
           ),
           const SizedBox(height: 12),
           SectionCard(
-            child: Wrap(
-              spacing: 28,
-              runSpacing: 14,
+            child: Column(
               children: [
-                StatTile(
-                  label: 'Distance',
-                  value: formatRideDistance(trip.distanceMeters, units),
+                Row(
+                  children: [
+                    Expanded(
+                      child: StatTile(
+                        label: 'Distance',
+                        value: formatRideDistance(trip.distanceMeters, units),
+                      ),
+                    ),
+                    Expanded(
+                      child: StatTile(
+                        label: 'Moving',
+                        value: formatDuration(
+                          Duration(seconds: trip.movingSeconds),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                StatTile(
-                  label: 'Moving',
-                  value: formatDuration(Duration(seconds: trip.movingSeconds)),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: StatTile(
+                        label: 'Average speed',
+                        value: formatSpeed(tripAverageKmh(trip), units),
+                      ),
+                    ),
+                    Expanded(
+                      child: trip.topSpeed <= 0
+                          ? const SizedBox.shrink()
+                          : StatTile(
+                              label: 'Top speed',
+                              value: formatSpeed(trip.topSpeed / 10, units),
+                            ),
+                    ),
+                  ],
                 ),
-                StatTile(
-                  label: 'Average',
-                  value: formatSpeed(tripAverageKmh(trip), units),
-                ),
-                if (trip.topSpeed > 0)
-                  StatTile(
-                    label: 'Top speed',
-                    value: formatSpeed(trip.topSpeed / 10, units),
-                  ),
               ],
             ),
           ),

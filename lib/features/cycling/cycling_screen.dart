@@ -300,11 +300,7 @@ class _RideHero extends ConsumerWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final button = FilledButton.icon(
-      style: FilledButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: theme.accent,
-        minimumSize: const Size.fromHeight(52),
-      ),
+      style: whiteButton(minimumSize: const Size.fromHeight(52)),
       onPressed: ride == null
           ? () => startRide(context, ref)
           : () => _stopAndSay(context, ref, ride.startedAt),

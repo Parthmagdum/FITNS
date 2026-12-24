@@ -245,8 +245,9 @@ class AppTheme {
       onPrimary: p.onPrimary,
       secondary: p.accent,
       onSecondary: onAccent,
-      error: const Color(0xFFDC2626),
-      onError: Colors.white,
+      // Lighter in the dark, or small red text can't be read.
+      error: isDark ? const Color(0xFFFF6B63) : const Color(0xFFDC2626),
+      onError: isDark ? const Color(0xFF2B0A08) : Colors.white,
       surface: p.surface,
       onSurface: p.text,
       surfaceContainerHighest: p.track,
@@ -281,9 +282,16 @@ class AppTheme {
         titleMedium: text.titleMedium?.copyWith(
           fontWeight: look.outlined ? FontWeight.w700 : FontWeight.w600,
         ),
+        // Material spaces small text out for Roboto; FITNS's fonts are wide
+        // enough as they are.
+        bodyLarge: _track(text.bodyLarge, 0),
         bodyMedium: text.bodyMedium?.copyWith(
           fontWeight: look.outlined ? FontWeight.w500 : FontWeight.w400,
+          letterSpacing: 0,
         ),
+        bodySmall: _track(text.bodySmall, 0.1),
+        labelMedium: _track(text.labelMedium, 0.1),
+        labelSmall: _track(text.labelSmall, 0.1),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: p.bg,
@@ -468,12 +476,16 @@ class AppTheme {
   }
 }
 
+TextStyle? _track(TextStyle? style, double spacing) =>
+    style?.copyWith(letterSpacing: spacing);
+
 /// Glass's overrides, modelled on iOS (and XPENC's Glass): frosted cards
 /// with a hairline edge, capsule buttons, dense frosted sheets and menus,
 /// glass back buttons, iOS page transitions with swipe-back, no ripple.
 ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
   final tone = backdrop.tone;
   const stadium = StadiumBorder();
+  final text = t.textTheme;
   final scheme = t.colorScheme.copyWith(
     // Material paints menus, pickers and dropdowns with these, over content
     // and with nothing blurred behind — so they stay near-opaque.
@@ -490,6 +502,22 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
       AppSurface(glass: true, backdrop: backdrop),
       AppLook.glass,
     ],
+    // Set as tightly as iOS sets SF.
+    textTheme: text.copyWith(
+      displayLarge: _track(text.displayLarge, -1.2),
+      displayMedium: _track(text.displayMedium, -1.0),
+      displaySmall: _track(text.displaySmall, -0.9),
+      headlineLarge: _track(text.headlineLarge, -0.8),
+      headlineMedium: _track(text.headlineMedium, -0.7),
+      headlineSmall: _track(text.headlineSmall, -0.6),
+      titleLarge: _track(text.titleLarge, -0.45),
+      titleMedium: _track(text.titleMedium, -0.3),
+      titleSmall: _track(text.titleSmall, -0.2),
+      bodyLarge: _track(text.bodyLarge, -0.25),
+      bodyMedium: _track(text.bodyMedium, -0.15),
+      bodySmall: _track(text.bodySmall, -0.05),
+      labelLarge: _track(text.labelLarge, -0.15),
+    ),
     // The wallpaper shows through every page (see [PageBackdrop]).
     scaffoldBackgroundColor: Colors.transparent,
     canvasColor: tone.solidFrost,
@@ -588,7 +616,6 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
       linearTrackColor: tone.track,
       circularTrackColor: tone.track,
     ),
-    // iOS's slide, with swipe-back, on every platform.
     // iOS's slide, with swipe-back, on every platform — each page on its
     // own slice of the wallpaper, so a page sliding in stays opaque.
     pageTransitionsTheme: PageTransitionsTheme(

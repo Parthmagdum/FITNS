@@ -401,6 +401,14 @@ class _EntranceState extends State<_Entrance>
   }
 }
 
+/// A white button for a [HeroCard] or a photo. Dark words rather than the
+/// accent's: an orange or yellow one can't be read on white.
+ButtonStyle whiteButton({Size? minimumSize}) => FilledButton.styleFrom(
+  backgroundColor: Colors.white,
+  foregroundColor: const Color(0xFF17131C),
+  minimumSize: minimumSize,
+);
+
 /// The bold card for the one thing a screen is about — starting a workout,
 /// the day's headline — on the look's own wash ([FitnsColors.heroGradient]).
 class HeroCard extends StatelessWidget {

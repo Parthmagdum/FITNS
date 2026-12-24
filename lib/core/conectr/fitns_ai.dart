@@ -214,6 +214,13 @@ String _oneLine(String s, int max) {
   return t.length > max ? '${t.substring(0, max - 1)}…' : t;
 }
 
+/// `lunch` in any case; "snack" is what most people and AIs say.
+Meal? _meal(Object? name) {
+  if (name is! String) return null;
+  final n = name.trim().toLowerCase();
+  return n == 'snack' ? Meal.snacks : Meal.values.asNameMap()[n];
+}
+
 /// A suggestion that can't be done, worded for the user.
 class SuggestionException implements Exception {
   const SuggestionException(this.message);
@@ -321,7 +328,7 @@ AiChange planSuggestion(
         fatTenths: ((number('fatG', 0, 500) ?? 0) * 10).round(),
         serving: _text(p['serving'], 40),
         day: day,
-        meal: Meal.values.asNameMap()[p['meal']] ?? Meal.at(now),
+        meal: _meal(p['meal']) ?? Meal.at(now),
       );
     case 'add_water':
       return AddWater(required('ml', 10, 5000).round());

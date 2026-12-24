@@ -35,9 +35,13 @@ class SpeedRoute extends StatefulWidget {
     required this.steps,
     required this.units,
     this.highlight,
+    this.small = false,
   });
 
   final List<TripPoint> points;
+
+  /// A thumbnail: a thinner line, and only a dot where it ended.
+  final bool small;
 
   /// From [speedSteps]; empty when the trip has no speeds.
   final List<double> steps;
@@ -70,8 +74,11 @@ class _SpeedRouteState extends State<SpeedRoute> {
     }
   }
 
+  List<Offset> _way(Size size) =>
+      fitRoute(_flat, size, margin: widget.small ? 8 : 22);
+
   void _tap(Offset at, Size size) {
-    final way = fitRoute(_flat, size);
+    final way = _way(size);
     var best = -1;
     var near = 44.0;
     for (final (i, p) in way.indexed) {
@@ -104,7 +111,7 @@ class _SpeedRouteState extends State<SpeedRoute> {
                 Positioned.fill(
                   child: CustomPaint(
                     painter: _SpeedPainter(
-                      way: fitRoute(_flat, size),
+                      way: _way(size),
                       speeds: _speeds,
                       steps: widget.steps,
                       colors: speedColors(theme.brightness),
@@ -113,6 +120,7 @@ class _SpeedRouteState extends State<SpeedRoute> {
                       ink: theme.colorScheme.onSurface,
                       highlight: widget.highlight,
                       marked: at,
+                      small: widget.small,
                     ),
                   ),
                 ),
@@ -184,6 +192,7 @@ class _SpeedPainter extends CustomPainter {
     required this.ink,
     required this.highlight,
     required this.marked,
+    required this.small,
   });
 
   final List<Offset> way;
@@ -197,8 +206,9 @@ class _SpeedPainter extends CustomPainter {
   final Color ink;
   final ({int from, int to})? highlight;
   final int? marked;
+  final bool small;
 
-  static const _width = 5.0;
+  double get _width => small ? 3 : 5;
 
   Color _color(int i) {
     final kmh = speeds[i];
@@ -242,6 +252,13 @@ class _SpeedPainter extends CustomPainter {
 
     if (highlight != null) stretch(picked: false);
     stretch(picked: true);
+
+    if (small) {
+      canvas
+        ..drawCircle(way.last, 5, Paint()..color = surface)
+        ..drawCircle(way.last, 3.5, Paint()..color = ink);
+      return;
+    }
 
     // Start: a ring. Finish: a filled dot. Both ringed in the card's colour
     // so they stand off the line.

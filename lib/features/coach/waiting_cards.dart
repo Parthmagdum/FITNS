@@ -98,8 +98,13 @@ class _AskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Shorter than a page's own buttons: these cards sit above the day.
+    const short = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(64, 44)),
+      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+    );
     return SectionCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -141,17 +146,25 @@ class _AskCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
               if (no != null) ...[
                 Expanded(
-                  child: OutlinedButton(onPressed: onNo, child: Text(no!)),
+                  child: OutlinedButton(
+                    style: short,
+                    onPressed: onNo,
+                    child: Text(no!),
+                  ),
                 ),
                 const SizedBox(width: 10),
               ],
               Expanded(
-                child: FilledButton(onPressed: onYes, child: Text(yes)),
+                child: FilledButton(
+                  style: short,
+                  onPressed: onYes,
+                  child: Text(yes),
+                ),
               ),
             ],
           ),
@@ -223,11 +236,7 @@ class SuggestionCard extends ConsumerWidget {
     final shown = describeChange(change, units: units, now: now);
     return _AskCard(
       lead: change is AddFood ? FoodPicture(change.name) : _Lead(shown.icon),
-      who: change is AddTip
-          ? '${suggestion.from ?? 'Your AI app'} says'
-          : change is AddFood
-          ? '$who for your food log'
-          : who,
+      who: change is AddTip ? '${suggestion.from ?? 'Your AI app'} says' : who,
       title: shown.title,
       detail: shown.detail,
       yes: shown.action,
@@ -276,9 +285,12 @@ class SuggestionCard extends ConsumerWidget {
         ? change.name
         : '${change.name}, ${change.serving}',
     detail: [
-      '${formatKcal(change.kcal)}, ${formatGrams(change.proteinTenths)} protein',
-      '${change.meal.label}${isSameDay(change.day, now) ? '' : ', ${relativeDay(change.day, now: now).toLowerCase()}'}',
-    ].join('\n'),
+      formatKcal(change.kcal),
+      '${formatGrams(change.proteinTenths)} protein',
+      'in ${change.meal.label.toLowerCase()}',
+      if (!isSameDay(change.day, now))
+        relativeDay(change.day, now: now).toLowerCase(),
+    ].join(', '),
     action: 'Add to log',
   ),
   AddWater() => (
@@ -332,7 +344,6 @@ class NoticedCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final units = ref.watch(unitsProvider);
     final now = ref.watch(clockProvider)();
-    final time = DateFormat.jm();
     final (title, yes) = switch (found.kind) {
       ActivityKind.running => ('Did you go for a run?', 'Add run'),
       ActivityKind.cycling => ('Did you go for a ride?', 'Add ride'),
@@ -342,16 +353,13 @@ class NoticedCard extends ConsumerWidget {
       lead: _Lead(activityIcon(found.kind)),
       who: found.steps == null ? 'From ExoMaps' : 'FITNS noticed',
       title: title,
-      detail: [
-        [
-          '${found.minutes} min',
-          if (found.steps case final steps?)
-            '${NumberFormat('#,##0').format(steps)} steps',
-          if (found.distanceMeters case final m?) formatRideDistance(m, units),
-        ].join(', '),
-        '${relativeDay(found.startedAt, now: now)}, '
-            '${time.format(found.startedAt)} to ${time.format(found.endedAt)}',
-      ].join('\n'),
+      detail:
+          '${switch ((found.distanceMeters, found.steps)) {
+            (final m?, _) => '${formatRideDistance(m, units)} in ${found.minutes} min',
+            (_, final s?) => '${NumberFormat('#,##0').format(s)} steps in ${found.minutes} min',
+            _ => '${found.minutes} min',
+          }}, ${relativeDay(found.startedAt, now: now).toLowerCase()} '
+          'at ${DateFormat.jm().format(found.startedAt)}',
       yes: yes,
       onYes: () => _add(context, ref),
       no: 'Not a workout',

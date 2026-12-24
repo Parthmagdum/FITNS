@@ -69,7 +69,7 @@ class CoachHero extends ConsumerWidget {
             const SizedBox(height: 18),
             FilledButton.icon(
               key: const Key('coach-action'),
-              style: _onHero,
+              style: whiteButton(),
               onPressed: action.run,
               icon: Icon(action.icon),
               label: Text(
@@ -137,12 +137,6 @@ void openFoodLog(BuildContext context, WidgetRef ref) {
   final now = ref.read(clockProvider)();
   context.push('/food/add/${dayKey(now)}/${Meal.at(now).name}');
 }
-
-/// A white button that reads on the hero card, whichever look it wears.
-final _onHero = FilledButton.styleFrom(
-  backgroundColor: Colors.white,
-  foregroundColor: const Color(0xFF17131C),
-);
 
 /// How ready the body is, 0–100, as a number and a thin bar, with what
 /// moved it. Without a night or a workout logged there's no number to show.
@@ -285,7 +279,7 @@ class _RunningWorkout extends StatelessWidget {
             ),
           ),
           FilledButton(
-            style: _onHero,
+            style: whiteButton(),
             onPressed: resume,
             child: const Text('Resume'),
           ),

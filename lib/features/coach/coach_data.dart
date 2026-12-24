@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,9 +19,12 @@ import '../../data/suggested_workouts.dart';
 import '../workouts/suggested_workouts_section.dart' show suggestionItems;
 
 /// Advice follows the clock, so it's worked out again every few minutes.
-final _tickProvider = StreamProvider.autoDispose<int>(
-  (ref) => Stream.periodic(const Duration(minutes: 5), (i) => i),
-);
+final _tickProvider = Provider.autoDispose<Object>((ref) {
+  final timer = Timer(const Duration(minutes: 5), ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  // A new object each time, so what watches this is worked out again.
+  return Object();
+});
 
 // ── The workout to suggest ──────────────────────────────────────────────────
 

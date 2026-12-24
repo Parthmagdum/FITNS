@@ -127,7 +127,7 @@ const _searchable = <_Found>[
     words: 'auto detect automatic workout',
   ),
   (
-    title: 'Suggestions from AI apps',
+    title: 'AI suggestions',
     page: 'CONECTR',
     route: '/settings/conectr',
     words: 'claude chatgpt gemini mcp assistant coach',
@@ -139,10 +139,10 @@ const _searchable = <_Found>[
     words: 'cloud automatic backup drive',
   ),
   (
-    title: 'Walks and rides from ExoMaps',
+    title: 'Routes from ExoMaps',
     page: 'CONECTR',
     route: '/settings/conectr',
-    words: 'gps route location speed map trips',
+    words: 'gps walk ride location speed map trips',
   ),
   (
     title: 'Log sleep by itself',

@@ -38,6 +38,7 @@ class TripTile extends ConsumerWidget {
                   points: points,
                   steps: speedSteps([for (final p in points) ?p.kmh], units),
                   units: units,
+                  small: true,
                 ),
               ),
             ),

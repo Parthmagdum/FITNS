@@ -39,7 +39,7 @@ class QuickLogField extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Log anything: 2 roti, 500 ml water…',
+                  'Log anything, like “2 roti, dal”',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyLarge?.copyWith(
@@ -209,6 +209,14 @@ class _QuickLogSheetState extends ConsumerState<_QuickLogSheet> {
   }
 }
 
+/// `1 bowl`, `2 × roti (40 g)`.
+String _servings(QuickFood e) {
+  final serving = e.food.serving;
+  if (e.servings == 1) return serving;
+  final n = formatServings((e.servings * 100).round());
+  return '$n × ${serving.startsWith('1 ') ? serving.substring(2) : serving}';
+}
+
 /// How one part of the line was read.
 class _EntryRow extends StatelessWidget {
   const _EntryRow(this.entry, {required this.units, required this.meal});
@@ -225,7 +233,7 @@ class _EntryRow extends StatelessWidget {
       QuickFood() => (
         FoodPicture(e.food.name, size: 40),
         e.food.name,
-        '${formatServings((e.servings * 100).round())} × ${e.food.serving}, '
+        '${_servings(e)}, '
             '${formatKcal((e.food.kcal * e.servings).round())}, '
             '${meal.label.toLowerCase()}',
       ),

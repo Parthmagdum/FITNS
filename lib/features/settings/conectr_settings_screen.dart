@@ -149,9 +149,9 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
             ),
             title: Text(switch (status) {
               null => 'Looking for CONECTR…',
-              ConectrStatus.ok => 'CONECTR is on this phone',
+              ConectrStatus.ok => 'CONECTR is installed',
               ConectrStatus.outdated => 'CONECTR needs an update',
-              ConectrStatus.notInstalled => 'CONECTR isn\'t on this phone',
+              ConectrStatus.notInstalled => 'CONECTR isn\'t installed',
             }),
             subtitle: switch (status) {
               null || ConectrStatus.ok => null,
@@ -159,7 +159,7 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
                 'This version doesn\'t know FITNS yet.',
               ),
               ConectrStatus.notInstalled => const Text(
-                'Install it first, then switch things on below.',
+                'Get it first, then switch things on below.',
               ),
             },
             trailing: status == null
@@ -179,17 +179,19 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
           child: SwitchListTile(
             key: const Key('conectr-ai'),
             secondary: const Icon(Icons.auto_awesome_outlined),
-            title: const Text('Suggestions from AI apps'),
+            title: const Text('AI suggestions'),
             subtitle: const Text(
-              'Claude, ChatGPT or Gemini, connected to CONECTR, can read '
-              'your goals and the last weeks of food, water, workouts, '
-              'steps, sleep and weight, and suggest things to log. Nothing '
-              'is logged until you say yes. Photos, period dates and where '
-              'you went are never shared with them.',
+              'Claude, ChatGPT or Gemini can suggest things to log.',
             ),
             value: settings.conectrAi,
             onChanged: _setAi,
           ),
+        ),
+        const _Note(
+          'Once connected to CONECTR, they can read your goals and the last '
+          'weeks of food, water, workouts, steps, sleep and weight. Nothing '
+          'is logged until you say yes. Photos, period dates and where you '
+          'went are never shared with them.',
         ),
         const SectionLabel('Backups'),
         Card(
@@ -200,9 +202,7 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
                 secondary: const Icon(Icons.cloud_upload_outlined),
                 title: const Text('Back up online'),
                 subtitle: const Text(
-                  'Saves a backup to Download/BACKUP FITNS when you leave '
-                  'FITNS, and CONECTR uploads it. It holds everything in '
-                  'FITNS but your photos: routes and period dates too.',
+                  'A fresh backup each time you leave FITNS.',
                 ),
                 value: settings.conectrBackup,
                 onChanged: _setBackup,
@@ -218,6 +218,11 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
             ],
           ),
         ),
+        const _Note(
+          'Saved to Download/BACKUP FITNS, where CONECTR picks it up and '
+          'uploads it. It holds everything in FITNS except your photos, so '
+          'routes and period dates too.',
+        ),
         const SectionLabel('ExoMaps'),
         Card(
           child: Column(
@@ -225,10 +230,9 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
               SwitchListTile(
                 key: const Key('conectr-trips'),
                 secondary: const Icon(Icons.route_outlined),
-                title: const Text('Walks and rides from ExoMaps'),
+                title: const Text('Routes from ExoMaps'),
                 subtitle: const Text(
-                  'Shows where you went and how fast in each area. The '
-                  'routes stay on this phone, and in your backups.',
+                  'Where you went, and how fast in each area.',
                 ),
                 value: settings.conectrTrips,
                 onChanged: _setTrips,
@@ -258,7 +262,30 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
             ],
           ),
         ),
+        const _Note(
+          'ExoMaps records the way with GPS. FITNS only reads it: the routes '
+          'stay on this phone, and in your backups.',
+        ),
       ],
+    );
+  }
+}
+
+/// The small print under a card.
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
+      ),
     );
   }
 }

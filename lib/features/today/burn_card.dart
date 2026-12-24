@@ -235,10 +235,7 @@ class BurnSection extends ConsumerWidget {
                   Expanded(
                     child: FilledButton.icon(
                       key: const Key('log-activity'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: theme.accent,
-                      ),
+                      style: whiteButton(),
                       onPressed: () => showLogActivitySheet(context),
                       icon: const Icon(Icons.add_rounded),
                       label: const Text('Log activity'),
