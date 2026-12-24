@@ -43,6 +43,11 @@ FITNS asks for each of these only when you use the feature that needs it:
 - **Alarms & reminders** — so the rest timer alert arrives on time.
 - **Run at startup** — to restart step counting and reminders after the
   phone restarts.
+- **Usage access** (optional) — to log your sleep by itself, from when the
+  screen went off and on. FITNS looks only for those moments, not at which
+  apps you use.
+- **Unrestricted battery use** (optional) — so phones that close apps to
+  save power keep counting your steps.
 
 Progress photos are taken with your camera app or picked from your
 gallery through Android's own picker; FITNS keeps a copy in its private
@@ -79,8 +84,7 @@ Settings → CONECTR. All three switches start off:
   by apps you've given access to all files. Switching this off stops new
   backups; the files already there are yours to delete.
 - **Routes from ExoMaps.** FITNS reads the walks and rides recorded by
-  [ExoMaps](https://github.com/PATILYASHH/ExoMaps), ExoSynk's offline map
-  app, handed over on your phone. They are kept in FITNS and in the backups
+  ExoMaps, ExoSynk's offline map app, handed over on your phone. They are kept in FITNS and in the backups
   you make, and never go to AI apps. You can delete them all in Settings →
   CONECTR.
 
