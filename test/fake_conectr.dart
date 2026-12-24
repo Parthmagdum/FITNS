@@ -30,6 +30,7 @@ class FakeConectr extends Conectr {
     String action,
     Map<String, Object?> payload, {
     String summary = 'Something to log',
+    DateTime? at,
   }) {
     _waiting.add({
       'id': id,
@@ -37,6 +38,7 @@ class FakeConectr extends Conectr {
       'payload': payload,
       'summary': summary,
       'clientName': 'Claude',
+      'createdAt': ?at?.toUtc().toIso8601String(),
     });
     _changed?.call();
   }

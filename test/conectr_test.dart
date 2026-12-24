@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:fitns/core/conectr/conectr.dart';
 import 'package:fitns/core/conectr/fitns_ai.dart';
 import 'package:fitns/core/conectr/trips.dart';
+import 'package:fitns/core/dates.dart';
 import 'package:fitns/data/database.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,12 +67,65 @@ void main() {
     },
   );
 
+  test(
+    'said at night and added in the morning, it is still last night\'s',
+    () async {
+      final night = DateTime(2026, 12, 23, 22, 40);
+      String conectrSays(Map<String, Object?> request) => jsonEncode({
+        'signedIn': true,
+        'requests': [
+          {
+            'id': 'a',
+            'action': 'add_food',
+            'payload': {'name': 'Ice cream', 'kcal': 210},
+            'summary': 'x',
+            ...request,
+          },
+        ],
+      });
+      final s = parseSuggestions(
+        conectrSays({'createdAt': night.toUtc().toIso8601String()}),
+      ).single;
+      final at = s.momentFor(_now);
+      expect(at, night);
+      final change = planSuggestion(s, now: at, exercises: const []);
+      await applyChange(db, change, now: at, estimateKcal: (_, _) => 0);
+      final log = (await db.select(db.foodLogs).get()).single;
+      expect(
+        (log.day, log.meal, log.loggedAt),
+        ('2026-12-23', Meal.dinner, night),
+      );
+
+      // No time, or one that can't be right: now.
+      for (final odd in [
+        <String, Object?>{},
+        {'createdAt': 'soon'},
+        {'createdAt': _now.add(const Duration(hours: 1)).toIso8601String()},
+        {'createdAt': DateTime(2026, 11, 1).toIso8601String()},
+      ]) {
+        expect(parseSuggestions(conectrSays(odd)).single.momentFor(_now), _now);
+      }
+    },
+  );
+
+  test('tomorrow is today, by the clock of an AI app further east', () {
+    final food = {'name': 'X', 'kcal': 100};
+    for (final (said, day) in [
+      ('2026-12-25', DateTime(2026, 12, 24)),
+      ('2026-12-24', DateTime(2026, 12, 24)),
+      ('2026-12-23', DateTime(2026, 12, 23)),
+    ]) {
+      final change = plan(_ask('add_food', {...food, 'date': said}));
+      expect((change as AddFood).day, day, reason: said);
+    }
+  });
+
   test('odd numbers, days and actions are refused, not logged', () {
     for (final s in [
       _ask('add_food', {'name': 'X', 'kcal': 99999}),
       _ask('add_food', {'name': 'X'}),
       _ask('add_food', {'kcal': 100}),
-      _ask('add_food', {'name': 'X', 'kcal': 100, 'date': '2026-12-25'}),
+      _ask('add_food', {'name': 'X', 'kcal': 100, 'date': '2026-12-26'}),
       _ask('add_food', {'name': 'X', 'kcal': 100, 'date': '2026-01-01'}),
       _ask('add_water', {'ml': -5}),
       _ask('add_weight', {'kg': 'heavy'}),
@@ -144,6 +198,27 @@ void main() {
     expect((json['trips'] as List).single['distanceM'], 2000);
     expect(text, isNot(contains('Secret Home')));
     expect(text, isNot(contains('73.85')));
+  });
+
+  test('a food log filled by the thousand still fits, newest first', () async {
+    await db.batch((b) {
+      for (var i = 0; i < 3000; i++) {
+        b.insert(
+          db.foodLogs,
+          FoodLogsCompanion.insert(
+            day: dayKey(_now),
+            meal: Meal.lunch,
+            loggedAt: _now,
+            name: 'Food $i ${'with a long name ' * 4}'.trim(),
+            kcal: 100,
+          ),
+        );
+      }
+    });
+    final text = await buildFitnsSnapshot(db, now: _now);
+    expect(text.length, lessThan(maxSnapshotLength));
+    final foods = (jsonDecode(text) as Map)['foodLog'] as List;
+    expect((foods.first as Map)['name'], startsWith('Food 2999 '));
   });
 
   group('trips', () {

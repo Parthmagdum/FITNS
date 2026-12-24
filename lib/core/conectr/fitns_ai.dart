@@ -10,8 +10,13 @@ import 'package:drift/drift.dart' show Value;
 import '../../data/database.dart';
 import '../dates.dart';
 
-/// The most CONECTR keeps in its hand-over, and FITNS's own margin.
-const maxSnapshotLength = 1500 * 1000;
+/// The longest summary handed over. Android passes at most 1 MB between two
+/// apps at once, and a character takes two bytes on the way.
+const maxSnapshotLength = 400 * 1000;
+
+/// The most foods in it: far more than two weeks of meals, but a log filled
+/// by the thousand mustn't make the summary too long to hand over.
+const _maxFoods = 600;
 
 /// The summary for AI apps: goals, the last 30 days in numbers, two weeks of
 /// meals, recent training, and the exercise names an AI can build a routine
@@ -80,21 +85,23 @@ Future<String> buildFitnsSnapshot(
         day(DateTime(today.year, today.month, today.day - i)),
     ],
     'foodLog': [
-      for (final l in logs.reversed)
-        if (l.day.compareTo(dayKey(foodFrom)) >= 0)
-          {
-            'date': l.day,
-            'meal': l.meal.name,
-            'name': l.name,
-            'serving': l.servingLabel,
-            'servings': l.servingsHundredths == null
-                ? null
-                : l.servingsHundredths! / 100,
-            'kcal': l.kcal,
-            'proteinG': _grams(l.proteinTenths),
-            'carbsG': _grams(l.carbsTenths),
-            'fatG': _grams(l.fatTenths),
-          },
+      for (final l
+          in logs.reversed
+              .where((l) => l.day.compareTo(dayKey(foodFrom)) >= 0)
+              .take(_maxFoods))
+        {
+          'date': l.day,
+          'meal': l.meal.name,
+          'name': l.name,
+          'serving': l.servingLabel,
+          'servings': l.servingsHundredths == null
+              ? null
+              : l.servingsHundredths! / 100,
+          'kcal': l.kcal,
+          'proteinG': _grams(l.proteinTenths),
+          'carbsG': _grams(l.carbsTenths),
+          'fatG': _grams(l.fatTenths),
+        },
     ],
     'workouts': [
       for (final h in history)
@@ -159,8 +166,9 @@ class AiSuggestion {
     this.action,
     this.payload,
     this.summary,
-    this.from,
-  );
+    this.from, {
+    this.saidAt,
+  });
 
   final String id;
   final String action;
@@ -171,6 +179,18 @@ class AiSuggestion {
 
   /// The AI app's name — "Claude" — when CONECTR knows it.
   final String? from;
+
+  /// When the AI app suggested it.
+  final DateTime? saidAt;
+
+  /// The moment it's about: when it was suggested, so an ice cream mentioned
+  /// at night and added the next morning is still last night's. [now] when
+  /// that isn't known, or can't be right.
+  DateTime momentFor(DateTime now) {
+    final at = saidAt;
+    if (at == null || at.isAfter(now)) return now;
+    return now.difference(at) > const Duration(days: 7) ? now : at;
+  }
 }
 
 /// CONECTR's waiting suggestions for FITNS; empty when signed out, missing
@@ -200,6 +220,10 @@ List<AiSuggestion> parseSuggestions(String? json) {
             _oneLine(r['summary'] as String, 160),
             switch (r['clientName']) {
               final String n when n.trim().isNotEmpty => _oneLine(n, 40),
+              _ => null,
+            },
+            saidAt: switch (r['createdAt']) {
+              final String t => DateTime.tryParse(t)?.toLocal(),
               _ => null,
             },
           ),
@@ -286,8 +310,9 @@ class AddRoutine extends AiChange {
   final List<String> missing;
 }
 
-/// Reads [s] as something FITNS can do. Throws [SuggestionException] with
-/// the reason when it can't.
+/// Reads [s] as something FITNS can do. [now] is the moment it's about
+/// ([AiSuggestion.momentFor]). Throws [SuggestionException] with the reason
+/// when it can't.
 AiChange planSuggestion(
   AiSuggestion s, {
   required DateTime now,
@@ -395,17 +420,18 @@ String? _text(Object? v, int max) {
   return t.isEmpty ? null : t;
 }
 
-/// `2026-12-24`, from a week back to today; anything else is a mistake.
+/// `2026-12-24`, from a week back to today; anything else is a mistake —
+/// except tomorrow, which is today by the clock of an AI app further east.
 DateTime _day(Object? v, DateTime now) {
   if (v == null) return startOfDay(now);
   final d = v is String ? DateTime.tryParse(v) : null;
   final days = d == null
       ? null
-      : startOfDay(now).difference(startOfDay(d)).inHours / 24;
-  if (d == null || days! < -0.5 || days > 7.5) {
+      : (startOfDay(now).difference(startOfDay(d)).inHours / 24).round();
+  if (d == null || days! < -1 || days > 7) {
     throw SuggestionException('That suggestion is for an odd day: $v.');
   }
-  return startOfDay(d);
+  return startOfDay(days == -1 ? now : d);
 }
 
 /// Puts [change] in the log. Returns what to undo it with.

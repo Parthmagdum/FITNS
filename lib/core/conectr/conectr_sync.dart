@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart' show Value;
 
@@ -7,6 +8,13 @@ import '../../data/database.dart';
 import 'conectr.dart';
 import 'fitns_ai.dart';
 import 'trips.dart';
+
+/// A trips file longer than this is read away from the screen's own thread.
+const _longFile = 200 * 1000;
+
+Future<List<TripRow>> _readTrips(String file) async => file.length < _longFile
+    ? parseTrips(file)
+    : await Isolate.run(() => parseTrips(file));
 
 /// FITNS's side of CONECTR: each part does nothing until its switch in
 /// Settings → CONECTR is on.
@@ -19,6 +27,10 @@ class ConectrSync {
   /// What was last handed over, so nothing goes twice for no change.
   String? _sentSnapshot;
   String? _savedBackup;
+
+  /// The trips file read last, by its size and hash, and how many trips
+  /// FITNS had after it.
+  (int, int, int)? _tripsRead;
 
   /// Hands over a fresh summary and asks for new suggestions. Returns the
   /// ones still waiting for an answer.
@@ -117,12 +129,18 @@ class ConectrSync {
     return conectr.sendSnapshot(null);
   }
 
-  /// Brings new walks and rides over from ExoMaps, and returns them.
+  /// Brings new walks and rides over from ExoMaps, and returns them. The
+  /// file always holds all of them, so the same one isn't read again —
+  /// unless trips went missing here since.
   Future<List<TripRow>> trips() async {
     if (!(await db.getSettings()).conectrTrips) return const [];
     final file = await conectr.trips();
     if (file == null) return const [];
-    return db.saveTrips(parseTrips(file));
+    final size = file.length, hash = file.hashCode;
+    if ((size, hash, await db.countTrips()) == _tripsRead) return const [];
+    final fresh = await db.saveTrips(await _readTrips(file));
+    _tripsRead = (size, hash, await db.countTrips());
+    return fresh;
   }
 
   /// Writes today's backup where CONECTR finds it, if anything changed.

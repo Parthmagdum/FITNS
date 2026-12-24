@@ -75,6 +75,21 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('water mentioned last night says so, and counts for then', (
+      tester,
+    ) async {
+      final night = DateTime(2026, 12, 23, 22, 40);
+      conectr.suggest('w', 'add_water', {'ml': 250}, at: night);
+      final db = await pumpApp(tester, conectr: conectr, now: now, seed: aiOn);
+      expect(find.text('For yesterday'), findsOneWidget);
+      await tester.tap(find.text('Add to log'));
+      await settle(tester);
+      final log = (await rows(tester, db.select(db.waterLogs).get)).single;
+      expect(log.loggedAt, night);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+
     testWidgets('one that makes no sense says why, and the AI app hears it', (
       tester,
     ) async {
@@ -267,6 +282,8 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await settle(tester);
     expect(await rows(tester, db.select(db.trips).get), isEmpty);
+    // Off again too, or they'd be back the next time FITNS opens.
+    expect((await tester.runAsync(db.getSettings))!.conectrTrips, isFalse);
 
     // Backups: one at once.
     await scrollToMiddle(
@@ -287,6 +304,30 @@ void main() {
     await settle(tester);
     expect(conectr.snapshots.last, isNull);
     expect((await tester.runAsync(db.getSettings))!.conectrAi, isFalse);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('Delete all data takes back what AI apps could read', (
+    tester,
+  ) async {
+    conectr.suggest('w', 'add_water', {'ml': 250});
+    final db = await pumpApp(tester, conectr: conectr, now: now, seed: aiOn);
+    expect(find.text('Claude suggests'), findsOneWidget);
+    expect(conectr.snapshots.last, isNotNull);
+
+    await openSettings(tester);
+    await openSettingsPage(tester, 'settings-data');
+    await scrollToMiddle(tester, find.text('Delete all data'));
+    await tester.tap(find.text('Delete all data'));
+    await settle(tester);
+    await tester.tap(find.text('Continue'));
+    await settle(tester);
+    await tester.tap(find.text('Delete everything'));
+    await settle(tester);
+    expect(conectr.snapshots.last, isNull);
+    expect((await tester.runAsync(db.getSettings))!.conectrAi, isFalse);
+    expect(find.text('Claude suggests', skipOffstage: false), findsNothing);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });

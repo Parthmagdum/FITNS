@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/backup.dart';
 import '../../data/providers.dart';
+import '../coach/coach_data.dart';
 import '../steps/steps_card.dart';
 import '../workouts/rest_timer.dart';
 
@@ -113,7 +114,17 @@ Future<void> deleteAllData(BuildContext context, WidgetRef ref) async {
   if (!really || !context.mounted) return;
 
   ref.read(restTimerProvider.notifier).stop();
-  final photos = await ref.read(dbProvider).deleteAllData();
+  final db = ref.read(dbProvider);
+  final waiting = ref.read(aiSuggestionsProvider.notifier);
+  final pending = ref.read(pendingBackupProvider.notifier);
+  // The summary for AI apps is with CONECTR, and online: that goes too.
+  if ((await db.getSettings()).conectrAi) {
+    await ref.read(conectrSyncProvider).stopAi();
+  }
+  final photos = await db.deleteAllData();
+  // Off now, like every setting: what CONECTR brought isn't shown either.
+  await waiting.reload();
+  pending.state = null;
   for (final path in photos) {
     try {
       await File(path).delete();

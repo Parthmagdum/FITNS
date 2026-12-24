@@ -2614,6 +2614,13 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteTrips() => delete(trips).go();
 
+  Future<int> countTrips() async {
+    final n = countAll();
+    return (await (selectOnly(
+      trips,
+    )..addColumns([n])).map((r) => r.read(n)).getSingle())!;
+  }
+
   /// Health Connect's daily step totals, by `dayKey`: each day becomes the
   /// larger of the two counts, so importing never lowers one. Returns how
   /// many days went up.

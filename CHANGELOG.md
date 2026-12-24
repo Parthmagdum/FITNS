@@ -23,8 +23,8 @@
   ExoSynk's companion app can go online for it. Three switches, all off
   until you turn them on:
   - **AI suggestions**: tell Claude, ChatGPT or Gemini "I had ice cream" and
-    it turns up on Today. One tap adds it. Nothing is logged until you say
-    yes.
+    it turns up on Today. One tap adds it, for the day you said it. Nothing
+    is logged until you say yes.
   - **Back up online**: a fresh backup each time you leave FITNS, and
     restoring it on another phone.
   - **Routes from ExoMaps**: your walks and rides, drawn and coloured by

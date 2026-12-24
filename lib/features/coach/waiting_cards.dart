@@ -200,6 +200,12 @@ class _Lead extends StatelessWidget {
 int _weightGrams(WidgetRef ref) =>
     ref.read(weightHistoryProvider).firstOrNull?.value ?? 70000;
 
+/// [date] in the middle of a sentence: "today", "yesterday", "Mon, 21 Dec".
+String _dayWord(DateTime date, DateTime now) {
+  final day = relativeDay(date, now: now);
+  return day == 'Today' || day == 'Yesterday' ? day.toLowerCase() : day;
+}
+
 // ── From an AI app ──────────────────────────────────────────────────────────
 
 /// What an AI app suggested through CONECTR. The card shows what FITNS will
@@ -216,10 +222,11 @@ class SuggestionCard extends ConsumerWidget {
     final now = ref.watch(clockProvider)();
     final units = ref.watch(unitsProvider);
     final who = '${suggestion.from ?? 'Your AI app'} suggests';
+    final at = suggestion.momentFor(now);
 
     final AiChange change;
     try {
-      change = planSuggestion(suggestion, now: now, exercises: exercises);
+      change = planSuggestion(suggestion, now: at, exercises: exercises);
     } on SuggestionException catch (e) {
       // Nothing FITNS can do with it: say why, and tell the AI app too.
       return _AskCard(
@@ -235,7 +242,7 @@ class SuggestionCard extends ConsumerWidget {
       );
     }
 
-    final shown = describeChange(change, units: units, now: now);
+    final shown = describeChange(change, units: units, now: now, at: at);
     return _AskCard(
       lead: change is AddFood ? FoodPicture(change.name) : _Lead(shown.icon),
       who: change is AddTip ? '${suggestion.from ?? 'Your AI app'} says' : who,
@@ -266,7 +273,7 @@ class SuggestionCard extends ConsumerWidget {
         .accept(
           suggestion,
           change,
-          now: ref.read(clockProvider)(),
+          now: suggestion.momentFor(ref.read(clockProvider)()),
           estimateKcal: (kind, minutes) => activityKcal(kind, minutes, weight),
         );
     waiting.drop(suggestion.id);
@@ -275,11 +282,13 @@ class SuggestionCard extends ConsumerWidget {
   }
 }
 
-/// [change] in words: exactly what tapping yes puts in the log.
+/// [change] in words: exactly what tapping yes puts in the log. It's logged
+/// for [at], which is said when that isn't today.
 ({IconData icon, String title, String? detail, String action}) describeChange(
   AiChange change, {
   required UnitSystem units,
   required DateTime now,
+  required DateTime at,
 }) => switch (change) {
   AddFood() => (
     icon: Icons.restaurant,
@@ -290,29 +299,33 @@ class SuggestionCard extends ConsumerWidget {
       formatKcal(change.kcal),
       '${formatGrams(change.proteinTenths)} protein',
       'in ${change.meal.label.toLowerCase()}',
-      if (!isSameDay(change.day, now))
-        relativeDay(change.day, now: now).toLowerCase(),
+      if (!isSameDay(change.day, now)) _dayWord(change.day, now),
     ].join(', '),
     action: 'Add to log',
   ),
   AddWater() => (
     icon: Icons.water_drop_outlined,
     title: '${formatVolume(change.ml, units)} of water',
-    detail: null,
+    detail: isSameDay(at, now) ? null : 'For ${_dayWord(at, now)}',
     action: 'Add to log',
   ),
   AddWeight() => (
     icon: Icons.monitor_weight_outlined,
     title: 'Weight ${formatMass(change.grams, units)}',
-    detail: 'As a weigh-in for now',
+    detail:
+        'As a weigh-in for ${isSameDay(at, now) ? 'now' : _dayWord(at, now)}',
     action: 'Add to log',
   ),
   AddActivity() => (
     icon: activityIcon(change.kind),
     title: '${change.kind.label}, ${change.minutes} min',
-    detail: change.distanceMeters == null
-        ? null
-        : formatRideDistance(change.distanceMeters!, units),
+    detail: switch ((change.distanceMeters, isSameDay(at, now))) {
+      (null, true) => null,
+      (null, false) => 'For ${_dayWord(at, now)}',
+      (final m?, true) => formatRideDistance(m, units),
+      (final m?, false) =>
+        '${formatRideDistance(m, units)}, ${_dayWord(at, now)}',
+    },
     action: 'Add to log',
   ),
   AddTip() => (
@@ -360,7 +373,7 @@ class NoticedCard extends ConsumerWidget {
             (final m?, _) => '${formatRideDistance(m, units)} in ${found.minutes} min',
             (_, final s?) => '${NumberFormat('#,##0').format(s)} steps in ${found.minutes} min',
             _ => '${found.minutes} min',
-          }}, ${relativeDay(found.startedAt, now: now).toLowerCase()} '
+          }}, ${_dayWord(found.startedAt, now)} '
           'at ${DateFormat.jm().format(found.startedAt)}',
       yes: yes,
       onYes: () => _add(context, ref),

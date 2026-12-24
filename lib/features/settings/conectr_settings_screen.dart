@@ -111,12 +111,16 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
       context,
       title: 'Delete these trips?',
       message:
-          'Every walk and ride from ExoMaps is removed from FITNS. ExoMaps '
-          'keeps its own.',
+          'Every walk and ride from ExoMaps is removed from FITNS, and no '
+          'more come over until you switch it on again. ExoMaps keeps its '
+          'own.',
       action: 'Delete',
       destructive: true,
     );
-    if (sure) await ref.read(dbProvider).deleteTrips();
+    if (!sure) return;
+    // Left on, they'd all be back the next time FITNS opens.
+    await _save(const SettingsCompanion(conectrTrips: Value(false)));
+    await ref.read(dbProvider).deleteTrips();
   }
 
   @override

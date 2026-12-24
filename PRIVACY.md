@@ -86,7 +86,8 @@ Settings → CONECTR. All three switches start off:
 
 ## Deleting your data
 
-Settings → Your data → **Delete all data** erases everything from the app.
+Settings → Your data → **Delete all data** erases everything from the app,
+and tells CONECTR to delete the summary for AI apps if you shared one.
 Uninstalling FITNS also removes all of its data from your phone. Backup
 files you saved outside the app stay where you put them, and anything you
 sent through CONECTR is deleted there.

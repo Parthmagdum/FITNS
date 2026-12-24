@@ -144,8 +144,31 @@ void main() {
       expect(await sync.trips(), hasLength(2));
       expect(await sync.trips(), isEmpty);
       expect(await db.watchTrips().first, hasLength(2));
+      // Gone from FITNS, say after restoring an older backup: they're
+      // brought over again, though ExoMaps' file is the same.
+      await db.deleteTrips();
+      expect(await sync.trips(), hasLength(2));
     },
   );
+
+  test('a long history is read too', () async {
+    await switchOn(trips: true);
+    final trips = [
+      for (var i = 0; i < 150; i++)
+        (jsonDecode(someTrips(day: DateTime(2026, 7, 1 + i))) as Map)['trips']
+            as List,
+    ];
+    conectr.tripsFile = jsonEncode({
+      'format': 'exomaps-trips',
+      'version': 2,
+      'trips': [
+        for (final (i, day) in trips.indexed)
+          for (final t in day) {...(t as Map), 'id': '${t['id']}-$i'},
+      ],
+    });
+    expect(conectr.tripsFile!.length, greaterThan(200 * 1000));
+    expect(await sync.trips(), hasLength(300));
+  });
 
   test('a backup is written when something changed, once a day at '
       'least', () async {
