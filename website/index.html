@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FITNS: fitness, tracked offline</title>
+<meta name="description" content="A free, open-source fitness tracker for Android. Type what you ate, drank or did and it's logged. A coach tells you when to train and when to eat. No account, no ads, no internet permission.">
+<link rel="canonical" href="https://fitns.exosynk.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FITNS">
+<meta property="og:title" content="Fitness, tracked offline.">
+<meta property="og:description" content="A free, open-source fitness tracker for Android that has no way to go online. Workouts, food, steps, sleep, rides and a coach.">
+<meta property="og:url" content="https://fitns.exosynk.com/">
+<meta property="og:image" content="https://fitns.exosynk.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A fighter drawn in black ink on orange, and the words: Fitness, tracked offline.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FF6A1F">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="base.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script src="live.js" defer></script>
+<script src="site.js" defer></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "FITNS",
+  "applicationCategory": "HealthApplication",
+  "operatingSystem": "Android 7.0 or newer",
+  "description": "An offline, open-source fitness tracker for Android: workouts, food, water, steps, sleep, bike rides and body progress, with a coach that says when to train and when to eat.",
+  "url": "https://fitns.exosynk.com/",
+  "image": "https://fitns.exosynk.com/og.png",
+  "license": "https://opensource.org/license/mit",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+  "downloadUrl": "https://github.com/Parthmagdum/FITNS/releases/latest",
+  "author": { "@type": "Person", "name": "Parth Magdum" },
+  "sameAs": "https://github.com/Parthmagdum/FITNS"
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+
+<div class="hero" id="top">
+  <header class="wrap bar">
+    <a class="brand" href="./" aria-label="FITNS, home">
+      <svg viewBox="0 0 44 51" aria-hidden="true"><path d="M0 50.6h8.6l10.4-37.4h-8.5zM10.5 13.2 32.4 7l-.4 7-14.5 4.7zM31.3 0 44 4.7 32.1 16.3zM14.7 28.8l12.5-3.1-.4 7-14.1 3.1z"/></svg>
+      <span>FITNS<i>.</i></span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#features">One day</a>
+      <a href="#coach">Coach</a>
+      <a href="#privacy">Privacy</a>
+      <a href="exercises.html">Exercises</a>
+      <a href="foods.html">Foods</a>
+    </nav>
+    <button class="theme" id="theme" type="button" aria-label="Switch between light and dark" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+    </button>
+    <a class="btn small" href="#download"><span>Get FITNS</span></a>
+  </header>
+
+  <main id="main" class="wrap stage">
+    <div class="pitch">
+      <h1>Fitness, tracked&nbsp;offline.</h1>
+      <p class="lede">Type what you ate, drank or did. FITNS logs it on your phone, and it stays there.</p>
+
+      <form class="say" id="say">
+        <label for="line">Try it. This is the app's own code, running on this page.</label>
+        <div class="grow"><textarea id="line" rows="1" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">2 roti, dal, 500 ml water, slept 7h</textarea></div>
+        <ul id="read" class="read">
+          <li><span><b>Roti / chapati</b><span>2 × roti (40 g)</span></span> <strong>240 kcal</strong></li>
+          <li><span><b>Dal (toor / moong), cooked</b><span>1 bowl (200 g)</span></span> <strong>200 kcal</strong></li>
+          <li><span><b>Water</b></span> <strong>500 ml</strong></li>
+          <li><span><b>Sleep</b><span>last night</span></span> <strong>7 h</strong></li>
+        </ul>
+      </form>
+      <p class="tries" id="tries" hidden>
+        <button type="button">1 plate poha, chai</button>
+        <button type="button">ran 5 km, 2 boiled eggs</button>
+        <button type="button">3 idli, sambar for lunch</button>
+        <button type="button">weight 72.4 kg</button>
+      </p>
+
+      <div class="get">
+        <a class="btn" href="https://github.com/Parthmagdum/FITNS/releases/latest/download/fitns-arm64-v8a.apk"><span>Download for Android</span></a>
+        <p><span id="soon">Free and open source, for Android 7 and newer.</span><br><a href="#download">Other ways to get it</a></p>
+      </div>
+    </div>
+    <img class="fighter" src="img/fighter.webp" width="1060" height="1510" alt="" fetchpriority="high">
+  </main>
+</div>
+
+<section class="day" id="features" aria-labelledby="day-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="day-title">One day with FITNS</h2>
+      <p>From picking up your phone in the morning to locking it at night.</p>
+    </div>
+
+    <ol class="page">
+      <li class="p p1">
+        <div class="in">
+          <time>7:10 am</time>
+          <p>You pick up your phone. Last night is already logged: <b class="n">7 h 12 min.</b></p>
+          <img class="art" src="img/sun.webp" width="1120" height="784" alt="" loading="lazy">
+        </div>
+      </li>
+      <li class="p p2">
+        <div class="in">
+          <time>8:30 am</time>
+          <p>You type <b>“1 plate poha, chai”.</b> That's 320 kcal, under breakfast.</p>
+          <img class="art" src="img/thali.webp" width="1120" height="776" alt="" loading="lazy">
+        </div>
+      </li>
+      <li class="p p3">
+        <div class="in">
+          <time>1:20 pm</time>
+          <p>You walked back from lunch, fast. Ten brisk minutes count as a workout, so FITNS asks.</p>
+          <img class="art" src="img/shoe.webp" width="1000" height="476" alt="" loading="lazy">
+          <img class="shot walk" src="img/walk.webp" width="860" height="450" alt="A card in the app. FITNS noticed: did you go for a walk? 1,546 steps in 14 min. The buttons say Not a workout and Add walk." loading="lazy">
+        </div>
+      </li>
+      <li class="p p4">
+        <div class="in">
+          <svg class="art focus" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><use href="#focus"/></svg>
+          <time>6:00 pm</time>
+          <p>The coach says train. Your last bench went well, so it's a little heavier today.</p>
+          <img class="shot lift" src="img/workout.webp" width="820" height="1265" alt="Bench press in the app: you hit every set last time, try 32.5 kg. Three sets, with last time's weight and reps beside each." loading="lazy">
+        </div>
+      </li>
+      <li class="p p5">
+        <div class="in">
+          <svg class="art lines" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true"><use href="#speed"/></svg>
+          <time>7:30 pm</time>
+          <p>You ride home, phone in your pocket, screen off. FITNS keeps the distance, the time and the way you went. No signal needed.</p>
+          <svg class="art route" viewBox="0 0 640 260" aria-hidden="true"><path d="M40 214C96 214 118 204 128 168s18-72 62-78 60 34 104 42 64-14 78-48 44-52 86-46 34 62 72 78 58-6 78-44"/><circle cx="40" cy="214" r="15"/><circle class="end" cx="608" cy="86" r="17"/></svg>
+        </div>
+      </li>
+      <li class="p p6">
+        <div class="in">
+          <time>11:00 pm</time>
+          <p>You lock your phone. That's the sleep tracker.</p>
+          <img class="art" src="img/moon.webp" width="640" height="640" alt="" loading="lazy">
+        </div>
+      </li>
+    </ol>
+
+    <h3 class="also">Also inside</h3>
+    <ul class="also">
+      <li><a href="exercises.html">109 exercises</a> with steps, 91 of them with photos</li>
+      <li><a href="foods.html">123 everyday foods</a>, from roti to rajma, and your own</li>
+      <li>A barcode scanner that works offline</li>
+      <li>Rep counting for push-ups, squats and jumps</li>
+      <li>A rest timer that rings on a locked phone</li>
+      <li>Programs that move through your training days</li>
+      <li>Places: exercises swap to the equipment you have</li>
+      <li>A calorie goal that follows your real weight</li>
+      <li>Measurements, body fat and progress photos</li>
+      <li>Cycle tracking, if you want it</li>
+      <li>Your music, with skip and pause mid-set</li>
+      <li>Widgets, reminders, streaks and badges</li>
+    </ul>
+  </div>
+</section>
+
+<section class="coach" id="coach" aria-labelledby="coach-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="coach-title">Train or eat?</h2>
+      <p>The Coach tab picks the one thing worth doing now and says why. Change the day and it changes its mind.</p>
+    </div>
+    <div class="ask">
+      <form class="dials" id="dials">
+        <p class="dial"><label for="slept">Slept last night</label><output for="slept" id="slept-out">7 h 30 min</output><input id="slept" type="range" min="3" max="10" step="0.5" value="7.5"></p>
+        <p class="dial"><label for="hour">Time now</label><output for="hour" id="hour-out">6 pm</output><input id="hour" type="range" min="6" max="23" step="1" value="18"></p>
+        <p class="dial"><label for="meal">Last meal</label><output for="meal" id="meal-out">2 hours ago</output><input id="meal" type="range" min="0" max="10" step="1" value="2"></p>
+        <fieldset><legend>Trained today</legend>
+          <label><input type="radio" name="trained" value="no" checked><span>Not yet</span></label>
+          <label><input type="radio" name="trained" value="yes"><span>Yes</span></label>
+        </fieldset>
+        <fieldset><legend>You eat</legend>
+          <label><input type="radio" name="diet" value="0" checked><span>Veg</span></label>
+          <label><input type="radio" name="diet" value="1"><span>Veg and eggs</span></label>
+          <label><input type="radio" name="diet" value="2"><span>Non-veg</span></label>
+        </fieldset>
+      </form>
+      <div class="reply">
+        <div class="balloon" id="balloon" data-move="train">
+          <svg id="shape" aria-hidden="true"><path/></svg>
+          <div id="call" role="status">
+            <p class="call">Time to train</p>
+            <p class="why">One more session and your week is done.</p>
+          </div>
+        </div>
+        <img class="whistle" src="img/whistle.webp" width="640" height="764" alt="" loading="lazy">
+        <dl class="ready">
+          <dt>Readiness</dt>
+          <dd><strong id="ready">90</strong> <span id="ready-word">Ready to go hard</span></dd>
+        </dl>
+        <div class="fits">
+          <h3>Food that fits what's left of the day</h3>
+          <ul id="ideas">
+            <li><b>Whey protein</b> <span>1 scoop (30 g)</span> <strong>120 kcal, 24 g protein</strong></li>
+            <li><b>Misal pav</b> <span>1 plate</span> <strong>450 kcal, 15 g protein</strong></li>
+            <li><b>Paneer</b> <span>100 g</span> <strong>265 kcal, 18 g protein</strong></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <p class="fine">These answers come from the app's own code, for someone who trains three times a week. In the app they come from what you've logged. No AI service is involved, and it isn't medical advice.</p>
+  </div>
+</section>
+
+<section class="looks" id="looks" aria-labelledby="looks-title">
+  <div class="wrap">
+    <div class="words">
+      <h2 id="looks-title">Three looks</h2>
+      <p>One app, dressed three ways. Classic and Noir come in light and dark, with six fonts and your own accent colour.</p>
+      <div class="pick" id="pick" role="group" aria-label="Show a look">
+        <button type="button" data-look="classic" aria-pressed="false"><b>Classic</b><span>Clean black and white. Flat cards, quick pages.</span></button>
+        <button type="button" data-look="noir" aria-pressed="false"><b>Noir</b><span>Bold headings, ink outlines, sharp icons.</span></button>
+        <button type="button" data-look="glass" aria-pressed="false"><b>Glass</b><span>Frosted cards on black, like iOS.</span></button>
+      </div>
+    </div>
+    <div class="slices" id="slices" data-look="all" role="img" aria-label="The Today screen in three looks: Classic, Noir and Glass">
+      <img class="s1" src="img/today-classic.webp" width="720" height="1560" alt="" loading="lazy">
+      <img class="s2" src="img/today-noir.webp" width="720" height="1560" alt="" loading="lazy">
+      <img class="s3" src="img/today-glass.webp" width="720" height="1560" alt="" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<section class="offline" id="privacy" aria-labelledby="offline-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="offline-title">It can't go online</h2>
+      <p>Android only lets an app use the internet if the app asks for the permission. FITNS doesn't ask, and these lines make sure nothing it's built from can ask either:</p>
+    </div>
+    <figure>
+<pre><code>&lt;!-- FITNS is offline. Strip INTERNET in case any plugin's library
+     manifest declares it — same promise and same guard as XPENC. --&gt;
+&lt;uses-permission android:name="android.permission.INTERNET"
+    <mark>tools:node="remove"</mark>/&gt;</code></pre>
+      <figcaption>From the app's <a href="https://github.com/Parthmagdum/FITNS/blob/main/android/app/src/main/AndroidManifest.xml">Android manifest</a>. All of the code is public.</figcaption>
+    </figure>
+    <div class="asks">
+      <h3>What it does ask for</h3>
+      <p>Each one only when you use the thing that needs it. Say no and the rest keeps working.</p>
+      <dl>
+        <div><dt>Physical activity</dt><dd>Counts your steps, and notices walks and runs in them.</dd></div>
+        <div><dt>Location</dt><dd>Only between Start and Stop on a bike ride, for its distance and route.</dd></div>
+        <div><dt>Camera</dt><dd>Scans barcodes on food packets. The pictures aren't kept.</dd></div>
+        <div><dt>Notifications</dt><dd>The rest timer, step counting and your reminders.</dd></div>
+        <div><dt>Alarms and reminders</dt><dd>Makes the rest timer ring on time.</dd></div>
+        <div><dt>Usage access</dt><dd>Works out your sleep from when the screen went off and on. It ignores which apps you use.</dd></div>
+        <div><dt>Battery use</dt><dd>Keeps step counting alive on phones that shut apps down to save power.</dd></div>
+      </dl>
+      <p class="after">No account, no ads, no analytics, no crash reports. <a href="privacy.html">Read the whole privacy policy</a></p>
+    </div>
+    <p class="fine" id="flight" hidden>This page works offline too. Switch on flight mode and reload it.</p>
+  </div>
+</section>
+
+<section class="more" id="conectr" aria-labelledby="more-title">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="more-title">Online extras live in another app</h2>
+      <p>If you do want something online, <a href="https://github.com/PATILYASHH/CONECTR">CONECTR</a> does it for FITNS. It's free, separate and open source, and it only gets what you switch on.</p>
+    </div>
+    <div class="extras">
+      <article class="ai">
+        <h3>Tell your AI app “I had ice cream”</h3>
+        <p>Claude, ChatGPT or Gemini passes it on, and it waits on Today. One tap logs it. Nothing goes in until you say yes.</p>
+        <img class="shot" src="img/suggestion.webp" width="860" height="394" alt="A card in the app. Claude suggests: ice cream, 1 bowl, 210 kcal, in snacks. The buttons say No and Add to log." loading="lazy">
+      </article>
+      <article class="ride">
+        <h3>See where you were fast</h3>
+        <p>Walks and rides recorded in ExoMaps, an offline map app from the same makers, show up drawn by speed, with a figure for every area you went through. Routes stay on your phone and never go to AI apps.</p>
+        <img class="shot" src="img/ride.webp" width="860" height="938" alt="A morning ride drawn as a line, darker where it was faster, with a key from under 17 to over 22 km/h." loading="lazy">
+        <img class="shot areas" src="img/areas.webp" width="860" height="938" alt="The same ride area by area: Home 14.1 km/h, Kilometre 2 18.3 km/h, Lake road 18.2 km/h." loading="lazy">
+      </article>
+      <article class="cloud">
+        <h3>Back up as you go</h3>
+        <p>A fresh backup each time you leave FITNS, kept in the place you chose. Changing phones? Restore it there. Without CONECTR you can still save a backup file yourself, any time.</p>
+      </article>
+    </div>
+    <p class="fine">Needs FITNS 1.2 and CONECTR 1.8 or newer. <span id="conectr-note"></span></p>
+  </div>
+</section>
+
+<section class="download" id="download" aria-labelledby="download-title">
+  <div class="wrap">
+    <h2 id="download-title">Get FITNS</h2>
+    <p class="lede" id="release">Free, with no account to make. This page shows version 1.2.</p>
+    <div class="ways">
+      <div class="apk">
+        <a class="btn" href="https://github.com/Parthmagdum/FITNS/releases/latest/download/fitns-arm64-v8a.apk"><span>Download the APK<small data-size="fitns-arm64-v8a.apk"></small></span></a>
+        <p>Right for most phones made since 2017.</p>
+        <ol>
+          <li>Open the file from the notification or your Downloads.</li>
+          <li>Android asks once whether your browser may install apps. Allow it.</li>
+          <li>Open FITNS. New versions install over the top and keep your data.</li>
+        </ol>
+      </div>
+      <dl class="others">
+        <div><dt>Google Play</dt><dd><a href="https://play.google.com/store/apps/details?id=com.trakvrs.fitns">FITNS on Google Play</a> updates by itself.</dd></div>
+        <div><dt>Older phones</dt><dd><a href="https://github.com/Parthmagdum/FITNS/releases/latest/download/fitns-armeabi-v7a.apk">32-bit APK</a><small data-size="fitns-armeabi-v7a.apk"></small></dd></div>
+        <div><dt>Emulators and Chromebooks</dt><dd><a href="https://github.com/Parthmagdum/FITNS/releases/latest/download/fitns-x86_64.apk">x86-64 APK</a><small data-size="fitns-x86_64.apk"></small></dd></div>
+        <div><dt>Check your download</dt><dd><a href="https://github.com/Parthmagdum/FITNS/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a></dd></div>
+        <div><dt>Everything else</dt><dd><a href="https://github.com/Parthmagdum/FITNS/releases">All versions</a> and <a href="https://github.com/Parthmagdum/FITNS/blob/main/CHANGELOG.md">what's new in each</a></dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="faq" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <h2 id="faq-title">Good to know</h2>
+    <div>
+      <details><summary>Is it really free?</summary><p>Yes. No ads, no subscription, nothing to buy. The code is open source under the MIT License.</p></details>
+      <details><summary>Where is my data?</summary><p>In a private database on your phone that other apps can't read. Uninstalling FITNS deletes it, so save a backup first.</p></details>
+      <details><summary>How do I move to a new phone?</summary><p>Settings, then Back up, saves one file wherever you like. Restore it on the new phone. Photos aren't in the backup, so copy those yourself.</p></details>
+      <details><summary>Can I switch between the APK and Google Play?</summary><p>They're signed differently, so Android won't update one with the other. Back up, uninstall, install the other one, then restore.</p></details>
+      <details><summary>Does the coach use AI?</summary><p>No. It's plain rules that run on your phone, using your sleep, training, food and steps. You can <a href="https://github.com/Parthmagdum/FITNS/blob/main/lib/core/coach/coach.dart">read them</a>.</p></details>
+      <details><summary>Does it work with my watch or smart scale?</summary><p>Not yet. Steps come from your phone, and weight is typed in. Health Connect is planned, but switched off for now.</p></details>
+      <details><summary>Is there an iPhone version?</summary><p>No, FITNS is for Android only.</p></details>
+      <details><summary>I found a bug, or a food is missing</summary><p><a href="https://github.com/Parthmagdum/FITNS/issues">Tell us on GitHub</a>. New foods, exercises and translations are welcome too.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="FITNS, back to the top">
+      <svg viewBox="0 0 44 51" aria-hidden="true"><path d="M0 50.6h8.6l10.4-37.4h-8.5zM10.5 13.2 32.4 7l-.4 7-14.5 4.7zM31.3 0 44 4.7 32.1 16.3zM14.7 28.8l12.5-3.1-.4 7-14.1 3.1z"/></svg>
+      <span>FITNS<i>.</i></span>
+    </a>
+    <nav aria-label="Footer">
+      <a href="exercises.html">Exercises</a>
+      <a href="foods.html">Foods</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/Parthmagdum/FITNS">Source code</a>
+      <a href="https://github.com/Parthmagdum/FITNS/blob/main/CREDITS.md">Credits</a>
+      <a href="https://xpenc.in">XPENC, for your money</a>
+    </nav>
+    <p>© 2026 Parth Magdum. MIT License. The advice in FITNS is general, not medical. Ask a doctor before changing how you eat or train if you're under 18, pregnant or living with a health condition.</p>
+  </div>
+</footer>
+
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <path id="focus" d="M122.0 48.8L122.0 50.0 86.3 49.7zM121.9 52.9L121.8 54.9 83.0 51.8zM121.5 58.3L121.3 60.2 79.0 53.7zM120.4 65.3L120.1 66.3 79.1 56.5zM119.2 69.8L118.5 72.2 78.9 58.8zM117.7 74.4L117.0 76.4 87.2 64.0zM115.1 80.7L114.4 82.2 86.0 67.5zM113.7 83.5L112.5 85.8 78.2 65.5zM110.5 89.1L109.9 90.0 77.0 67.8zM106.0 95.3L105.2 96.2 77.4 72.6zM103.0 98.7L101.9 99.9 75.6 74.1zM100.4 101.4L99.7 102.1 71.7 72.4zM95.1 106.1L93.7 107.2 70.0 75.5zM91.0 109.2L89.6 110.1 68.1 76.7zM86.1 112.3L84.1 113.4 65.4 77.6zM81.9 114.6L80.1 115.4 66.7 85.1zM76.2 117.0L74.9 117.6 64.2 87.5zM73.3 118.1L71.7 118.7 61.7 85.6zM68.1 119.7L66.3 120.1 57.0 78.4zM61.3 121.1L59.0 121.4 55.0 85.0zM54.8 121.8L53.3 121.9 52.1 86.8zM50.7 122.0L48.7 122.0 49.8 84.1zM44.8 121.8L42.1 121.6 46.9 84.1zM39.2 121.2L38.2 121.0 44.2 86.4zM34.9 120.4L32.1 119.7 41.2 87.2zM30.3 119.2L28.7 118.8 39.6 85.0zM26.1 117.9L24.4 117.3 39.4 78.9zM20.4 115.6L19.5 115.2 34.3 84.2zM15.7 113.3L14.5 112.6 33.9 79.1zM8.8 109.1L8.0 108.5 30.4 77.7zM6.0 107.0L4.0 105.3 26.1 79.8zM0.6 102.4L-0.4 101.4 26.7 74.2zM-1.5 100.3L-3.3 98.4 21.0 77.3zM-5.1 96.3L-5.9 95.4 25.7 70.0zM-8.4 92.1L-9.5 90.6 20.9 70.4zM-11.7 87.1L-12.2 86.3 21.1 67.1zM-14.2 82.5L-15.1 80.7 14.3 67.5zM-16.9 76.6L-17.6 74.8 16.4 62.8zM-18.8 71.1L-19.1 70.2 12.5 61.2zM-20.1 66.4L-20.7 63.8 12.9 58.0zM-21.0 61.9L-21.3 60.3 20.4 54.6zM-21.8 55.4L-21.9 54.4 20.5 52.0zM-22.0 51.6L-22.0 50.4 17.3 50.5zM-21.9 46.6L-21.9 45.7 19.5 48.4zM-21.5 41.4L-21.3 39.8 21.2 46.2zM-20.1 33.7L-19.6 31.7 20.4 42.7zM-19.3 30.3L-18.8 28.8 18.4 40.6zM-17.9 26.1L-17.0 23.7 12.3 36.0zM-15.3 19.7L-14.5 18.0 23.1 37.1zM-13.4 15.9L-12.6 14.5 22.1 34.6zM-9.2 9.0L-8.5 8.0 26.2 33.3zM-5.9 4.6L-4.7 3.2 26.6 30.5zM-3.0 1.3L-2.4 0.6 24.5 26.2zM1.3 -3.0L3.2 -4.7 25.6 22.4zM3.8 -5.3L5.1 -6.3 30.6 26.2zM9.4 -9.5L11.0 -10.5 29.1 18.5zM12.9 -11.7L14.1 -12.4 30.7 17.1zM19.1 -15.0L21.5 -16.1 34.3 15.3zM23.6 -17.0L25.8 -17.8 39.0 20.6zM28.1 -18.6L29.6 -19.0 41.4 22.2zM31.7 -19.6L33.1 -20.0 42.2 19.2zM38.5 -21.1L41.3 -21.5 45.2 16.4zM44.7 -21.8L47.5 -22.0 47.9 10.3zM48.9 -22.0L50.2 -22.0 49.8 18.6zM53.7 -21.9L55.0 -21.8 52.2 14.1zM60.8 -21.2L63.4 -20.8 55.8 16.2zM65.3 -20.3L67.7 -19.8 56.8 21.0zM70.5 -19.0L73.0 -18.2 61.4 14.0zM76.3 -17.0L77.9 -16.4 61.6 21.4zM81.4 -14.8L82.8 -14.1 67.0 16.0zM86.7 -12.0L88.1 -11.1 67.4 21.4zM90.9 -9.3L92.8 -7.9 67.9 25.0zM93.4 -7.4L94.3 -6.7 73.9 18.9zM99.3 -2.5L100.2 -1.7 76.5 22.3zM103.2 1.4L104.6 3.1 74.6 28.2zM106.0 4.8L106.7 5.7 72.7 32.0zM109.8 9.9L111.0 11.7 79.2 31.0zM112.7 14.5L113.5 16.1 84.0 31.3zM115.1 19.2L115.6 20.4 78.8 36.7zM116.5 22.4L117.0 23.7 83.0 36.7zM118.3 27.2L118.8 28.8 78.9 40.7zM120.3 34.6L120.7 36.1 83.4 43.1zM121.0 38.2L121.4 40.9 83.3 45.1zM121.8 45.1L121.9 47.0 84.9 48.1z"/>
+  <path id="speed" d="M823 145l558 1.4 -558 1.4zM68 162l588 1.4 -588 1.4zM-24 201l454 1.8 -454 1.8zM587 32l287 1.8 -287 1.8zM547 310l654 2.0 -654 2.0zM419 53l298 0.5 -298 0.5zM-89 63l557 0.9 -557 0.9zM410 141l670 1.8 -670 1.8zM346 160l438 1.6 -438 1.6zM737 315l713 2.1 -713 2.1zM175 102l305 0.9 -305 0.9zM744 243l507 1.1 -507 1.1zM-119 303l394 1.9 -394 1.9zM880 288l514 1.3 -514 1.3zM674 27l433 1.5 -433 1.5zM863 31l745 1.0 -745 1.0zM-17 41l298 0.9 -298 0.9zM450 253l546 0.8 -546 0.8zM14 63l672 1.7 -672 1.7zM97 40l433 1.2 -433 1.2zM190 307l826 1.8 -826 1.8zM751 70l671 1.1 -671 1.1zM98 35l425 2.1 -425 2.1zM182 245l307 1.0 -307 1.0zM128 32l645 1.4 -645 1.4zM858 120l570 1.2 -570 1.2zM66 183l359 1.9 -359 1.9zM134 287l381 1.8 -381 1.8zM81 235l868 2.0 -868 2.0zM310 279l326 1.5 -326 1.5zM123 16l711 2.0 -711 2.0zM488 84l448 1.8 -448 1.8zM-50 59l406 1.7 -406 1.7zM507 179l439 1.9 -439 1.9zM-103 290l432 0.8 -432 0.8zM60 143l496 0.6 -496 0.6zM249 183l830 0.7 -830 0.7zM585 310l634 1.6 -634 1.6zM-102 48l843 0.6 -843 0.6zM-98 223l667 2.0 -667 2.0zM205 154l900 1.7 -900 1.7zM632 27l836 1.4 -836 1.4zM689 234l846 1.6 -846 1.6zM799 114l818 1.6 -818 1.6zM761 134l627 1.8 -627 1.8zM474 199l650 1.1 -650 1.1z"/>
+</defs></svg>
+</body>
+</html>

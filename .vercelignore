@@ -1,0 +1,7 @@
+# Only what the website is built from (see website/build.sh).
+/*
+!/vercel.json
+!/website
+!/assets
+/assets/*
+!/assets/exercises

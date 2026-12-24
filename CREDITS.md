@@ -194,3 +194,14 @@ from [Google Fonts](https://github.com/google/fonts):
 - [Sora](https://github.com/sora-xor/sora-font) — The Sora Project Authors ([licence](assets/fonts/Sora-OFL.txt))
 - [Manrope](https://github.com/googlefonts/manrope) — The Manrope Project Authors ([licence](assets/fonts/Manrope-OFL.txt))
 - [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) — The Plus Jakarta Sans Project Authors ([licence](assets/fonts/PlusJakartaSans-OFL.txt))
+
+## The website's fonts — `website/fonts/`
+
+Both from [Google Fonts](https://github.com/google/fonts), cut down to the
+characters the site uses, under the SIL Open Font License 1.1 (the licence
+file beside each font):
+
+- [Dela Gothic One](https://github.com/syakuzen/DelaGothic) — The Dela Gothic Project Authors ([licence](website/fonts/dela-gothic-one-OFL.txt))
+- [Anek Latin](https://github.com/EkType/Anek) — The Anek Project Authors ([licence](website/fonts/anek-latin-OFL.txt))
+
+The site's drawings are FITNS's own illustrations, printed in two inks.

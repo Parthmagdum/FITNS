@@ -1,0 +1,16 @@
+# FITNS
+
+> A free, open-source fitness tracker for Android that has no internet permission. Workouts, food, water, steps, sleep, bike rides and body progress stay on the phone. A Coach tab says whether to train or eat now, and why, using plain rules on the phone.
+
+- Android 7.0 or newer. No iPhone version. No account, ads, analytics or paid tier. MIT License.
+- Online extras come from CONECTR, a separate app, and only if switched on: backups, and suggestions from AI apps (Claude, ChatGPT, Gemini). An AI app can suggest a food, water, weight, sleep or activity entry; nothing is logged until the person accepts it on their phone.
+- Not medical advice.
+
+## Pages
+
+- [Home](https://fitns.exosynk.com/): what it does, and how to get it
+- [Exercises](https://fitns.exosynk.com/exercises.html): how to do each built-in exercise, step by step
+- [Foods](https://fitns.exosynk.com/foods.html): calories, protein, carbs and fat in the built-in foods, per serving
+- [Privacy](https://fitns.exosynk.com/privacy.html): what is stored, and what each permission is for
+- [Source code](https://github.com/Parthmagdum/FITNS)
+- [Releases](https://github.com/Parthmagdum/FITNS/releases): signed APKs with SHA-256 checksums
