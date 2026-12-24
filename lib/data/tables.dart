@@ -379,7 +379,7 @@ class Settings extends Table {
   /// Whether the hold menu also offers the pages (Go to).
   BoolColumn get holdTabs => boolean().withDefault(const Constant(true))();
 
-  /// What Glass sat on, a [GlassBackdrop] name. Unused since Glass is
+  /// What Glass sat on: a wallpaper's name. Unused since Glass is
   /// always black, as in XPENC; kept so nobody's pick is lost.
   TextColumn get glassBackdrop =>
       text().withDefault(const Constant('aurora'))();

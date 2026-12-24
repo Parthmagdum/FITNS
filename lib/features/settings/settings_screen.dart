@@ -544,7 +544,7 @@ class _Row extends StatelessWidget {
   );
 }
 
-/// Settings' first card: the theme, wallpaper and accent in use, opening
+/// Settings' first card: the look and accent in use, opening
 /// [AppearanceScreen] where all of them are picked.
 class _AppearanceEntry extends ConsumerWidget {
   const _AppearanceEntry();

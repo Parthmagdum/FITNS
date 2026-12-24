@@ -330,29 +330,13 @@ final conectrStatusProvider = FutureProvider.autoDispose<ConectrStatus>(
   (ref) => ref.watch(conectrProvider).status(),
 );
 
-/// A backup from another phone, waiting for a yes.
-final pendingBackupProvider = NotifierProvider<PendingBackups, PendingBackup?>(
-  PendingBackups.new,
-);
+/// A backup from another phone, waiting for a yes. Settings → CONECTR offers
+/// it for as long as it waits.
+final pendingBackupProvider = StateProvider<PendingBackup?>((ref) => null);
 
-class PendingBackups extends Notifier<PendingBackup?> {
-  /// The one answered "Not now": not asked about again until FITNS is
-  /// reopened. Settings → CONECTR keeps offering it.
-  String? _putOff;
-
-  @override
-  PendingBackup? build() => null;
-
-  void found(PendingBackup? backup) =>
-      state = backup?.sha == _putOff ? null : backup;
-
-  void putOff() {
-    _putOff = state?.sha;
-    state = null;
-  }
-
-  void done() => state = null;
-}
+/// The one answered "Not now", by its sha: Today and Coach don't ask about
+/// it again until FITNS is reopened.
+final backupPutOffProvider = StateProvider<String?>((ref) => null);
 
 /// What the user's AI apps suggested, waiting for a yes or no.
 final aiSuggestionsProvider =

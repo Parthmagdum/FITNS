@@ -36,8 +36,10 @@ class WaitingCards extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final backup = ref.watch(pendingBackupProvider);
+    final putOff = ref.watch(backupPutOffProvider);
     final all = <Widget>[
-      if (backup != null) BackupCard(backup, key: ValueKey(backup.sha)),
+      if (backup != null && backup.sha != putOff)
+        BackupCard(backup, key: ValueKey(backup.sha)),
       for (final s in ref.watch(aiSuggestionsProvider))
         SuggestionCard(s, key: ValueKey('ai-${s.id}')),
       for (final d in ref.watch(detectedProvider).valueOrNull ?? const [])
@@ -415,7 +417,7 @@ class BackupCard extends ConsumerWidget {
     yes: 'Look at it',
     onYes: () => restorePending(context, ref, backup),
     no: 'Not now',
-    onNo: () => ref.read(pendingBackupProvider.notifier).putOff(),
+    onNo: () => ref.read(backupPutOffProvider.notifier).state = backup.sha,
   );
 }
 
@@ -429,6 +431,6 @@ Future<void> restorePending(
   final conectr = ref.read(conectrProvider);
   if (await restoreFromText(context, ref, backup.json)) {
     await conectr.confirmImport(backup.sha);
-    pending.done();
+    pending.state = null;
   }
 }

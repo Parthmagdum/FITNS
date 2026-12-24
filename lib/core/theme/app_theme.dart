@@ -10,7 +10,7 @@ import 'glass.dart';
 export 'accent.dart';
 export 'app_font.dart';
 export 'app_style.dart';
-export 'glass.dart' show AppSurface, GlassBackdrop;
+export 'glass.dart' show AppSurface;
 
 /// Every colour the theme varies. The monochrome pair is XPENC's Classic
 /// palette value for value, so the two TRAKVRS apps read as siblings; only
@@ -102,9 +102,8 @@ class Palette {
     onPrimary: Color(0xFF0A0A0B),
   );
 
-  /// Glass on a dark background (Black, Ocean, Nebula): XPENC's Liquid
-  /// Glass, iOS's dark label colours, FITNS orange. Cards and sheets take
-  /// their colours from the backdrop's [GlassTone].
+  /// Glass: XPENC's Liquid Glass, iOS's dark label colours, FITNS orange.
+  /// Cards and sheets take their colours from [GlassTone].
   static const glass = Palette(
     brightness: Brightness.dark,
     bg: Color(0xFF000000),
@@ -155,22 +154,6 @@ class Palette {
     AppStyle.noir => b == Brightness.dark ? noirDark : noirLight,
     AppStyle.glass => glass,
   };
-
-  /// Glass on a bright background (Aurora, White, Sunset): iOS's light
-  /// label colours, FITNS orange.
-  static const glassLight = Palette(
-    brightness: Brightness.light,
-    bg: Color(0xFFEFF2F8),
-    surface: Color(0xFFEFF2F8),
-    surfaceHigh: Color(0xFFFFFFFF),
-    track: Color(0x1F787880),
-    border: Color(0x243C3C43),
-    text: Color(0xFF0A0A0F),
-    textMuted: Color(0xFF65656D),
-    accent: Color(0xFFEA580C),
-    primary: Color(0xFF0A0A0F),
-    onPrimary: Color(0xFFFFFFFF),
-  );
 }
 
 /// The three looks, XPENC's: large rounded cards, generous spacing, big
@@ -192,24 +175,20 @@ class AppTheme {
     AccentColor accent = AccentColor.fallback,
     AppFont font = AppFont.fallback,
   }) => style == AppStyle.glass
-      ? glass(GlassBackdrop.black, accent, font)
+      ? glass(accent, font)
       : of(
           Palette.forStyle(style, brightness).withAccent(accent),
           font: font,
           look: AppLook.byStyle(style),
         );
 
-  /// The Liquid Glass look, after XPENC's, over [backdrop] — light glass
-  /// on a bright one, dark on a dark one.
+  /// The Liquid Glass look, after XPENC's: smoky glass on black.
   static ThemeData glass([
-    GlassBackdrop backdrop = GlassBackdrop.fallback,
     AccentColor accent = AccentColor.fallback,
     AppFont font = AppFont.fallback,
   ]) {
-    final p = (backdrop.isDark ? Palette.glass : Palette.glassLight).withAccent(
-      accent,
-    );
-    return _liquidGlass(of(p, font: font, look: AppLook.glass), p, backdrop);
+    final p = Palette.glass.withAccent(accent);
+    return _liquidGlass(of(p, font: font, look: AppLook.glass), p);
   }
 
   static ThemeData of(
@@ -482,26 +461,23 @@ TextStyle? _track(TextStyle? style, double spacing) =>
 /// Glass's overrides, modelled on iOS (and XPENC's Glass): frosted cards
 /// with a hairline edge, capsule buttons, dense frosted sheets and menus,
 /// glass back buttons, iOS page transitions with swipe-back, no ripple.
-ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
-  final tone = backdrop.tone;
+ThemeData _liquidGlass(ThemeData t, Palette p) {
   const stadium = StadiumBorder();
+  final sheet = Color.alphaBlend(GlassTone.floating, GlassTone.page);
   final text = t.textTheme;
   final scheme = t.colorScheme.copyWith(
     // Material paints menus, pickers and dropdowns with these, over content
     // and with nothing blurred behind — so they stay near-opaque.
-    surfaceContainerLowest: tone.solidFrost,
-    surfaceContainerLow: tone.solidFrost,
-    surfaceContainer: tone.solidFrost,
-    surfaceContainerHigh: tone.solidFrost,
-    outline: tone.separator,
-    outlineVariant: tone.separator,
+    surfaceContainerLowest: GlassTone.solidFrost,
+    surfaceContainerLow: GlassTone.solidFrost,
+    surfaceContainer: GlassTone.solidFrost,
+    surfaceContainerHigh: GlassTone.solidFrost,
+    outline: GlassTone.separator,
+    outlineVariant: GlassTone.separator,
   );
   return t.copyWith(
     colorScheme: scheme,
-    extensions: [
-      AppSurface(glass: true, backdrop: backdrop),
-      AppLook.glass,
-    ],
+    extensions: const [AppSurface(glass: true), AppLook.glass],
     // Set as tightly as iOS sets SF.
     textTheme: text.copyWith(
       displayLarge: _track(text.displayLarge, -1.2),
@@ -518,16 +494,13 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
       bodySmall: _track(text.bodySmall, -0.05),
       labelLarge: _track(text.labelLarge, -0.15),
     ),
-    // The wallpaper shows through every page (see [PageBackdrop]).
-    scaffoldBackgroundColor: Colors.transparent,
-    canvasColor: tone.solidFrost,
+    scaffoldBackgroundColor: GlassTone.page,
+    canvasColor: GlassTone.solidFrost,
     splashFactory: NoSplash.splashFactory,
-    highlightColor: tone.isDark
-        ? const Color(0x1FFFFFFF)
-        : const Color(0x14000000),
-    // Clear over the wallpaper; once the page scrolls beneath, solid frost
-    // — nothing ghosting through behind the title. (Tab pages draw their
-    // own glass header instead: see AppPage.)
+    highlightColor: const Color(0x1FFFFFFF),
+    // Black until the page scrolls beneath, then solid frost — nothing
+    // ghosting through behind the title. (Tab pages draw their own header
+    // instead: see AppPage.)
     appBarTheme: t.appBarTheme.copyWith(
       centerTitle: true,
       titleTextStyle: t.textTheme.titleMedium?.copyWith(
@@ -536,29 +509,30 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
         letterSpacing: -0.4,
       ),
       backgroundColor: WidgetStateColor.resolveWith(
-        (states) => states.contains(WidgetState.scrolledUnder)
-            ? Color.alphaBlend(tone.floating, backdrop.base)
-            : Colors.transparent,
+        (states) =>
+            states.contains(WidgetState.scrolledUnder) ? sheet : GlassTone.page,
       ),
     ),
     cardTheme: t.cardTheme.copyWith(
-      color: tone.frostHigh,
+      color: GlassTone.frostHigh,
       elevation: 0,
       shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(AppLook.glass.cardRadius),
-        side: BorderSide(color: tone.edge, width: 0.5),
+        side: BorderSide(color: GlassTone.edge, width: 0.5),
       ),
     ),
     dividerTheme: DividerThemeData(
-      color: tone.separator,
+      color: GlassTone.separator,
       thickness: 0.5,
       space: 1,
     ),
     chipTheme: t.chipTheme.copyWith(
-      backgroundColor: tone.fill,
+      backgroundColor: GlassTone.fill,
       side: BorderSide.none,
     ),
-    inputDecorationTheme: t.inputDecorationTheme.copyWith(fillColor: tone.fill),
+    inputDecorationTheme: t.inputDecorationTheme.copyWith(
+      fillColor: GlassTone.fill,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: t.filledButtonTheme.style?.copyWith(
         shape: const WidgetStatePropertyAll(stadium),
@@ -569,8 +543,8 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: t.outlinedButtonTheme.style?.copyWith(
         shape: const WidgetStatePropertyAll(stadium),
-        side: WidgetStatePropertyAll(BorderSide(color: tone.edge)),
-        backgroundColor: WidgetStatePropertyAll(tone.fill),
+        side: WidgetStatePropertyAll(BorderSide(color: GlassTone.edge)),
+        backgroundColor: WidgetStatePropertyAll(GlassTone.fill),
       ),
     ),
     floatingActionButtonTheme: t.floatingActionButtonTheme.copyWith(
@@ -579,17 +553,17 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
     // Sheets and dialogs are solid: frosted, the page behind showed
     // through their text.
     bottomSheetTheme: t.bottomSheetTheme.copyWith(
-      backgroundColor: Color.alphaBlend(tone.floating, backdrop.base),
-      modalBackgroundColor: Color.alphaBlend(tone.floating, backdrop.base),
-      modalBarrierColor: tone.barrier,
+      backgroundColor: sheet,
+      modalBackgroundColor: sheet,
+      modalBarrierColor: GlassTone.barrier,
     ),
     dialogTheme: t.dialogTheme.copyWith(
-      backgroundColor: Color.alphaBlend(tone.floating, backdrop.base),
-      barrierColor: tone.barrier,
+      backgroundColor: sheet,
+      barrierColor: GlassTone.barrier,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: tone.solidFrost,
+      color: GlassTone.solidFrost,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     // iOS's switch: green when on, a white thumb always.
@@ -603,27 +577,24 @@ ThemeData _liquidGlass(ThemeData t, Palette p, GlassBackdrop backdrop) {
       ),
     ),
     datePickerTheme: DatePickerThemeData(
-      backgroundColor: tone.solidFrost,
+      backgroundColor: GlassTone.solidFrost,
       surfaceTintColor: Colors.transparent,
     ),
-    timePickerTheme: TimePickerThemeData(backgroundColor: tone.solidFrost),
+    timePickerTheme: TimePickerThemeData(backgroundColor: GlassTone.solidFrost),
     snackBarTheme: t.snackBarTheme.copyWith(
-      backgroundColor: tone.floating,
+      backgroundColor: GlassTone.floating,
       contentTextStyle: TextStyle(color: p.text),
       shape: stadium,
     ),
     progressIndicatorTheme: t.progressIndicatorTheme.copyWith(
-      linearTrackColor: tone.track,
-      circularTrackColor: tone.track,
+      linearTrackColor: GlassTone.track,
+      circularTrackColor: GlassTone.track,
     ),
-    // iOS's slide, with swipe-back, on every platform — each page on its
-    // own slice of the wallpaper, so a page sliding in stays opaque.
+    // iOS's slide, with swipe-back, on every platform.
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {
         for (final platform in TargetPlatform.values)
-          platform: const _BackdropTransitionsBuilder(
-            CupertinoPageTransitionsBuilder(),
-          ),
+          platform: const CupertinoPageTransitionsBuilder(),
       },
     ),
     actionIconTheme: ActionIconThemeData(
@@ -643,131 +614,6 @@ class _BriskTransitionsBuilder extends FadeForwardsPageTransitionsBuilder {
 
   @override
   Duration get reverseTransitionDuration => const Duration(milliseconds: 200);
-}
-
-/// Paints the Glass wallpaper behind a page — the stand-in for
-/// `scaffoldBackgroundColor`, which Glass leaves clear.
-class PageBackdrop extends StatelessWidget {
-  const PageBackdrop({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final backdrop = AppSurface.of(context).backdrop;
-    if (backdrop == null) return child;
-    // The RepaintBoundary keeps content changes from repainting the
-    // wallpaper.
-    return GlassWallpaper(
-      backdrop: backdrop,
-      child: RepaintBoundary(child: child),
-    );
-  }
-}
-
-/// [inner]'s transition, around a page that carries its own backdrop — so
-/// clear Glass scaffolds stay opaque as whole routes.
-class _BackdropTransitionsBuilder extends PageTransitionsBuilder {
-  const _BackdropTransitionsBuilder(this.inner);
-
-  final PageTransitionsBuilder inner;
-
-  @override
-  DelegatedTransitionBuilder? get delegatedTransition =>
-      inner.delegatedTransition;
-
-  @override
-  Duration get transitionDuration => inner.transitionDuration;
-
-  @override
-  Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) => _WallpaperFollows(
-    animation: animation,
-    secondaryAnimation: secondaryAnimation,
-    child: inner.buildTransitions(
-      route,
-      context,
-      animation,
-      secondaryAnimation,
-      PageBackdrop(child: child),
-    ),
-  );
-}
-
-/// Repaints the wallpapers on every frame of a route transition, and once
-/// it settles. Layers that only shift keep the wallpaper slice they were
-/// painted with; without this, a page that slid in (or the one beneath,
-/// sliding aside) kept a slice from mid-slide — black down one side.
-class _WallpaperFollows extends StatefulWidget {
-  const _WallpaperFollows({
-    required this.animation,
-    required this.secondaryAnimation,
-    required this.child,
-  });
-
-  final Animation<double> animation;
-  final Animation<double> secondaryAnimation;
-  final Widget child;
-
-  @override
-  State<_WallpaperFollows> createState() => _WallpaperFollowsState();
-}
-
-class _WallpaperFollowsState extends State<_WallpaperFollows> {
-  @override
-  void initState() {
-    super.initState();
-    _listen(widget.animation, widget.secondaryAnimation);
-  }
-
-  @override
-  void didUpdateWidget(_WallpaperFollows old) {
-    super.didUpdateWidget(old);
-    if (old.animation != widget.animation ||
-        old.secondaryAnimation != widget.secondaryAnimation) {
-      _forget(old.animation, old.secondaryAnimation);
-      _listen(widget.animation, widget.secondaryAnimation);
-    }
-  }
-
-  @override
-  void dispose() {
-    _forget(widget.animation, widget.secondaryAnimation);
-    // The page beneath is uncovered as this one goes.
-    GlassWallpaper.moved();
-    super.dispose();
-  }
-
-  void _listen(Animation<double> a, Animation<double> b) {
-    a.addListener(GlassWallpaper.moved);
-    b.addListener(GlassWallpaper.moved);
-    a.addStatusListener(_settled);
-    b.addStatusListener(_settled);
-  }
-
-  void _forget(Animation<double> a, Animation<double> b) {
-    a.removeListener(GlassWallpaper.moved);
-    b.removeListener(GlassWallpaper.moved);
-    a.removeStatusListener(_settled);
-    b.removeStatusListener(_settled);
-  }
-
-  /// Once a transition ends, after its last frame's layout.
-  void _settled(AnimationStatus status) {
-    if (status.isAnimating) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => GlassWallpaper.moved());
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
 
 extension FitnsColors on ThemeData {

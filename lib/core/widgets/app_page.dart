@@ -65,7 +65,6 @@ class AppPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glass = AppSurface.of(context).backdrop;
     // Over the floating tab bar, which the page runs on beneath: the page's
     // bottom padding includes the bar, the system's doesn't.
     final lift = math.max(
@@ -104,7 +103,6 @@ class AppPage extends StatelessWidget {
               art: art,
               artAlignment: artAlignment,
               artOpacity: artOpacity,
-              backdrop: glass,
               actions: actions?.length ?? 0,
               back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
             ),
@@ -133,15 +131,13 @@ class AppPage extends StatelessWidget {
 /// A tab page's header: the big title with an orange full stop, which
 /// rises into place when the page opens, springs when tapped (and takes
 /// the page back to the top), and shrinks into the bar as the page
-/// scrolls. Under Glass the wallpaper shows behind it, frosting as it
-/// collapses; elsewhere the page's own colour.
+/// scrolls.
 class _Header extends StatefulWidget {
   const _Header({
     required this.title,
     this.art,
     this.artAlignment = Alignment.centerRight,
     this.artOpacity,
-    required this.backdrop,
     required this.actions,
     required this.back,
   });
@@ -150,7 +146,6 @@ class _Header extends StatefulWidget {
   final String? art;
   final Alignment artAlignment;
   final double? artOpacity;
-  final GlassBackdrop? backdrop;
   final int actions;
 
   /// A back button in the bar: the collapsed title moves clear of it.
@@ -193,7 +188,6 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final backdrop = widget.backdrop;
     final settings = context
         .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
     final span = settings == null
@@ -208,26 +202,17 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
           );
     final big = AppPage.largeTitle(theme);
     final size = lerpDouble(21, big?.fontSize ?? 46, t)!;
-    final separator = backdrop?.tone.separator ?? theme.dividerColor;
-    final Widget background;
-    if (backdrop != null) {
-      final tone = backdrop.tone;
-      final veil = tone.isDark
-          ? Colors.black.withValues(alpha: 0.28 * (1 - t))
-          : Colors.white.withValues(alpha: 0.45 * (1 - t));
-      background = GlassWallpaper(
-        backdrop: backdrop,
-        child: ColoredBox(color: veil),
-      );
-    } else {
-      background = ColoredBox(
-        color: Color.lerp(
-          theme.colorScheme.surfaceContainer,
-          theme.scaffoldBackgroundColor,
-          t,
-        )!,
-      );
-    }
+    // Collapsed, the bar takes the card colour — but for Glass, where it
+    // stays black.
+    final background = ColoredBox(
+      color: Color.lerp(
+        AppSurface.isGlass(context)
+            ? theme.scaffoldBackgroundColor
+            : theme.colorScheme.surfaceContainer,
+        theme.scaffoldBackgroundColor,
+        t,
+      )!,
+    );
     final title = AnimatedBuilder(
       animation: Listenable.merge([_enter, _poke]),
       builder: (context, _) {
@@ -316,7 +301,9 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
           bottom: 0,
           height: 0.5,
           child: ColoredBox(
-            color: separator.withValues(alpha: separator.a * (1 - t)),
+            color: theme.dividerColor.withValues(
+              alpha: theme.dividerColor.a * (1 - t),
+            ),
           ),
         ),
         Positioned(

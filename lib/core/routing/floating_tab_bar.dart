@@ -43,7 +43,6 @@ class FloatingTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final glass = AppSurface.isGlass(context);
-    final tone = AppSurface.of(context).tone;
     final height = heightFor(labels: showLabels);
     final tabsRow = LayoutBuilder(
       builder: (context, box) {
@@ -55,7 +54,7 @@ class FloatingTabBar extends StatelessWidget {
               itemWidth: itemWidth,
               glass: glass,
               color: glass
-                  ? tone.selected
+                  ? GlassTone.selected
                   : theme.accent.withValues(alpha: 0.13),
             ),
             Row(
@@ -97,7 +96,7 @@ class FloatingTabBar extends StatelessWidget {
     final Widget capsule = glass
         ? LiquidGlass(
             borderRadius: BorderRadius.circular(height / 2),
-            frost: tone.barFrost,
+            frost: GlassTone.barFrost,
             blur: GlassStyle.barBlur,
             child: tabsRow,
           )
