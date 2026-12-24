@@ -23,6 +23,7 @@ class NavigationSettingsScreen extends ConsumerWidget {
     (Icons.fitness_center_outlined, Icons.fitness_center, 'Workouts'),
     (Icons.restaurant_outlined, Icons.restaurant, 'Food'),
     (Icons.monitor_weight_outlined, Icons.monitor_weight, 'Body'),
+    (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Coach'),
   ];
 
   @override

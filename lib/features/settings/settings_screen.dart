@@ -121,6 +121,30 @@ const _searchable = <_Found>[
     words: 'water drink',
   ),
   (
+    title: 'Notice walks and runs',
+    page: 'Steps & activity',
+    route: '/settings/activity',
+    words: 'auto detect automatic workout',
+  ),
+  (
+    title: 'Suggestions from AI apps',
+    page: 'CONECTR',
+    route: '/settings/conectr',
+    words: 'claude chatgpt gemini mcp assistant coach',
+  ),
+  (
+    title: 'Back up online',
+    page: 'CONECTR',
+    route: '/settings/conectr',
+    words: 'cloud automatic backup drive',
+  ),
+  (
+    title: 'Walks and rides from ExoMaps',
+    page: 'CONECTR',
+    route: '/settings/conectr',
+    words: 'gps route location speed map trips',
+  ),
+  (
     title: 'Log sleep by itself',
     page: 'Steps & activity',
     route: '/settings/activity',
@@ -413,13 +437,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           route: '/settings/notifications',
         ),
       ]),
-      const _Group('Your data', [
-        _Row(
+      _Group('Your data', [
+        const _Row(
           key: Key('settings-data'),
           icon: Icons.storage_outlined,
           title: 'Your data',
           subtitle: 'Back up, restore, Health Connect, delete',
           route: '/settings/data',
+        ),
+        _Row(
+          key: const Key('settings-conectr'),
+          icon: Icons.hub_outlined,
+          title: 'CONECTR',
+          subtitle: _conectrLine(settings),
+          route: '/settings/conectr',
         ),
       ]),
       _Group('More info and support', [
@@ -455,6 +486,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ]),
     ];
   }
+}
+
+/// What goes through CONECTR now, or what could.
+String _conectrLine(SettingRow s) {
+  final on = [
+    if (s.conectrAi) 'AI apps',
+    if (s.conectrBackup) 'backups',
+    if (s.conectrTrips) 'ExoMaps routes',
+  ].join(', ');
+  return on.isEmpty
+      ? 'AI apps, online backups, routes from ExoMaps'
+      : '${on[0].toUpperCase()}${on.substring(1)} on';
 }
 
 /// A heading and its rows in one card, like a phone's own settings.

@@ -163,9 +163,9 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       final db = ref.read(dbProvider);
       final conectr = ref.read(conectrSyncProvider);
       await ref.read(aiSuggestionsProvider.notifier).sync();
-      await noticeTrips(db, await conectr.trips());
+      await bringTrips(db, conectr);
       final backup = await conectr.pendingBackup();
-      if (mounted) ref.read(pendingBackupProvider.notifier).state = backup;
+      if (mounted) ref.read(pendingBackupProvider.notifier).found(backup);
     } finally {
       _syncing = false;
     }

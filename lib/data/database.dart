@@ -2556,6 +2556,34 @@ class AppDatabase extends _$AppDatabase {
         return true;
       });
 
+  /// Logs a noticed workout as an activity burning [kcal]. Returns what
+  /// undoes it, or null if it had been answered already.
+  Future<UndoDelete?> logDetected(
+    DetectedWorkoutRow found, {
+    required int kcal,
+    String? note,
+  }) => transaction(() async {
+    final now = await (select(
+      detectedWorkouts,
+    )..where((d) => d.id.equals(found.id))).getSingleOrNull();
+    if (now?.status != DetectedStatus.waiting) return null;
+    final id = await addActivity(
+      ActivitiesCompanion.insert(
+        startedAt: found.startedAt,
+        kind: found.kind,
+        minutes: found.minutes,
+        kcal: kcal,
+        distanceMeters: Value(found.distanceMeters),
+        note: Value(note),
+      ),
+    );
+    await answerDetected(found.id, DetectedStatus.added);
+    return () => transaction(() async {
+      await deleteActivity(id);
+      await answerDetected(found.id, DetectedStatus.waiting);
+    });
+  });
+
   Future<void> answerDetected(int id, DetectedStatus status) =>
       (update(detectedWorkouts)..where((d) => d.id.equals(id))).write(
         DetectedWorkoutsCompanion(status: Value(status)),

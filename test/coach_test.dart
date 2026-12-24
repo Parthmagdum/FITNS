@@ -39,7 +39,7 @@ void main() {
         coachCall(CoachDay(now: _at(23), workoutRunning: true)).move,
         CoachMove.finish,
       );
-      expect(coachCall(CoachDay(now: _at(23))).move, CoachMove.rest);
+      expect(coachCall(CoachDay(now: _at(23))).move, CoachMove.sleep);
     });
 
     test('eat after training, until something is logged', () {
@@ -80,7 +80,27 @@ void main() {
             readiness: (score: 35, reasons: ['Short night']),
           ),
         ).move,
-        CoachMove.moveLightly,
+        CoachMove.easy,
+      );
+    });
+
+    test('a program\'s rest day is kept', () {
+      final call = coachCall(CoachDay(now: _at(10), restDayOf: 'Push Pull'));
+      expect(call.move, CoachMove.easy);
+      expect(call.why, contains('Push Pull has today off'));
+    });
+
+    test('with the week\'s training done, steps are what is left', () {
+      expect(
+        coachCall(
+          CoachDay(
+            now: _at(18),
+            trainedThisWeek: 3,
+            steps: 2000,
+            stepGoal: 8000,
+          ),
+        ).move,
+        CoachMove.walk,
       );
     });
 
@@ -95,7 +115,7 @@ void main() {
             stepGoal: 8000,
           ),
         ).move,
-        CoachMove.rest,
+        CoachMove.done,
       );
     });
   });

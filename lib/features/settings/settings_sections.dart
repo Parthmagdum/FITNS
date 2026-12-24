@@ -177,6 +177,23 @@ class ActivitySettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
+        const SectionLabel('Workouts'),
+        Card(
+          child: SwitchListTile(
+            key: const Key('auto-workouts'),
+            secondary: const Icon(Icons.directions_run),
+            title: const Text('Notice walks and runs'),
+            subtitle: Text(
+              stepStatus == StepSensorStatus.granted && settings.allDaySteps
+                  ? 'Ten minutes of brisk walking, or five of running, shows '
+                        'up on Today for you to add or leave out.'
+                  : 'Needs step counting all day, which sees a walk while '
+                        'FITNS is closed.',
+            ),
+            value: settings.autoWorkouts,
+            onChanged: (on) => save(SettingsCompanion(autoWorkouts: Value(on))),
+          ),
+        ),
         const SectionLabel('Sleep'),
         Card(
           child: SwitchListTile(
@@ -464,6 +481,17 @@ class DataSettingsScreen extends ConsumerWidget {
                 title: const Text('Restore'),
                 subtitle: const Text('Replace everything with a backup file.'),
                 onTap: () => restoreBackup(context, ref),
+              ),
+              ListTile(
+                leading: const Icon(Icons.cloud_outlined),
+                title: const Text('Back up online'),
+                subtitle: Text(
+                  settings.conectrBackup
+                      ? 'On, through CONECTR'
+                      : 'By itself, through the CONECTR app',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/settings/conectr'),
               ),
               ListTile(
                 leading: Icon(

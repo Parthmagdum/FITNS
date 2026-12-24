@@ -65,7 +65,8 @@ String readinessWord(int score) => score >= 75
 
 // ── What to do now ──────────────────────────────────────────────────────────
 
-enum CoachMove { finish, train, moveLightly, eat, rest }
+/// What the coach can send you to do; the screen has a button for each.
+enum CoachMove { finish, train, eat, walk, easy, sleep, done }
 
 /// The day so far, as the coach needs it.
 class CoachDay {
@@ -143,7 +144,7 @@ CoachCall coachCall(CoachDay d) {
   final hour = d.now.hour;
   if (hour >= 22 || hour < 5) {
     return (
-      move: CoachMove.rest,
+      move: CoachMove.sleep,
       title: 'Time to sleep',
       why: d.trainedToday
           ? 'You trained today. Muscles grow while you sleep.'
@@ -191,7 +192,7 @@ CoachCall coachCall(CoachDay d) {
   if (!d.trainedToday) {
     if (ready != null && ready < 50) {
       return (
-        move: CoachMove.moveLightly,
+        move: CoachMove.easy,
         title: 'Go easy today',
         why:
             '${d.readiness!.reasons.join('. ')}. A walk or some stretching '
@@ -200,7 +201,7 @@ CoachCall coachCall(CoachDay d) {
     }
     if (d.restDayOf != null) {
       return (
-        move: CoachMove.moveLightly,
+        move: CoachMove.easy,
         title: 'Rest day',
         why: '${d.restDayOf} has today off. A walk keeps you loose.',
       );
@@ -233,7 +234,7 @@ CoachCall coachCall(CoachDay d) {
   }
   if (d.stepGoal > 0 && d.steps < d.stepGoal) {
     return (
-      move: CoachMove.moveLightly,
+      move: CoachMove.walk,
       title: 'Go for a walk',
       why: d.trainedToday
           ? 'Training\'s done. A walk helps you recover.'
@@ -241,7 +242,7 @@ CoachCall coachCall(CoachDay d) {
     );
   }
   return (
-    move: CoachMove.rest,
+    move: CoachMove.done,
     title: 'You\'re all set',
     why: 'Training and steps are done. Enjoy the rest of the day.',
   );

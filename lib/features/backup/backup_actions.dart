@@ -35,7 +35,6 @@ Future<void> exportBackup(BuildContext context, WidgetRef ref) async {
 
 /// Picks a backup, shows what's in it, and only then replaces everything.
 Future<void> restoreBackup(BuildContext context, WidgetRef ref) async {
-  final service = ref.read(backupServiceProvider);
   final String? text;
   try {
     text = await ref.read(documentFilesProvider).openText();
@@ -44,13 +43,23 @@ Future<void> restoreBackup(BuildContext context, WidgetRef ref) async {
     return;
   }
   if (text == null || !context.mounted) return;
+  await restoreFromText(context, ref, text);
+}
 
+/// Shows what's in the backup [text] and, on a yes, replaces everything with
+/// it. True if it was restored.
+Future<bool> restoreFromText(
+  BuildContext context,
+  WidgetRef ref,
+  String text,
+) async {
+  final service = ref.read(backupServiceProvider);
   final BackupPreview backup;
   try {
     backup = service.parse(text);
   } on BackupException catch (e) {
     _say(context, e.message);
-    return;
+    return false;
   }
 
   final ok = await confirm(
@@ -65,18 +74,19 @@ Future<void> restoreBackup(BuildContext context, WidgetRef ref) async {
     action: 'Restore',
     destructive: true,
   );
-  if (!ok || !context.mounted) return;
+  if (!ok || !context.mounted) return false;
 
   try {
     await service.restore(backup);
   } on BackupException catch (e) {
     if (context.mounted) _say(context, e.message);
-    return;
+    return false;
   }
   ref.read(restTimerProvider.notifier).stop();
   // The backup brings its own all-day-steps setting.
   await syncStepTracking(ref);
   if (context.mounted) _say(context, 'Backup restored');
+  return true;
 }
 
 /// Erases everything after two confirmations — the second names what's

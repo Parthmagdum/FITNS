@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart' show Value;
 
 import '../../data/database.dart';
+import '../steps/step_stats.dart';
 import 'workout_detector.dart';
 
 /// Offers the walks and runs of the last two days that nobody logged: found
@@ -45,4 +48,20 @@ Future<void> noticeTrips(
       ),
     );
   }
+}
+
+/// The calories a noticed workout adds to the day. The phone counted a walk
+/// or a run's steps already, so only what's beyond them; a ride has none.
+int noticedKcal(DetectedWorkoutRow found, {int? weightGrams, int? heightMm}) {
+  final kg = (weightGrams ?? defaultWeightGrams) / 1000;
+  final full = ((found.kind.met - 1) * kg * found.minutes / 60).round();
+  if (found.kind == ActivityKind.cycling) return full;
+  final meters = found.distanceMeters;
+  final steps =
+      found.steps ??
+      (meters == null ? 0 : (meters / strideMetres(heightMm)).round());
+  return math.max(
+    0,
+    full - stepCalories(steps, weightGrams: weightGrams, heightMm: heightMm),
+  );
 }

@@ -10,6 +10,7 @@ import '../../core/dates.dart';
 import '../../core/insights.dart';
 import '../../core/platform/home_widget.dart' show trainedDaysOfWeek;
 import '../../core/steps/step_sensor.dart';
+import '../../core/training/notice_workouts.dart';
 import '../../core/training/programs.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
@@ -312,13 +313,42 @@ final conectrSyncProvider = Provider<ConectrSync>(
   (ref) => ConectrSync(ref.watch(dbProvider), ref.watch(conectrProvider)),
 );
 
+/// Brings new walks and rides over from ExoMaps, and offers the recent ones
+/// as workouts. How many came.
+Future<int> bringTrips(AppDatabase db, ConectrSync conectr) async {
+  final trips = await conectr.trips();
+  await noticeTrips(db, trips);
+  return trips.length;
+}
+
 /// Whether CONECTR is here; asked again each time Settings shows it.
 final conectrStatusProvider = FutureProvider.autoDispose<ConectrStatus>(
   (ref) => ref.watch(conectrProvider).status(),
 );
 
 /// A backup from another phone, waiting for a yes.
-final pendingBackupProvider = StateProvider<PendingBackup?>((ref) => null);
+final pendingBackupProvider = NotifierProvider<PendingBackups, PendingBackup?>(
+  PendingBackups.new,
+);
+
+class PendingBackups extends Notifier<PendingBackup?> {
+  /// The one answered "Not now": not asked about again until FITNS is
+  /// reopened. Settings → CONECTR keeps offering it.
+  String? _putOff;
+
+  @override
+  PendingBackup? build() => null;
+
+  void found(PendingBackup? backup) =>
+      state = backup?.sha == _putOff ? null : backup;
+
+  void putOff() {
+    _putOff = state?.sha;
+    state = null;
+  }
+
+  void done() => state = null;
+}
 
 /// What the user's AI apps suggested, waiting for a yes or no.
 final aiSuggestionsProvider =
