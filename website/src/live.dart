@@ -1,5 +1,5 @@
 /// What the website runs from the app itself: the "log anything" box and the
-/// coach, compiled to JavaScript by build.sh. Text in, plain objects out;
+/// coach, compiled to JavaScript by build.dart. Text in, plain objects out;
 /// nothing here talks to a network.
 library;
 

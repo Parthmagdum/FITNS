@@ -1,7 +1,7 @@
 /// Writes the parts of the website that come from the app: the exercises,
-/// foods and privacy pages, and live.js, the app's own code for the "log
-/// anything" box and the coach. Run it from the top of the repository after
-/// changing any of them:
+/// foods and privacy pages, the numbers on the home page, and live.js, the
+/// app's own code for the "log anything" box and the coach. Run it from the
+/// top of the repository after changing any of them:
 ///
 ///     dart run website/src/build.dart
 library;
@@ -22,6 +22,7 @@ void main() {
   _write('exercises.html', exercisesPage());
   _write('foods.html', foodsPage());
   _write('privacy.html', privacyPage(File('PRIVACY.md').readAsStringSync()));
+  _write('index.html', homePage(File('website/index.html').readAsStringSync()));
   final js = Process.runSync(Platform.resolvedExecutable, [
     'compile', 'js', '-O4', '--csp', '--no-source-maps', //
     '-o', 'website/live.js', 'website/src/live.dart',
@@ -39,6 +40,21 @@ void _write(String name, String html) {
   File('website/$name').writeAsStringSync(html);
   stdout.writeln('$name ${html.length} characters');
 }
+
+/// The home page, counting what's in the app today.
+String homePage(String html) => html
+    .replaceFirst(
+      RegExp(r'\d+ exercises</a>'),
+      '${seedExercises.length} exercises</a>',
+    )
+    .replaceFirst(
+      RegExp(r'\d+ of them with photos'),
+      '${exercisePhotoCounts.length} of them with photos',
+    )
+    .replaceFirst(
+      RegExp(r'\d+ everyday foods</a>'),
+      '${foodLibrary.length} everyday foods</a>',
+    );
 
 const mark =
     '<svg viewBox="0 0 44 51" aria-hidden="true"><path d="M0 50.6h8.6l10.4-37.4'
@@ -86,8 +102,8 @@ String page({
 ${lists ? '<script src="lists.js" defer></script>\n' : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to the page</a>
-<div class="hero inner">
-  <header class="wrap bar">
+<header class="hero top">
+  <div class="wrap bar">
     <a class="brand" href="./" aria-label="FITNS, home">
       $mark
       <span>FITNS<i>.</i></span>
@@ -99,8 +115,11 @@ ${lists ? '<script src="lists.js" defer></script>\n' : ''}</head>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
     </button>
     <a class="btn small" href="./#download"><span>Get FITNS</span></a>
-  </header>
+  </div>
+</header>
+<main id="main">
 $body
+</main>
 <footer>
   <div class="wrap">
     <a class="brand" href="./" aria-label="FITNS, home">
@@ -187,6 +206,7 @@ String exercisesPage() {
     lists: true,
     body:
         '''
+<div class="hero inner">
   <div class="wrap title">
     <h1>How to do $n exercises</h1>
     <p class="lede">Steps, form cues and photos, the same as in the app. There they sit next to your sets and work offline.</p>
@@ -201,9 +221,9 @@ ${[for (final q in gear) '        <label><input type="radio" name="pick" value="
     </form>
   </div>
 </div>
-<main id="main" class="wrap moves">
+<div class="wrap moves">
 $out  <p class="fine">Photos by <a href="https://github.com/yuhonas/free-exercise-db">free-exercise-db</a>, in the public domain. Stop if something hurts.</p>
-</main>''',
+</div>''',
   );
 }
 
@@ -241,6 +261,7 @@ String foodsPage() {
     lists: true,
     body:
         '''
+<div class="hero inner">
   <div class="wrap title">
     <h1>What's in $n everyday foods</h1>
     <p class="lede">Per normal serving, the way FITNS logs them. Recipes and brands vary, and in the app you can change any of it.</p>
@@ -253,12 +274,12 @@ String foodsPage() {
     </form>
   </div>
 </div>
-<main id="main" class="wrap foods">
+<div class="wrap foods">
   <table id="foods">
     <thead><tr><th scope="col">Food</th><th scope="col">Calories</th><th scope="col">Protein</th><th scope="col">Carbs</th><th scope="col">Fat</th></tr></thead>
 $out  </table>
   <p class="fine">Protein, carbs and fat in grams. Typical values, not measurements of your plate.</p>
-</main>''',
+</div>''',
   );
 }
 
@@ -283,12 +304,13 @@ String privacyPage(String policy) {
         'stores, what each permission is for, and what CONECTR gets if you '
         'switch it on.',
     body: '''
+<div class="hero inner">
   <div class="wrap title">
     <h1>Privacy</h1>
   </div>
 </div>
-<main id="main" class="wrap prose">
-${markdown(text)}$_site  </main>''',
+<div class="wrap prose">
+${markdown(text)}$_site</div>''',
   );
 }
 

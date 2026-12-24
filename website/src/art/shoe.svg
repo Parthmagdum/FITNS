@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 300 420 200" width="420" height="200"><defs>
+    <radialGradient id="sun" cx="45%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FF8A1F"/>
+    </radialGradient>
+    <linearGradient id="shoe" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF8A3C"/><stop offset="1" stop-color="#E2481A"/>
+    </linearGradient>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7CC7FF"/><stop offset="1" stop-color="#2F86E0"/>
+    </linearGradient>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs><g stroke="#15110F" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <g filter="url(#shadow)">
+      <path d="M90 420 C90 360 140 330 190 330 C220 330 236 350 270 356 C320 364 380 360 420 390 C450 410 452 450 430 460 L110 460 C96 460 90 444 90 420 Z" fill="url(#shoe)"/>
+      <path d="M86 440 L440 440 C446 456 440 470 426 476 L104 476 C90 476 84 460 86 440 Z" fill="#FFFFFF"/>
+      <path d="M190 330 C200 360 230 380 270 384" fill="none" stroke-width="3.5"/>
+      <g stroke="#FFFFFF" stroke-width="6"><path d="M206 350 L236 342 M222 368 L252 358 M240 384 L270 374"/></g>
+      <path d="M300 400 C340 396 380 404 404 420" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+      <path d="M120 400 C130 380 150 370 170 370" fill="none" stroke="#FFC48F" stroke-width="7"/>
+    </g>
+    </g></svg>

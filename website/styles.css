@@ -11,7 +11,7 @@
 }
 
 :root {
-  --black: #000; --white: #fff; --orange: #ff6a1f; --ember: #c2410c; --tone: #ededf0;
+  --black: #000; --white: #fff; --orange: #ff6a1f; --ember: #b93d0b; --tone: #ededf0;
   /* These four turn over in the dark. */
   --paper: var(--white); --ink: var(--black); --wash: var(--tone); --soft: #55555c; --link: var(--ember);
   --display: 'Dela Gothic One', 'Arial Black', system-ui, sans-serif;
@@ -301,8 +301,9 @@ footer p { color: #b4b4bc; font-size: 1rem; max-width: 46em; }
 
 /* ── Exercises, foods and privacy ──────────────────────────────────────── */
 
+.hero.top { padding-bottom: 0; margin-bottom: -1px; clip-path: none; }
 .hero.inner { padding-bottom: calc(var(--rise) + 24px); }
-.inner nav [aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.top nav [aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .title { display: grid; gap: 17px; padding-top: clamp(18px, 3.2vh, 44px); }
 .title h1 { font-size: clamp(2.25rem, 1.3rem + 3.9vw, 4.5rem); max-width: 13em; }
 .tools { display: grid; gap: 14px; margin-top: 10px; justify-items: start; }
@@ -370,12 +371,15 @@ td:nth-child(2) { font-weight: 750; }
   .p p { font-size: 1.3125rem; }
   .p { min-height: 380px; }
   .p3, .p4 { min-height: 540px; }
+  .p2 p { max-width: 14em; }
+  .p2 .art { width: 88%; right: -24%; top: auto; bottom: -7%; }
+  .p5 .route { width: 62%; top: auto; bottom: 14%; }
 }
 @media (max-width: 860px) {
   .bar { gap: 10px 14px; }
-  .hero:not(.inner) .bar nav { display: none; }
-  .inner .bar { flex-wrap: wrap; }
-  .inner .bar nav { order: 1; width: 100%; margin: -4px 0 0; }
+  .hero:not(.top) .bar nav { display: none; }
+  .top .bar { flex-wrap: wrap; }
+  .top .bar nav { order: 1; width: 100%; margin: -4px 0 0; }
   .theme { margin-left: auto; }
   .ask, .looks .wrap, .ways, .faq .wrap, .extras { grid-template-columns: minmax(0, 1fr); }
   .extras .ride { grid-area: auto; }

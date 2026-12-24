@@ -4,7 +4,6 @@
   "installCommand": "true",
   "buildCommand": "sh website/build.sh",
   "outputDirectory": "build/site",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- website assets/exercises vercel.json",
   "rewrites": [
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/foods", "destination": "/foods.html" },

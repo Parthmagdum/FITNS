@@ -49,7 +49,10 @@
   // A link to one exercise opens it.
   function open() {
     var it = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-    if (it && it.tagName === 'DETAILS') { it.open = true; it.scrollIntoView(); }
+    if (!it || it.tagName !== 'DETAILS') return;
+    if (it.hidden) { tools.reset(); filter(); }
+    it.open = true;
+    it.scrollIntoView();
   }
   addEventListener('hashchange', open);
   open();
