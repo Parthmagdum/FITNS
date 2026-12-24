@@ -7,9 +7,10 @@
 //     --dart-define=OUT=build/noir_dark tool/video/capture_test.dart
 //
 // LOOK is classic, noir or glass; MODE is light or dark; HOUR is the time
-// of day the coach goes by; NAV is bar or button. Shots land in build/video_shots/ unless OUT
-// says otherwise; tool/video/make_video.py turns them into the MP4. Not
-// part of the test suite (it lives outside test/).
+// of day the coach goes by; NAV is bar or button. Shots land in
+// build/video_shots/ unless OUT says otherwise; tool/video/make_video.py
+// turns them into the MP4. Not part of the test suite (it lives outside
+// test/).
 
 import 'dart:convert';
 import 'dart:io';

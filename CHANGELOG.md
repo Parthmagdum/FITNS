@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.2.0 — 2026-12-24
+
+**A coach, three looks, and your AI apps can log for you**
+
+- **Coach**, a new tab. One thing worth doing now (train, eat, walk, take
+  it easy or sleep) and why, how ready you are for a hard session, a
+  workout that suits today, and food that fits what's left of your day and
+  your diet. Worked out on the phone from what you've logged.
+- **Workouts noticed by themselves**: ten minutes of brisk walking or five
+  of running shows up on Today. Add it, or say it wasn't a workout.
+  Counting all day has to be on. Turn it off in Settings → Steps &
+  activity.
+- **Today, rebuilt**: what's waiting for a yes or no comes first, then the
+  coach's call, then a box to log anything ("2 roti, dal, 500 ml water,
+  slept 7h"), your day in numbers and a workout to do next.
+- **Three looks**: Classic, Noir and Glass, the same three as XPENC.
+  Classic and Noir come in light and dark; Glass is black. They replace the
+  older themes and Glass's wallpapers, and your old choice moves to the
+  nearest one. Fonts and accent colours stay.
+- **CONECTR** (Settings → CONECTR): FITNS still has no internet access, but
+  ExoSynk's companion app can go online for it. Three switches, all off
+  until you turn them on:
+  - **AI suggestions**: tell Claude, ChatGPT or Gemini "I had ice cream" and
+    it turns up on Today. One tap adds it. Nothing is logged until you say
+    yes.
+  - **Back up online**: a fresh backup each time you leave FITNS, and
+    restoring it on another phone.
+  - **Routes from ExoMaps**: your walks and rides, drawn and coloured by
+    speed, with how fast you were in each area. They stay on the phone.
+
+  This needs a CONECTR that knows FITNS, and an ExoMaps that shares its
+  trips; the page says so if yours doesn't yet.
+- Fixed: **Delete all data** left bike rides, their routes and logged
+  activities behind. It removes everything now.
+- Fixed: white text on bright accent colours was hard to read in the dark.
+
 ## 1.1.0 — 2026-12-12
 
 **Moments, ride routes, freestyle and guided breathing**

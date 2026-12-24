@@ -1,0 +1,7 @@
+FITNS 1.2
+- Coach: what to do now, train or eat, with a workout and food ideas
+- Walks and runs are noticed by themselves; one tap adds them
+- Today, rebuilt, with a box to log anything: "2 roti, dal, 500 ml water"
+- Three looks: Classic, Noir and Glass
+- Optional: the CONECTR app for online backups and AI suggestions, and routes from ExoMaps coloured by speed
+- Delete all data now removes rides and activities too

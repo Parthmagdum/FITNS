@@ -145,10 +145,11 @@ files are used. A CC BY-SA photo stays under CC BY-SA in its changed form.
 | French fries | StockSnap | CC0 | [French_Fries.JPG](https://commons.wikimedia.org/wiki/File:French_Fries.JPG) |
 | Sandwich, veg grilled | Willis Lam | CC BY-SA 2.0 | [Classic_Grilled_Cheese_Sandwich_(25791331763)_(cropped).jpg](https://commons.wikimedia.org/wiki/File:Classic_Grilled_Cheese_Sandwich_(25791331763)_(cropped).jpg) |
 
-## Glass theme and hold-➕ quick actions — `lib/core/theme/glass.dart`, `shaders/liquid_glass.frag`, `lib/core/routing/hold_menu_geometry.dart`
+## The three looks and hold-➕ quick actions — `lib/core/theme/app_style.dart`, `lib/core/theme/glass.dart`, `shaders/liquid_glass.frag`, `lib/core/routing/hold_menu_geometry.dart`
 
-Adapted from the Liquid Glass theme and the hold-➕ quick actions of
-[XPENC](https://github.com/PATILYASHH/XPENC), under the MIT License:
+Classic, Noir and Glass, the Liquid Glass surfaces and the hold-➕ quick
+actions are adapted from [XPENC](https://github.com/PATILYASHH/XPENC),
+under the MIT License:
 
 > MIT License
 >
@@ -175,8 +176,8 @@ Adapted from the Liquid Glass theme and the hold-➕ quick actions of
 ## Illustrations — `assets/art/`
 
 The dream-body fighter (Workouts) and the tab illustrations (Today, Food,
-Water, Body) are FITNS's own, drawn for the app as SVG under the app's
-licence. Sources and the render script are in `tool/art/`.
+Water, Body, Coach) are FITNS's own, drawn for the app as SVG under the
+app's licence. Sources and the render script are in `tool/art/`.
 
 ## Font — `assets/fonts/`
 

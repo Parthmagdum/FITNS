@@ -213,7 +213,7 @@ class StepCounterService : Service(), SensorEventListener {
 
         /** Screen on: a couple of seconds, so a widget keeps up as you walk. */
         private const val LIVE_US = 2 * 1_000_000
-        
+
         /**
          * Often enough to see the pace of a walk or a run, so it can be
          * noticed as a workout. A line is ~35 bytes, and only steps make one.

@@ -1,4 +1,11 @@
-FITNS is a fitness tracker that keeps everything on your phone. It has no internet permission, no accounts, no ads and no trackers.
+FITNS is a fitness tracker that keeps your data on your phone. It has no internet permission, no accounts, no ads and no trackers.
+
+<b>Coach</b>
+<ul>
+<li>One thing worth doing now, train or eat, and why, from your sleep, training, food and steps</li>
+<li>A workout for today and food ideas that fit what's left of your day</li>
+<li>All worked out on the phone</li>
+</ul>
 
 <b>Train</b>
 <ul>
@@ -13,12 +20,13 @@ FITNS is a fitness tracker that keeps everything on your phone. It has no intern
 <b>Move</b>
 <ul>
 <li>Step counting with daily, weekly and monthly totals</li>
-<li>Optional all-day counting</li>
+<li>Optional all-day counting, which also notices brisk walks and runs so one tap logs them</li>
 <li>Bike rides: FITNS counts your pedal turns from your pocket, screen off, and works out distance, time and calories</li>
 </ul>
 
 <b>Eat</b>
 <ul>
+<li>Type "2 roti, dal, 500 ml water" and it's logged</li>
 <li>Calories and macros, a built-in food list and your own foods</li>
 <li>Offline barcode scanning for packaged food</li>
 <li>A calorie plan for your goal, with a weekly check-in that follows your real weight trend</li>
@@ -35,7 +43,9 @@ FITNS is a fitness tracker that keeps everything on your phone. It has no intern
 
 <b>Yours</b>
 <ul>
+<li>Three looks: Classic, Noir and Glass, with fonts and accent colours</li>
 <li>Back up everything to one file and restore it on a new phone</li>
+<li>Optional: connect CONECTR, a separate app, for online backups and suggestions from your AI apps. Off until you turn it on</li>
 <li>Delete all data any time</li>
 <li>Open source under the MIT License</li>
 </ul>
