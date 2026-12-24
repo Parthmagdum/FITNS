@@ -53,6 +53,10 @@ class Conectr {
       }) ??
       false;
 
+  /// The suggestion whose Accept was tapped on CONECTR's notification, once
+  /// CONECTR has confirmed that it was. Read once.
+  Future<String?> takeAccepted() => _invoke<String>('takeAccepted');
+
   /// ExoMaps' walks and rides, as an `exomaps-trips` file.
   Future<String?> trips() => _invoke<String>('trips');
 

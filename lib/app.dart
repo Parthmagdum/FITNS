@@ -14,6 +14,7 @@ import 'core/theme/app_theme.dart';
 import 'core/training/notice_workouts.dart';
 import 'data/providers.dart';
 import 'features/coach/coach_data.dart';
+import 'features/coach/waiting_cards.dart' show addAccepted;
 import 'features/steps/steps_card.dart';
 
 class FitnsApp extends ConsumerStatefulWidget {
@@ -40,6 +41,7 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
           .read(conectrProvider)
           .listen(() => ref.read(aiSuggestionsProvider.notifier).reload());
       _syncConectr();
+      _addAccepted();
       water.takeOpen().then((page) {
         if (page != null) _openPage(page);
       });
@@ -101,6 +103,7 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     _drainWater();
     _autoSleep();
     _syncConectr();
+    _addAccepted();
     // Usage access may have just been allowed.
     ref.invalidate(sleepTrackingProvider);
   }
@@ -168,6 +171,22 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       if (mounted) ref.read(pendingBackupProvider.notifier).state = backup;
     } finally {
       _syncing = false;
+    }
+  }
+
+  /// Accept was tapped on CONECTR's notification: that suggestion goes in
+  /// the log without asking again.
+  Future<void> _addAccepted() async {
+    if (!mounted) return;
+    final id = await ref.read(conectrProvider).takeAccepted();
+    if (id == null || !mounted) return;
+    await ref.read(aiSuggestionsProvider.notifier).reload();
+    if (!mounted) return;
+    final page = ref.read(routerProvider).routerDelegate.navigatorKey;
+    final context = page.currentContext;
+    if (context == null || !context.mounted) return;
+    for (final s in ref.read(aiSuggestionsProvider)) {
+      if (s.id == id) return addAccepted(context, ref, s);
     }
   }
 

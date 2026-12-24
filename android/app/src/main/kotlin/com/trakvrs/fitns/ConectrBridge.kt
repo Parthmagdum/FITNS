@@ -30,6 +30,7 @@ import org.json.JSONObject
  *
  * - `aiSnapshot`, `aiRequests`, `aiAnswer`, `aiSync`: the summary for AI
  *   apps and what they suggest back (AiHandoff.kt in CONECTR).
+ * - `takeAccepted`: a suggestion accepted on CONECTR's notification.
  * - `pendingBackup`, `openFile(…/pending-backup)`, `confirmImport`: a backup
  *   from another phone.
  * - `openFile(…/trips)`: ExoMaps' walks and rides.
@@ -49,6 +50,9 @@ class ConectrBridge(
         override fun onChange(selfChange: Boolean) = channel.invokeMethod("changed", null)
     }
     @Volatile private var watching = false
+
+    /** Accept tapped on CONECTR's notification: which suggestion, and the token that proves it. */
+    @Volatile private var accepted: Pair<String, String>? = null
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (call.method == "open") {
@@ -74,6 +78,7 @@ class ConectrBridge(
                     },
                 )
             })
+            "takeAccepted" -> ({ takeAccepted() })
             "trips" -> ({ read("trips", MAX_TRIPS)?.toString(Charsets.UTF_8) })
             "pendingBackup" -> ({ pendingBackup() })
             "confirmImport" -> ({
@@ -104,6 +109,33 @@ class ConectrBridge(
         if (watching) context.contentResolver.unregisterContentObserver(observer)
         watching = false
         worker.shutdown()
+    }
+
+    /**
+     * Whether a tap on an AI suggestion's notification opened FITNS. An
+     * Accept is kept until Dart asks for it ([takeAccepted]).
+     */
+    fun openedForSuggestion(intent: Intent): Boolean {
+        val id = intent.getStringExtra(EXTRA_ACCEPT)
+        val token = intent.getStringExtra(EXTRA_TOKEN)
+        if (id != null && token != null) accepted = id to token
+        val asked = id != null || intent.hasExtra(EXTRA_OPEN)
+        intent.removeExtra(EXTRA_ACCEPT)
+        intent.removeExtra(EXTRA_TOKEN)
+        intent.removeExtra(EXTRA_OPEN)
+        return asked
+    }
+
+    /**
+     * The suggestion just accepted, read once, and only if CONECTR says its
+     * own notification was tapped: another app opening FITNS with a made-up
+     * token adds nothing.
+     */
+    private fun takeAccepted(): String? {
+        val (id, token) = accepted ?: return null
+        accepted = null
+        val proof = Bundle().apply { putString("token", token) }
+        return id.takeIf { ok("aiConfirmAccept", id, proof) }
     }
 
     /** From the worker thread, once CONECTR is known to be there. */
@@ -226,6 +258,7 @@ class ConectrBridge(
 
         /** CONECTR puts these on the launch when a suggestion is tapped. */
         private const val EXTRA_ACCEPT = "com.yash.xpenc.conectr.extra.AI_ACCEPT"
+        private const val EXTRA_TOKEN = "com.yash.xpenc.conectr.extra.AI_TOKEN"
         private const val EXTRA_OPEN = "com.yash.xpenc.conectr.extra.AI_OPEN"
 
         private val FOLDER = "${Environment.DIRECTORY_DOWNLOADS}/BACKUP FITNS"
@@ -233,18 +266,6 @@ class ConectrBridge(
         private const val KEEP = 7
         private const val MAX_BACKUP = 64 * 1024 * 1024
         private const val MAX_TRIPS = 24 * 1024 * 1024
-
-        /**
-         * Whether a tap on an AI suggestion's notification opened FITNS. It
-         * only opens Today, where the suggestion waits: another app faking
-         * this can't add anything.
-         */
-        fun openedForSuggestion(intent: Intent): Boolean {
-            val asked = intent.hasExtra(EXTRA_ACCEPT) || intent.hasExtra(EXTRA_OPEN)
-            intent.removeExtra(EXTRA_ACCEPT)
-            intent.removeExtra(EXTRA_OPEN)
-            return asked
-        }
 
         /** How CONECTR names a file: git's blob sha. */
         fun gitBlobSha(bytes: ByteArray): String {

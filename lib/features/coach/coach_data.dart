@@ -345,6 +345,10 @@ final aiSuggestionsProvider =
 class AiSuggestions extends Notifier<List<AiSuggestion>> {
   var _gone = false;
 
+  /// Answered since FITNS opened, so a list that was being read meanwhile
+  /// can't bring them back.
+  final _answered = <String>{};
+
   @override
   List<AiSuggestion> build() {
     ref.onDispose(() => _gone = true);
@@ -358,15 +362,20 @@ class AiSuggestions extends Notifier<List<AiSuggestion>> {
   Future<void> reload() => _load((conectr) => conectr.suggestions());
 
   /// One was answered: off the list at once.
-  void drop(String id) => state = [
-    for (final s in state)
-      if (s.id != id) s,
+  void drop(String id) {
+    _answered.add(id);
+    state = _unanswered(state);
+  }
+
+  List<AiSuggestion> _unanswered(List<AiSuggestion> all) => [
+    for (final s in all)
+      if (!_answered.contains(s.id)) s,
   ];
 
   Future<void> _load(
     Future<List<AiSuggestion>> Function(ConectrSync conectr) read,
   ) async {
     final waiting = await read(ref.read(conectrSyncProvider));
-    if (!_gone) state = waiting;
+    if (!_gone) state = _unanswered(waiting);
   }
 }

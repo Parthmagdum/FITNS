@@ -249,7 +249,10 @@ class SuggestionCard extends ConsumerWidget {
       title: shown.title,
       detail: shown.detail,
       yes: shown.action,
-      onYes: () => _accept(context, ref, change, shown.title),
+      onYes: () {
+        HapticFeedback.mediumImpact();
+        _add(ScaffoldMessenger.of(context), ref, suggestion, change, shown);
+      },
       no: change is AddTip ? null : 'No',
       onNo: () {
         ref.read(aiSuggestionsProvider.notifier).drop(suggestion.id);
@@ -257,34 +260,68 @@ class SuggestionCard extends ConsumerWidget {
       },
     );
   }
-
-  Future<void> _accept(
-    BuildContext context,
-    WidgetRef ref,
-    AiChange change,
-    String what,
-  ) async {
-    HapticFeedback.mediumImpact();
-    final messenger = ScaffoldMessenger.of(context);
-    final weight = _weightGrams(ref);
-    final waiting = ref.read(aiSuggestionsProvider.notifier);
-    final undo = await ref
-        .read(conectrSyncProvider)
-        .accept(
-          suggestion,
-          change,
-          now: suggestion.momentFor(ref.read(clockProvider)()),
-          estimateKcal: (kind, minutes) => activityKcal(kind, minutes, weight),
-        );
-    waiting.drop(suggestion.id);
-    if (undo == null || change is AddTip) return;
-    showUndo(messenger, 'Added $what', undo);
-  }
 }
+
+/// Logs [change] and tells the AI app, with an Undo.
+Future<void> _add(
+  ScaffoldMessengerState messenger,
+  WidgetRef ref,
+  AiSuggestion s,
+  AiChange change,
+  ChangeWords words,
+) async {
+  final weight = _weightGrams(ref);
+  final waiting = ref.read(aiSuggestionsProvider.notifier);
+  final undo = await ref
+      .read(conectrSyncProvider)
+      .accept(
+        s,
+        change,
+        now: s.momentFor(ref.read(clockProvider)()),
+        estimateKcal: (kind, minutes) => activityKcal(kind, minutes, weight),
+      );
+  waiting.drop(s.id);
+  if (undo == null || change is AddTip) return;
+  showUndo(messenger, 'Added ${words.title}', undo);
+}
+
+/// Adds [s] without asking again: its Accept was tapped on CONECTR's
+/// notification. A tip stays on Today to be read, and so does one that can't
+/// be done, whose card says why.
+Future<void> addAccepted(
+  BuildContext context,
+  WidgetRef ref,
+  AiSuggestion s,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final exercises = await ref.read(exercisesProvider.future);
+  // FITNS may have only just started; calories depend on the user's weight.
+  await ref.read(bodyEntriesProvider.future);
+  final now = ref.read(clockProvider)();
+  final at = s.momentFor(now);
+  final AiChange change;
+  try {
+    change = planSuggestion(s, now: at, exercises: exercises);
+  } on SuggestionException {
+    return;
+  }
+  if (change is AddTip) return;
+  final units = ref.read(unitsProvider);
+  final words = describeChange(change, units: units, now: now, at: at);
+  await _add(messenger, ref, s, change, words);
+}
+
+/// A change as its card shows it.
+typedef ChangeWords = ({
+  IconData icon,
+  String title,
+  String? detail,
+  String action,
+});
 
 /// [change] in words: exactly what tapping yes puts in the log. It's logged
 /// for [at], which is said when that isn't today.
-({IconData icon, String title, String? detail, String action}) describeChange(
+ChangeWords describeChange(
   AiChange change, {
   required UnitSystem units,
   required DateTime now,

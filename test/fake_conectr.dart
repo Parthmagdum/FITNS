@@ -21,6 +21,9 @@ class FakeConectr extends Conectr {
   String? tripsFile;
   PendingBackup? pending;
 
+  /// The suggestion whose Accept was tapped on CONECTR's notification.
+  String? accepted;
+
   final _waiting = <Map<String, Object?>>[];
   void Function()? _changed;
 
@@ -72,6 +75,13 @@ class FakeConectr extends Conectr {
     answers.add((id: id, status: status, result: result));
     _waiting.removeWhere((r) => r['id'] == id);
     return true;
+  }
+
+  @override
+  Future<String?> takeAccepted() async {
+    final id = accepted;
+    accepted = null;
+    return id;
   }
 
   @override

@@ -75,6 +75,55 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('Accept on CONECTR\'s notification adds it, once, without '
+        'asking again', (tester) async {
+      iceCream();
+      conectr.accepted = 'ice';
+      final db = await pumpApp(tester, conectr: conectr, now: now, seed: aiOn);
+      expect(find.text('Claude suggests'), findsNothing);
+      expect(find.text('Added Ice cream, 1 bowl'), findsOneWidget);
+      expect(await rows(tester, db.select(db.foodLogs).get), hasLength(1));
+      expect(conectr.answers.single.status, 'applied');
+
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(await rows(tester, db.select(db.foodLogs).get), isEmpty);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+
+    testWidgets('a tip accepted there stays to be read, and one that makes no '
+        'sense says why', (tester) async {
+      conectr
+        ..suggest('tip', 'add_tip', {'text': 'Walk after lunch'})
+        ..suggest('odd', 'add_food', {'name': 'Air', 'kcal': 99999})
+        ..accepted = 'tip';
+      final db = await pumpApp(tester, conectr: conectr, now: now, seed: aiOn);
+      expect(find.text('Walk after lunch'), findsOneWidget);
+      conectr.accepted = 'odd';
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await settle(tester);
+      expect(find.text('Dismiss'), findsOneWidget);
+      expect(conectr.accepted, isNull);
+      expect(conectr.answers, isEmpty);
+      expect(await rows(tester, db.select(db.foodLogs).get), isEmpty);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+
+    testWidgets('with AI suggestions off, an Accept adds nothing', (
+      tester,
+    ) async {
+      iceCream();
+      conectr.accepted = 'ice';
+      final db = await pumpApp(tester, conectr: conectr, now: now);
+      expect(await rows(tester, db.select(db.foodLogs).get), isEmpty);
+      expect(conectr.answers, isEmpty);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+
     testWidgets('water mentioned last night says so, and counts for then', (
       tester,
     ) async {

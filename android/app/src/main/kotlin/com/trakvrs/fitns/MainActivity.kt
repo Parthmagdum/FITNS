@@ -96,7 +96,7 @@ class MainActivity : FlutterActivity() {
     /** The page a notification asked FITNS to open, read once. */
     private fun takeOpen(intent: Intent?): String? {
         if (intent == null) return null
-        if (ConectrBridge.openedForSuggestion(intent)) return "today"
+        if (conectr?.openedForSuggestion(intent) == true) return "today"
         val page = intent.getStringExtra(WaterBar.EXTRA_OPEN) ?: return null
         intent.removeExtra(WaterBar.EXTRA_OPEN)
         return page
