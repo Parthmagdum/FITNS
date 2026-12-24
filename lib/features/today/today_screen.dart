@@ -3,15 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/dates.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/providers.dart';
-import '../../data/tables.dart' show Meal;
 import '../body/body_log_sheet.dart';
 import '../body/body_screen.dart';
-import 'burn_card.dart';
-import 'glance.dart';
+import '../coach/coach_hero.dart';
+import '../coach/quick_log_sheet.dart';
+import '../coach/todays_workout.dart';
+import '../coach/waiting_cards.dart';
 import '../cycling/cycling_screen.dart';
 import '../food/calories_card.dart';
 import '../food/water_card.dart';
@@ -24,7 +25,12 @@ import '../music/music_sheet.dart';
 import '../workouts/workout_actions.dart';
 import '../workouts/workout_art.dart';
 import '../workouts/workouts_screen.dart';
+import 'burn_card.dart';
+import 'glance.dart';
 
+/// The home screen, in the order the day needs it: what wants an answer,
+/// the coach's one suggestion, a line to log anything, the day's numbers,
+/// a workout to start, then every part of the day in full.
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
 
@@ -61,7 +67,7 @@ class TodayScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _greeting(DateTime.now().hour),
+                _greeting(ref.watch(clockProvider)().hour),
                 style: theme.textTheme.headlineSmall,
               ),
               const SizedBox(height: 2),
@@ -74,11 +80,17 @@ class TodayScreen extends ConsumerWidget {
             ],
           ),
         ),
-        // The whole day at a glance, before anything else.
-        const TodayGlance(),
+        // What an AI app suggested, or a walk FITNS noticed: gone once
+        // answered.
+        const WaitingCards(max: 3, padding: EdgeInsets.only(bottom: 12)),
+        CoachHero(onTap: () => context.go('/coach')),
+        const SizedBox(height: 12),
+        const QuickLogField(),
         const SizedBox(height: 12),
         const _QuickActions(),
         const SizedBox(height: 16),
+        // The whole day at a glance.
+        const TodayGlance(),
         const _WorkoutSection(),
         const SizedBox(height: 12),
         const CheckInCard(),
@@ -125,7 +137,7 @@ class _QuickActions extends ConsumerWidget {
     final active = ref.watch(activeWorkoutProvider).valueOrNull;
     final presets = ref.watch(waterPresetsProvider);
     final water = presets.isEmpty ? 250 : presets.first;
-    final today = ref.watch(todayProvider);
+    final units = ref.watch(unitsProvider);
     return Row(
       children: [
         _QuickAction(
@@ -140,14 +152,11 @@ class _QuickActions extends ConsumerWidget {
         _QuickAction(
           icon: Icons.restaurant,
           label: 'Log food',
-          onTap: () {
-            final meal = Meal.at(DateTime.now());
-            context.push('/food/add/${dayKey(today)}/${meal.name}');
-          },
+          onTap: () => openFoodLog(context, ref),
         ),
         _QuickAction(
           icon: Icons.water_drop_outlined,
-          label: '+$water ml',
+          label: '+${formatVolume(water, units)}',
           onTap: () async {
             final db = ref.read(dbProvider);
             final messenger = ScaffoldMessenger.of(context);
@@ -156,7 +165,7 @@ class _QuickActions extends ConsumerWidget {
               ..hideCurrentSnackBar()
               ..showSnackBar(
                 SnackBar(
-                  content: Text('Added $water ml of water'),
+                  content: Text('Added ${formatVolume(water, units)} of water'),
                   action: SnackBarAction(
                     label: 'Undo',
                     onPressed: () => db.deleteWaterLog(id),
@@ -223,61 +232,19 @@ class _QuickAction extends StatelessWidget {
   }
 }
 
+/// The workout to do today, the user's own routines, and the last one done.
 class _WorkoutSection extends ConsumerWidget {
   const _WorkoutSection();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final active = ref.watch(activeWorkoutProvider).valueOrNull;
+    // One at a time: the workout under way is the card on top.
+    if (ref.watch(activeWorkoutProvider).valueOrNull != null) {
+      return const SizedBox.shrink();
+    }
     final routines = ref.watch(routinesProvider).valueOrNull ?? const [];
     final last = ref.watch(lastWorkoutProvider).valueOrNull;
     final units = ref.watch(unitsProvider);
-
-    if (active != null) {
-      return HeroCard(
-        onTap: () => context.push('/workout/${active.id}/log'),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    active.inSetup ? 'Setting up' : 'In progress',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: Colors.white70,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    active.name,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
-                  if (!active.inSetup)
-                    TickerBuilder(
-                      builder: (context, now) => Text(
-                        formatClock(now.difference(active.startedAt)),
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            FilledButton(
-              style: _onHero(theme),
-              onPressed: () => context.push('/workout/${active.id}/log'),
-              child: const Text('Resume'),
-            ),
-          ],
-        ),
-      );
-    }
 
     // Most recently done first, then the newest — so the user's own
     // routines come before the ready-made ones they've never started.
@@ -303,47 +270,14 @@ class _WorkoutSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HeroCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Ready to train?',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          last == null
-                              ? 'Your first workout starts here.'
-                              : 'Keep the momentum going.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.local_fire_department_rounded, size: 44),
-                ],
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                style: _onHero(theme),
-                onPressed: () => startWorkout(context, ref),
-                icon: const Icon(Icons.play_arrow_rounded),
-                label: const Text('Start workout'),
-              ),
-            ],
+        SectionLabel(
+          'Suggested workout',
+          trailing: TextButton(
+            onPressed: () => context.go('/workouts'),
+            child: const Text('More workouts'),
           ),
         ),
+        const TodaysWorkoutCard(),
         if (startable.isNotEmpty) ...[
           const SizedBox(height: 12),
           SizedBox(
@@ -391,9 +325,3 @@ class _WorkoutSection extends ConsumerWidget {
     );
   }
 }
-
-/// A white button that reads on the orange hero card.
-ButtonStyle _onHero(ThemeData theme) => FilledButton.styleFrom(
-  backgroundColor: Colors.white,
-  foregroundColor: theme.accent,
-);

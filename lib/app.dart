@@ -11,7 +11,10 @@ import 'core/platform/home_widget.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/launch_reveal.dart';
 import 'core/theme/app_theme.dart';
+import 'core/training/notice_workouts.dart';
 import 'data/providers.dart';
+import 'features/coach/coach_data.dart';
+import 'features/coach/waiting_cards.dart' show addAccepted;
 import 'features/steps/steps_card.dart';
 
 class FitnsApp extends ConsumerStatefulWidget {
@@ -34,6 +37,11 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       water.listen(onLogged: _drainWater, onOpen: _openPage);
       _drainWater();
       _autoSleep();
+      ref
+          .read(conectrProvider)
+          .listen(() => ref.read(aiSuggestionsProvider.notifier).reload());
+      _syncConectr();
+      _addAccepted();
       water.takeOpen().then((page) {
         if (page != null) _openPage(page);
       });
@@ -80,6 +88,8 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Leaving FITNS: today's backup, for CONECTR to pick up.
+    if (state == AppLifecycleState.paused) _backUp();
     if (state != AppLifecycleState.resumed) return;
     // Opened on a new day: move "today" on so step counts follow.
     final today = startOfDay(DateTime.now());
@@ -92,6 +102,8 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     _syncHealth();
     _drainWater();
     _autoSleep();
+    _syncConectr();
+    _addAccepted();
     // Usage access may have just been allowed.
     ref.invalidate(sleepTrackingProvider);
   }
@@ -115,18 +127,12 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
   }
 
   /// The look picked in Settings, for a phone in light or dark mode.
-  ThemeData _theme(WidgetRef ref, Brightness brightness) {
-    final accent = ref.watch(accentProvider);
-    final font = ref.watch(fontProvider);
-    if (ref.watch(glassThemeProvider)) {
-      return AppTheme.glass(ref.watch(glassBackdropProvider), accent, font);
-    }
-    final named = Palette.named(ref.watch(appearanceProvider));
-    if (named != null) return AppTheme.of(named.withAccent(accent), font: font);
-    return brightness == Brightness.dark
-        ? AppTheme.darkWith(accent, font)
-        : AppTheme.lightWith(accent, font);
-  }
+  ThemeData _theme(WidgetRef ref, Brightness brightness) => AppTheme.styled(
+    ref.watch(styleProvider).style,
+    brightness,
+    accent: ref.watch(accentProvider),
+    font: ref.watch(fontProvider),
+  );
 
   /// Once connected, a quiet Health Connect sync each time FITNS opens.
   Future<void> _syncHealth() async {
@@ -140,8 +146,53 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     }
   }
 
+  /// Steps counted while FITNS was closed come in first; a walk or a run
+  /// among them may be a workout.
   Future<void> _startSteps() async {
-    if (mounted) await syncStepTracking(ref);
+    if (!mounted) return;
+    final db = ref.read(dbProvider);
+    await syncStepTracking(ref);
+    await noticeWorkouts(db);
+  }
+
+  var _syncing = false;
+
+  /// CONECTR, for whatever is switched on in Settings: AI suggestions,
+  /// ExoMaps' walks and rides, a backup from another phone.
+  Future<void> _syncConectr() async {
+    if (_syncing || !mounted) return;
+    _syncing = true;
+    try {
+      final db = ref.read(dbProvider);
+      final conectr = ref.read(conectrSyncProvider);
+      await ref.read(aiSuggestionsProvider.notifier).sync();
+      await bringTrips(db, conectr);
+      final backup = await conectr.pendingBackup();
+      if (mounted) ref.read(pendingBackupProvider.notifier).state = backup;
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  /// Accept was tapped on CONECTR's notification: that suggestion goes in
+  /// the log without asking again.
+  Future<void> _addAccepted() async {
+    if (!mounted) return;
+    final id = await ref.read(conectrProvider).takeAccepted();
+    if (id == null || !mounted) return;
+    await ref.read(aiSuggestionsProvider.notifier).reload();
+    if (!mounted) return;
+    final page = ref.read(routerProvider).routerDelegate.navigatorKey;
+    final context = page.currentContext;
+    if (context == null || !context.mounted) return;
+    for (final s in ref.read(aiSuggestionsProvider)) {
+      if (s.id == id) return addAccepted(context, ref, s);
+    }
+  }
+
+  Future<void> _backUp() async {
+    if (!mounted) return;
+    await ref.read(conectrSyncProvider).backup(ref.read(backupServiceProvider));
   }
 
   /// What Android was last told, so unrelated settings changes don't

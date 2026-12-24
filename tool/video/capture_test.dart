@@ -1,21 +1,32 @@
-// Screens for the FITNS walkthrough video: the real app, filled with a
-// believable week, visited page by page and saved as phone-sized PNGs.
+// Screens for the FITNS walkthrough video, the README and the website: the
+// real app, filled with a believable week, visited page by page and saved
+// as phone-sized PNGs.
 //
 //   flutter test tool/video/capture_test.dart
+//   flutter test --dart-define=LOOK=noir --dart-define=MODE=dark \
+//     --dart-define=OUT=build/noir_dark tool/video/capture_test.dart
 //
-// Shots land in build/video_shots/; tool/video/make_video.py turns them
-// into the MP4. Not part of the test suite (it lives outside test/).
+// LOOK is classic, noir or glass; MODE is light or dark; HOUR is the time
+// of day the coach goes by; NAV is bar or button. Shots land in
+// build/video_shots/ unless OUT says otherwise; tool/video/make_video.py
+// turns them into the MP4. Not part of the test suite (it lives outside
+// test/).
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fitns/app.dart';
+import 'package:fitns/core/conectr/conectr.dart';
 import 'package:fitns/core/dates.dart';
 import 'package:fitns/core/steps/step_sensor.dart';
+import 'package:fitns/core/theme/app_theme.dart';
 import 'package:fitns/data/database.dart';
 import 'package:fitns/data/providers.dart';
+import 'package:fitns/features/coach/coach_data.dart';
 import 'package:fitns/features/cycling/ride_shortcuts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -39,9 +50,176 @@ class _Steps extends StepSensor {
   Future<List<StepReading>> drainLog() async => const [];
 }
 
-const _flutter = 'C:/flutter/bin/cache/artifacts/material_fonts';
-final _out = Directory('build/video_shots');
+const _look = String.fromEnvironment('LOOK', defaultValue: 'classic');
+const _mode = String.fromEnvironment('MODE', defaultValue: 'light');
+const _hour = int.fromEnvironment('HOUR', defaultValue: 17);
+const _nav = String.fromEnvironment('NAV', defaultValue: 'bar');
+const _outPath = String.fromEnvironment(
+  'OUT',
+  defaultValue: 'build/video_shots',
+);
+
+/// Next to the `dart` that runs this: `<flutter>/bin/cache/dart-sdk/bin`.
+final _fonts =
+    '${File(Platform.resolvedExecutable).parent.path.split('/bin/cache/').first}'
+    '/bin/cache/artifacts/material_fonts';
+final _out = Directory(_outPath);
 final _shot = GlobalKey();
+
+final _choice = StyleChoice(
+  AppStyle.values.byName(_look),
+  ThemeMode.values.byName(_mode),
+);
+
+/// The time the shots are taken at.
+final _now = startOfDay(
+  DateTime.now(),
+).add(const Duration(hours: _hour, minutes: 40));
+
+/// CONECTR with something waiting: what an AI app suggested, and ExoMaps'
+/// last rides. Made up, like everything else on these screens.
+class _Conectr extends Conectr {
+  const _Conectr();
+
+  @override
+  Future<ConectrStatus> status() async => ConectrStatus.ok;
+  @override
+  void listen(void Function() onChanged) {}
+  @override
+  Future<bool> sendSnapshot(String? json) async => true;
+  @override
+  Future<void> syncAi() async {}
+  @override
+  Future<bool> answer(String id, String status, {String? result}) async => true;
+  @override
+  Future<PendingBackup?> pendingBackup() async => null;
+  @override
+  Future<bool> writeBackup(String name, String json) async => true;
+
+  @override
+  Future<String?> requests() async => jsonEncode({
+    'signedIn': true,
+    'requests': [
+      {
+        'id': 'r1',
+        'action': 'add_food',
+        'summary': 'Ice cream, 1 bowl',
+        'clientName': 'Claude',
+        'payload': {
+          'name': 'Ice cream',
+          'serving': '1 bowl',
+          'kcal': 210,
+          'proteinG': 3.8,
+          'carbsG': 24,
+          'fatG': 10.5,
+          'meal': 'snacks',
+        },
+      },
+    ],
+  });
+
+  @override
+  Future<String?> trips() async => jsonEncode({
+    'format': 'exomaps-trips',
+    'version': 2,
+    'trips': [
+      _trip('ride', 'Cycle', daysAgo: 0, hour: 7, km: 11.6, kmh: 17.5, seed: 4),
+      _trip('walk', 'Walk', daysAgo: 1, hour: 18, km: 3.1, kmh: 5.2, seed: 9),
+      _trip('ride2', 'Cycle', daysAgo: 3, hour: 7, km: 8.2, kmh: 16, seed: 2),
+    ],
+  });
+}
+
+/// A made-up loop through made-up streets, faster on the long straights.
+Map<String, Object?> _trip(
+  String id,
+  String mode, {
+  required int daysAgo,
+  required int hour,
+  required double km,
+  required double kmh,
+  required int seed,
+}) {
+  final rnd = math.Random(seed);
+  final start = startOfDay(
+    DateTime.now(),
+  ).subtract(Duration(days: daysAgo)).add(Duration(hours: hour, minutes: 12));
+  const legs = 9;
+  // Corners of a wobbly loop, joined by gently bending streets.
+  final corners = [
+    for (var i = 0; i < legs; i++)
+      (
+        x: math.cos(i / legs * 2 * math.pi) * (0.75 + rnd.nextDouble() * 0.5),
+        y: math.sin(i / legs * 2 * math.pi) * (0.45 + rnd.nextDouble() * 0.45),
+      ),
+  ];
+  final way = <({double x, double y, double pace})>[];
+  for (var i = 0; i < legs - 1; i++) {
+    final a = corners[i], b = corners[i + 1];
+    final pace = 0.72 + rnd.nextDouble() * 0.62;
+    final bend = (rnd.nextDouble() - 0.5) * 0.16;
+    for (var s = 0; s < 26; s++) {
+      final t = s / 26;
+      final off = math.sin(t * math.pi) * bend;
+      way.add((
+        x: a.x + (b.x - a.x) * t - (b.y - a.y) * off,
+        y: a.y + (b.y - a.y) * t + (b.x - a.x) * off,
+        // Slow into and out of the corners.
+        pace: pace * (0.62 + 0.38 * math.sin(t * math.pi)),
+      ));
+    }
+  }
+  var length = 0.0;
+  for (var i = 1; i < way.length; i++) {
+    length += math.sqrt(
+      math.pow(way[i].x - way[i - 1].x, 2) +
+          math.pow(way[i].y - way[i - 1].y, 2),
+    );
+  }
+  final meters = km * 1000 / length;
+  const perDegree = 111320.0;
+  final track = <List<num>>[];
+  var seconds = 0.0, top = 0.0;
+  for (final (i, p) in way.indexed) {
+    final v = kmh * p.pace * (0.96 + rnd.nextDouble() * 0.08) * 1.12;
+    if (i > 0) {
+      final d =
+          math.sqrt(
+            math.pow(p.x - way[i - 1].x, 2) + math.pow(p.y - way[i - 1].y, 2),
+          ) *
+          meters;
+      seconds += d / v * 3.6;
+    }
+    top = math.max(top, v);
+    track.add([
+      p.y * meters / perDegree,
+      p.x * meters / perDegree,
+      double.parse(v.toStringAsFixed(1)),
+      seconds.round(),
+    ]);
+  }
+  Map<String, Object?> place(String name, int i) => {
+    'name': name,
+    'lat': track[i][0],
+    'lon': track[i][1],
+  };
+  return {
+    'id': id,
+    'mode': mode,
+    'start': start.millisecondsSinceEpoch,
+    'end': start.add(Duration(seconds: seconds.round())).millisecondsSinceEpoch,
+    'distance_m': (km * 1000).round(),
+    'moving_s': seconds.round(),
+    'top_kmh': double.parse(top.toStringAsFixed(1)),
+    'track': track,
+    'places': [
+      place('Home', 0),
+      place('Lake road', 60),
+      place('College', 112),
+      place('Market', 165),
+    ],
+  };
+}
 
 Future<void> _font(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -81,15 +259,23 @@ Future<void> _capture(WidgetTester tester, String name) async {
 }
 
 Future<void> _seed(AppDatabase db) async {
-  final now = DateTime.now();
+  final now = _now;
   final today = startOfDay(now);
+  await db.updateSettings(
+    SettingsCompanion(
+      themeMode: Value(_choice.stored),
+      conectrAi: const Value(true),
+      conectrTrips: const Value(true),
+      dietType: const Value(DietType.eggetarian),
+    ),
+  );
   await db.updateSettings(
     const SettingsCompanion(
       setupDone: Value(true),
       tipsSeen: Value(true),
       swipeHintDone: Value(true),
       holdHintDone: Value(true),
-      navStyle: Value('button'),
+      navStyle: Value(_nav),
       heightMm: Value(1780),
       birthYear: Value(1998),
       sex: Value(Sex.male),
@@ -234,16 +420,27 @@ void main() {
   testWidgets('capture the walkthrough', (tester) async {
     _out.createSync(recursive: true);
     await tester.runAsync(() async {
-      await _font('Inter', ['assets/fonts/Inter-Variable.ttf']);
+      for (final f in [
+        'Inter',
+        'Outfit',
+        'SpaceGrotesk',
+        'Sora',
+        'Manrope',
+        'PlusJakartaSans',
+      ]) {
+        await _font(f, ['assets/fonts/$f-Variable.ttf']);
+      }
       await _font('Roboto', [
-        '$_flutter/roboto-regular.ttf',
-        '$_flutter/roboto-medium.ttf',
-        '$_flutter/roboto-bold.ttf',
+        '$_fonts/Roboto-Regular.ttf',
+        '$_fonts/Roboto-Medium.ttf',
+        '$_fonts/Roboto-Bold.ttf',
       ]);
       // Text with no family set falls back to the test font (bars): Inter.
       await _font('FlutterTest', ['assets/fonts/Inter-Variable.ttf']);
-      await _font('MaterialIcons', ['$_flutter/materialicons-regular.otf']);
+      await _font('MaterialIcons', ['$_fonts/MaterialIcons-Regular.otf']);
     });
+    // Real shadows; tests draw them as solid shapes.
+    debugDisableShadows = false;
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -257,6 +454,8 @@ void main() {
         child: ProviderScope(
           overrides: [
             dbProvider.overrideWithValue(db),
+            clockProvider.overrideWithValue(() => _now),
+            conectrProvider.overrideWithValue(const _Conectr()),
             stepSensorProvider.overrideWithValue(const _Steps()),
             // A phone with the sensors for a ride, the button turned on.
             rideAvailableProvider.overrideWith((ref) async => true),
@@ -283,87 +482,108 @@ void main() {
       await _capture(tester, name);
     }
 
-    await _capture(tester, '01_today');
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
-    await _settle(tester);
-    await _capture(tester, '02_today_more');
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
-    await _settle(tester);
-
-    // The FITNS button: tap for everything, hold for shortcuts.
-    await tester.tap(find.byKey(const Key('quick-add')));
-    await _settle(tester);
-    await _capture(tester, '03_menu');
-    await tester.tapAt(const Offset(180, 60));
-    await _settle(tester);
-    final hold = await tester.startGesture(
-      tester.getCenter(find.byKey(const Key('quick-add'))),
-    );
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
+    Future<void> scroll(double by) async {
+      // The page's own list, not the sideways tab pager.
+      final list = find.byWidgetPredicate(
+        (w) =>
+            w is Scrollable &&
+            axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+      );
+      final state = tester.state<ScrollableState>(list.hitTestable().first);
+      final position = state.position;
+      position.jumpTo(
+        (position.pixels + by).clamp(0, position.maxScrollExtent),
+      );
+      await _settle(tester);
     }
-    await hold.moveBy(const Offset(-4, -100));
-    await _settle(tester, 6);
-    await _capture(tester, '04_hold');
-    await hold.moveTo(tester.getCenter(find.byKey(const Key('quick-add'))));
-    await hold.up();
+
+    await _capture(tester, '01_today');
+    await scroll(620);
+    await _capture(tester, '02_today_more');
+    await scroll(620);
+    await _capture(tester, '03_today_end');
+    await scroll(-6000);
+
+    if (_nav == 'button') {
+      // The FITNS button: tap for everything, hold for shortcuts.
+      await tester.tap(find.byKey(const Key('quick-add')));
+      await _settle(tester);
+      await _capture(tester, '04_menu');
+      await tester.tapAt(const Offset(180, 60));
+      await _settle(tester);
+      final hold = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('quick-add'))),
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await hold.moveBy(const Offset(-4, -100));
+      await _settle(tester, 6);
+      await _capture(tester, '05_hold');
+      await hold.moveTo(tester.getCenter(find.byKey(const Key('quick-add'))));
+      await hold.up();
+      await _settle(tester);
+    }
+
+    await tab('/coach', '06_coach');
+    await scroll(640);
+    await _capture(tester, '07_coach_more');
+    await scroll(640);
+    await _capture(tester, '08_coach_end');
+    await scroll(-6000);
+    final field = find.byKey(const Key('quick-log')).hitTestable();
+    for (var i = 0; i < 12 && field.evaluate().isEmpty; i++) {
+      await scroll(100);
+    }
+    await tester.tap(field.first);
+    await _settle(tester);
+    await tester.enterText(
+      find.byKey(const Key('quick-log-text')),
+      '2 roti, dal tadka, 500 ml water, ran 5 km',
+    );
+    await _settle(tester);
+    await _capture(tester, '09_quick_log');
+    Navigator.of(tester.element(find.byKey(const Key('quick-log-text')))).pop();
     await _settle(tester);
 
-    await tab('/workouts', '05_workouts');
+    router().push('/trip/ride');
+    await _settle(tester);
+    await _capture(tester, '10_trip');
+    await scroll(520);
+    await _capture(tester, '11_trip_areas');
+    router().pop();
+    await _settle(tester);
+    await page('/trips', '12_trips');
+    await page('/settings/conectr', '13_conectr');
+
+    await tab('/workouts', '14_workouts');
     final last = await tester.runAsync(
       () => db.watchWorkoutHistory(limit: 1).first,
     );
-    await page('/workout/${last!.first.workout.id}', '06_workout_detail');
-    await tab('/food', '07_food');
-    await page('/food/add/${dayKey(DateTime.now())}/dinner', '08_food_add');
-    await page('/water', '09_water');
-    await tab('/body', '10_body');
-    await page('/steps', '11_steps');
-    await page('/cycling', '12_cycling');
-    await page('/progress', '13_progress');
-    await page('/plan', '14_plan');
+    await page('/workout/${last!.first.workout.id}', '15_workout_detail');
+    await tab('/food', '16_food');
+    await page('/food/add/${dayKey(DateTime.now())}/dinner', '17_food_add');
+    await page('/water', '18_water');
+    await tab('/body', '19_body');
+    await page('/steps', '20_steps');
+    await page('/cycling', '21_cycling');
+    await page('/progress', '22_progress');
+    await page('/plan', '23_plan');
     await tab('/today', '_today_again');
 
-    // Settings: from the FITNS button, sorted, with search.
+    // Settings: from the gear on Today, sorted, with search.
     router().push('/settings');
     await _settle(tester);
-    await _capture(tester, '15_settings');
+    await _capture(tester, '24_settings');
     await tester.enterText(find.byKey(const Key('settings-search')), 'remind');
     await _settle(tester);
-    await _capture(tester, '16_search');
+    await _capture(tester, '25_search');
     router().pop();
     await _settle(tester);
-    await page('/settings/notifications', '17_reminders');
-    await page('/settings/cycling', '18_ride_shortcuts');
-    await page('/settings/appearance', '19_appearance');
-
-    // Glass.
-    await tester.runAsync(
-      () => db.updateSettings(
-        const SettingsCompanion(
-          themeMode: Value('glass'),
-          glassBackdrop: Value('aurora'),
-        ),
-      ),
-    );
-    await _settle(tester, 20);
-    await _capture(tester, '20_glass_today');
-    await tester.runAsync(
-      () => db.updateSettings(
-        const SettingsCompanion(glassBackdrop: Value('nebula')),
-      ),
-    );
-    await _settle(tester, 20);
-    await tester.tap(find.byKey(const Key('quick-add')));
-    await _settle(tester);
-    await _capture(tester, '21_glass_menu');
-    await tester.tapAt(const Offset(180, 60));
-    await _settle(tester);
-    await tester.runAsync(
-      () =>
-          db.updateSettings(const SettingsCompanion(themeMode: Value('light'))),
-    );
-    await _settle(tester, 20);
+    await page('/settings/notifications', '26_reminders');
+    await page('/settings/cycling', '27_ride_shortcuts');
+    await page('/settings/activity', '28_activity');
+    await page('/settings/appearance', '29_appearance');
 
     // A workout, live.
     final id = await tester.runAsync(() async {
@@ -383,11 +603,14 @@ void main() {
         ),
       );
     });
+    await _settle(tester);
+    await _capture(tester, '30_today_running');
     router().push('/workout/$id/log');
     await _settle(tester, 20);
-    await _capture(tester, '22_workout_live');
+    await _capture(tester, '31_workout_live');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+    debugDisableShadows = true;
   });
 }

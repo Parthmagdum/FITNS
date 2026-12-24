@@ -55,6 +55,12 @@ String formatRideDistance(int metres, UnitSystem units) => switch (units) {
   UnitSystem.imperial => '${(metres / 1609.344).toStringAsFixed(1)} mi',
 };
 
+/// [kmh] as "14.2 km/h" or "8.8 mph".
+String formatSpeed(double kmh, UnitSystem units) => switch (units) {
+  UnitSystem.metric => '${kmh.toStringAsFixed(1)} km/h',
+  UnitSystem.imperial => '${(kmh / 1.609344).toStringAsFixed(1)} mph',
+};
+
 /// The ride's average speed in km/h (or mph), or 0.
 double rideSpeed(int metres, int movingSeconds, UnitSystem units) {
   if (movingSeconds <= 0) return 0;

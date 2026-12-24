@@ -38,6 +38,21 @@ void main() {
     final file = File('${dir.path}/fitns.db');
     final db = AppDatabase(NativeDatabase(file));
     await db.addBodyEntries(DateTime(2026, 10, 28), {BodyMetric.weight: 72500});
+    if (schema < 26) {
+      for (final table in ['step_samples', 'detected_workouts', 'trips']) {
+        await db.customStatement('DROP TABLE $table');
+      }
+      for (final column in [
+        'auto_workouts',
+        'conectr_ai',
+        'ai_answers',
+        'conectr_backup',
+        'conectr_trips',
+      ]) {
+        await db.customStatement('ALTER TABLE settings DROP COLUMN $column');
+      }
+      await db.customStatement('ALTER TABLE step_watermarks DROP COLUMN total');
+    }
     if (schema < 25) {
       await db.customStatement('DROP TABLE moments');
       await db.customStatement('ALTER TABLE bike_rides DROP COLUMN route');
@@ -236,6 +251,7 @@ void main() {
     (22, '0.1.35'),
     (23, '0.1.36'),
     (24, '1.0.0'),
+    (25, '1.1.0'),
   ]) {
     test(
       'a $release database (schema $schema) upgrades and keeps its data',
@@ -330,7 +346,10 @@ void main() {
             title: '50 Push-ups',
           ),
         );
-        expect((await upgraded.watchMoments().first).single.title, '50 Push-ups');
+        expect(
+          (await upgraded.watchMoments().first).single.title,
+          '50 Push-ups',
+        );
         await upgraded.addBikeRide(
           BikeRidesCompanion.insert(
             startedAt: DateTime(2026, 12, 12, 7),
@@ -348,6 +367,28 @@ void main() {
               .route,
           '_p~iF~ps|U_ulLnnqC',
         );
+        // Schema v26: workouts are noticed, but nothing is shared with
+        // CONECTR until its switches are turned on.
+        final s26 = await upgraded.getSettings();
+        expect(s26.autoWorkouts, isTrue);
+        expect(s26.conectrAi, isFalse);
+        expect(s26.conectrBackup, isFalse);
+        expect(s26.conectrTrips, isFalse);
+        await upgraded
+            .into(upgraded.trips)
+            .insert(
+              TripsCompanion.insert(
+                id: 't1',
+                startedAt: DateTime(2026, 12, 20, 7),
+                endedAt: DateTime(2026, 12, 20, 8),
+                kind: ActivityKind.cycling,
+                distanceMeters: 14000,
+                movingSeconds: 3000,
+                topSpeed: 312,
+                track: '[]',
+              ),
+            );
+        expect(await upgraded.select(upgraded.trips).get(), hasLength(1));
       },
     );
   }

@@ -43,7 +43,6 @@ class FloatingTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final glass = AppSurface.isGlass(context);
-    final tone = AppSurface.of(context).tone;
     final height = heightFor(labels: showLabels);
     final tabsRow = LayoutBuilder(
       builder: (context, box) {
@@ -55,7 +54,7 @@ class FloatingTabBar extends StatelessWidget {
               itemWidth: itemWidth,
               glass: glass,
               color: glass
-                  ? tone.selected
+                  ? GlassTone.selected
                   : theme.accent.withValues(alpha: 0.13),
             ),
             Row(
@@ -76,24 +75,35 @@ class FloatingTabBar extends StatelessWidget {
         );
       },
     );
+    // Noir's bar is a card of its own: a touch rounded, ringed in ink.
+    final look = AppLook.of(context);
+    final OutlinedBorder shape = look.outlined
+        ? RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: switch (theme.cardTheme.shape) {
+              final OutlinedBorder border => border.side,
+              _ => BorderSide(color: theme.colorScheme.outline),
+            },
+          )
+        : StadiumBorder(
+            side: BorderSide(
+              color: theme.colorScheme.outlineVariant.withValues(
+                alpha: theme.brightness == Brightness.dark ? 1 : 0.6,
+              ),
+              width: 0.5,
+            ),
+          );
     final Widget capsule = glass
         ? LiquidGlass(
             borderRadius: BorderRadius.circular(height / 2),
-            frost: tone.barFrost,
+            frost: GlassTone.barFrost,
             blur: GlassStyle.barBlur,
             child: tabsRow,
           )
         : DecoratedBox(
             decoration: ShapeDecoration(
               color: theme.colorScheme.surfaceContainerHigh,
-              shape: StadiumBorder(
-                side: BorderSide(
-                  color: theme.colorScheme.outlineVariant.withValues(
-                    alpha: theme.brightness == Brightness.dark ? 1 : 0.6,
-                  ),
-                  width: 0.5,
-                ),
-              ),
+              shape: shape,
               shadows: [
                 BoxShadow(
                   color: Colors.black.withValues(
@@ -105,7 +115,7 @@ class FloatingTabBar extends StatelessWidget {
               ],
             ),
             child: ClipPath(
-              clipper: const ShapeBorderClipper(shape: StadiumBorder()),
+              clipper: ShapeBorderClipper(shape: shape),
               child: tabsRow,
             ),
           );
@@ -208,7 +218,11 @@ class _DropletState extends State<_Droplet>
           : DecoratedBox(
               decoration: ShapeDecoration(
                 color: widget.color,
-                shape: const StadiumBorder(),
+                shape: AppLook.of(context).outlined
+                    ? RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      )
+                    : const StadiumBorder(),
               ),
             ),
     );
@@ -274,7 +288,7 @@ class _TabState extends State<_Tab> {
                 scale: _down ? 0.86 : (selected ? 1.06 : 1),
                 duration: Duration(milliseconds: _down ? 90 : 300),
                 curve: Curves.easeOutCubic,
-                child: Icon(
+                child: LookIcon(
                   selected ? selectedIcon : icon,
                   size: 24,
                   color: color,

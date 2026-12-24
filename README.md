@@ -10,7 +10,7 @@
 [![Powered by ExoSynk Labs](https://img.shields.io/badge/powered%20by-ExoSynk%20Labs-white?labelColor=black)](https://github.com/ExoSynkLabs)
 
 ### Offline-first fitness tracker for Android.
-Workouts, steps, food, water, sleep, bike rides and body progress — all on-device. Nothing is ever uploaded.
+Workouts, steps, food, water, sleep, bike rides and body progress — all on your phone, and yours alone.
 
 [<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="62">](https://play.google.com/store/apps/details?id=com.trakvrs.fitns)
 
@@ -21,10 +21,15 @@ Workouts, steps, food, water, sleep, bike rides and body progress — all on-dev
 > **No internet permission. At all.** FITNS can't send your data anywhere,
 > because Android never lets it reach the network. Steps come from the phone's
 > own counter, rides from its own GPS, and everything you log lives in one
-> private on-device database that only you can back up.
+> private on-device database. Want online backups, or an AI app that logs your
+> lunch? That's [CONECTR](https://github.com/PATILYASHH/CONECTR)'s job, a
+> separate app, and only for what you switch on.
 
 ## Highlights
 
+- 🧭 **Coach** — one thing worth doing now, train or eat, and why: from your sleep, training, food and steps, with a workout and food ideas to match. Worked out on the phone
+- 🏃 **Workouts noticed by themselves** — a brisk walk or a run shows up on Today, one tap to add it
+- ✍️ **Log anything** — type *"2 roti, dal, 500 ml water, slept 7h"* and it's in
 - 💪 **Workouts** — exercises, sets, reps, weight and effort, a rest timer that rings on a locked phone, and rep counting for push-ups, squats and jumps
 - 🗓️ **Routines & programs** — ready-made or your own, programs that cycle through your training days, and **Places** that swap exercises to the equipment you have
 - 🔥 **Dream body** — a manga-style fighter behind the Workouts title, your goal's progress, and cheeky nudges: *"Workout kar le bhai, biceps miss kar rahe hain 💪"*
@@ -33,8 +38,9 @@ Workouts, steps, food, water, sleep, bike rides and body progress — all on-dev
 - 😴 **Sleep**, tracked by itself · ⚖️ **Body** — weight, BMI, measurements, body fat, progress photos, optional cycle tracking · 🎯 **Goal & plan** with a weekly check-in
 - 🏆 **Progress** — streaks, monthly summaries, muscle balance, personal records and badges
 - 🎵 **Music** — your own songs with a seek bar and mini player, or skip and pause Spotify or any app mid-workout
-- 🎨 **Twelve Glass themes**, colour themes, fonts and accents, 📱 **home-screen widgets**, ↩️ **undo on every delete**, 🔔 **reminders**
+- 🎨 **Three looks** — Classic, Noir and Glass, with fonts and accent colours · 📱 **home-screen widgets** · ↩️ **undo on every delete** · 🔔 **reminders**
 - 💾 **Backup & restore** — one file you keep wherever you like
+- 🔗 **CONECTR** (optional) — online backups; *"I had ice cream"* told to Claude, ChatGPT or Gemini, waiting on Today for your yes; and walks and rides from ExoMaps, coloured by how fast you were in each area
 
 Full history of every release: [CHANGELOG.md](CHANGELOG.md)
 
@@ -48,7 +54,7 @@ Or grab an APK from [Releases](https://github.com/Parthmagdum/FITNS/releases/lat
 
 ## Privacy
 
-FITNS collects nothing: no accounts, no ads, no analytics or trackers, and no internet permission. Location is used only while you record a bike ride, and never leaves the phone. [PRIVACY.md](PRIVACY.md) · [fitns.exosynk.com/privacy](https://fitns.exosynk.com/privacy.html) · [SECURITY.md](SECURITY.md)
+FITNS collects nothing: no accounts, no ads, no analytics or trackers, and no internet permission. Location is used only while you record a bike ride. Data leaves the app only through a backup you make, or through CONECTR once you switch it on. [PRIVACY.md](PRIVACY.md) · [fitns.exosynk.com/privacy](https://fitns.exosynk.com/privacy.html) · [SECURITY.md](SECURITY.md)
 
 ## Contributing
 

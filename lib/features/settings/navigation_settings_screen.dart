@@ -23,6 +23,7 @@ class NavigationSettingsScreen extends ConsumerWidget {
     (Icons.fitness_center_outlined, Icons.fitness_center, 'Workouts'),
     (Icons.restaurant_outlined, Icons.restaurant, 'Food'),
     (Icons.monitor_weight_outlined, Icons.monitor_weight, 'Body'),
+    (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Coach'),
   ];
 
   @override
@@ -151,7 +152,7 @@ class NavigationSettingsScreen extends ConsumerWidget {
                 secondary: const Icon(Icons.apps),
                 title: const Text('Pages too'),
                 subtitle: const Text(
-                  'Today, Workouts, Food and Body on the outer ring '
+                  'Today, Workouts, Food, Body and Coach on the outer ring '
                   '(Go to).',
                 ),
                 value: ref.watch(holdTabsProvider),
@@ -309,7 +310,7 @@ class _HoldPreview extends ConsumerWidget {
                     i < actions.length ? actions[i].icon : Icons.apps,
                     size: 17,
                     color: i < actions.length
-                        ? Colors.white
+                        ? theme.onAccent
                         : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -422,7 +423,7 @@ class _ShortcutRow extends StatelessWidget {
           child: Icon(
             action.icon,
             size: 18,
-            color: on ? Colors.white : theme.colorScheme.onSurfaceVariant,
+            color: on ? theme.onAccent : theme.colorScheme.onSurfaceVariant,
           ),
         ),
         title: Text(action.label),

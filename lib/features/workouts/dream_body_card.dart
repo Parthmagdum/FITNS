@@ -56,7 +56,7 @@ class DreamBodyCard extends ConsumerWidget {
     }
 
     const white = Colors.white;
-    final radius = BorderRadius.circular(AppTheme.cardRadius);
+    final radius = BorderRadius.circular(AppLook.of(context).cardRadius);
 
     return Container(
       key: const Key('dream-body'),

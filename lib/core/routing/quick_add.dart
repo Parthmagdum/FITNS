@@ -420,7 +420,7 @@ class _WorkoutBadge extends ConsumerWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: rest != null
-                      ? Colors.white
+                      ? theme.onAccent
                       : theme.colorScheme.onInverseSurface,
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
@@ -618,17 +618,28 @@ class _SheetTile extends StatelessWidget {
                   : theme.accent.withValues(alpha: 0.16),
               child: Icon(
                 action.icon,
-                color: selected ? Colors.white : theme.accent,
+                color: selected ? theme.onAccent : theme.accent,
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              action.label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium,
-            ),
+            // Two words may take two lines; one word never breaks.
+            if (action.label.contains(' '))
+              Text(
+                action.label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium,
+              )
+            else
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  action.label,
+                  maxLines: 1,
+                  style: theme.textTheme.labelMedium,
+                ),
+              ),
           ],
         ),
       ),
@@ -787,13 +798,13 @@ class _HoldMenuState extends State<_HoldMenu>
     final Color ink;
     if (hovered) {
       fill = Colors.white;
-      ink = theme.accent;
+      ink = theme.accentOnWhite;
     } else if (isTab) {
       fill = _paleTab;
       ink = const Color(0xFF1C1C1E);
     } else {
       fill = theme.accent;
-      ink = Colors.white;
+      ink = theme.onAccent;
     }
     final bubble = DecoratedBox(
       decoration: BoxDecoration(

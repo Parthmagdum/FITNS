@@ -188,7 +188,7 @@ class PhotoBanner extends StatelessWidget {
     final cover = this.cover;
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(AppLook.of(context).cardRadius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -314,7 +314,7 @@ class PhotoBanner extends StatelessWidget {
                               child: IconButton(
                                 tooltip: playTooltip,
                                 iconSize: 30,
-                                color: theme.accent,
+                                color: theme.accentOnWhite,
                                 onPressed: onPlay,
                                 icon: const Icon(Icons.play_arrow_rounded),
                               ),

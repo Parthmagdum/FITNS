@@ -58,7 +58,9 @@ class _RideSheet extends ConsumerWidget {
                   color: theme.colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.5,
                   ),
-                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+                  borderRadius: BorderRadius.circular(
+                    AppLook.of(context).cardRadius,
+                  ),
                 ),
                 child: points.length >= 2
                     ? Padding(

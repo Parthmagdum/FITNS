@@ -51,18 +51,20 @@ class AppPage extends StatelessWidget {
   /// Pinned under the list, above the system bar — a primary action.
   final Widget? bottom;
 
-  /// The big title over a tab: Inter at 46, black-heavy and tight.
+  /// The big title over a tab, in the look's own type: heavy and tight.
   static TextStyle? largeTitle(ThemeData theme) =>
       theme.textTheme.headlineMedium?.copyWith(
-        fontSize: 46,
+        fontSize: _look(theme).titleSize,
         height: 1.0,
-        fontWeight: FontWeight.w900,
-        letterSpacing: -2.2,
+        fontWeight: _look(theme).titleWeight,
+        letterSpacing: _look(theme).titleSpacing,
       );
+
+  static AppLook _look(ThemeData theme) =>
+      theme.extension<AppLook>() ?? AppLook.classic;
 
   @override
   Widget build(BuildContext context) {
-    final glass = AppSurface.of(context).backdrop;
     // Over the floating tab bar, which the page runs on beneath: the page's
     // bottom padding includes the bar, the system's doesn't.
     final lift = math.max(
@@ -101,7 +103,6 @@ class AppPage extends StatelessWidget {
               art: art,
               artAlignment: artAlignment,
               artOpacity: artOpacity,
-              backdrop: glass,
               actions: actions?.length ?? 0,
               back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
             ),
@@ -127,20 +128,16 @@ class AppPage extends StatelessWidget {
   }
 }
 
-/// A bold card on the orange gradient, for the one thing a screen is about
-/// — starting a workout, the day's headline.
 /// A tab page's header: the big title with an orange full stop, which
 /// rises into place when the page opens, springs when tapped (and takes
 /// the page back to the top), and shrinks into the bar as the page
-/// scrolls. Under Glass the wallpaper shows behind it, frosting as it
-/// collapses; elsewhere the page's own colour.
+/// scrolls.
 class _Header extends StatefulWidget {
   const _Header({
     required this.title,
     this.art,
     this.artAlignment = Alignment.centerRight,
     this.artOpacity,
-    required this.backdrop,
     required this.actions,
     required this.back,
   });
@@ -149,7 +146,6 @@ class _Header extends StatefulWidget {
   final String? art;
   final Alignment artAlignment;
   final double? artOpacity;
-  final GlassBackdrop? backdrop;
   final int actions;
 
   /// A back button in the bar: the collapsed title moves clear of it.
@@ -192,7 +188,6 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final backdrop = widget.backdrop;
     final settings = context
         .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
     final span = settings == null
@@ -207,26 +202,17 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
           );
     final big = AppPage.largeTitle(theme);
     final size = lerpDouble(21, big?.fontSize ?? 46, t)!;
-    final separator = backdrop?.tone.separator ?? theme.dividerColor;
-    final Widget background;
-    if (backdrop != null) {
-      final tone = backdrop.tone;
-      final veil = tone.isDark
-          ? Colors.black.withValues(alpha: 0.28 * (1 - t))
-          : Colors.white.withValues(alpha: 0.45 * (1 - t));
-      background = GlassWallpaper(
-        backdrop: backdrop,
-        child: ColoredBox(color: veil),
-      );
-    } else {
-      background = ColoredBox(
-        color: Color.lerp(
-          theme.colorScheme.surfaceContainer,
-          theme.scaffoldBackgroundColor,
-          t,
-        )!,
-      );
-    }
+    // Collapsed, the bar takes the card colour — but for Glass, where it
+    // stays black.
+    final background = ColoredBox(
+      color: Color.lerp(
+        AppSurface.isGlass(context)
+            ? theme.scaffoldBackgroundColor
+            : theme.colorScheme.surfaceContainer,
+        theme.scaffoldBackgroundColor,
+        t,
+      )!,
+    );
     final title = AnimatedBuilder(
       animation: Listenable.merge([_enter, _poke]),
       builder: (context, _) {
@@ -315,7 +301,9 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
           bottom: 0,
           height: 0.5,
           child: ColoredBox(
-            color: separator.withValues(alpha: separator.a * (1 - t)),
+            color: theme.dividerColor.withValues(
+              alpha: theme.dividerColor.a * (1 - t),
+            ),
           ),
         ),
         Positioned(
@@ -380,6 +368,8 @@ class _EntranceState extends State<_Entrance>
 
   @override
   Widget build(BuildContext context) {
+    // Classic doesn't make you wait for its cards.
+    if (AppLook.of(context).brisk) return widget.child;
     return AnimatedBuilder(
       animation: _in,
       child: widget.child,
@@ -398,6 +388,16 @@ class _EntranceState extends State<_Entrance>
   }
 }
 
+/// A white button for a [HeroCard] or a photo. Dark words rather than the
+/// accent's: an orange or yellow one can't be read on white.
+ButtonStyle whiteButton({Size? minimumSize}) => FilledButton.styleFrom(
+  backgroundColor: Colors.white,
+  foregroundColor: const Color(0xFF17131C),
+  minimumSize: minimumSize,
+);
+
+/// The bold card for the one thing a screen is about — starting a workout,
+/// the day's headline — on the look's own wash ([FitnsColors.heroGradient]).
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -413,21 +413,35 @@ class HeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final radius = BorderRadius.circular(AppTheme.cardRadius);
-    return PressScale(enabled: onTap != null, child: _hero(theme, radius));
+    final radius = BorderRadius.circular(AppLook.of(context).cardRadius);
+    return PressScale(
+      enabled: onTap != null,
+      child: _hero(theme, AppLook.of(context), radius),
+    );
   }
 
-  Widget _hero(ThemeData theme, BorderRadius radius) {
+  Widget _hero(ThemeData theme, AppLook look, BorderRadius radius) {
+    final glow = look.style == AppStyle.glass;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        gradient: theme.accentGradient,
+        gradient: theme.heroGradient,
+        // On a dark page the dark card needs an edge to stand off it.
+        border: !glow && theme.brightness == Brightness.dark
+            ? Border.all(
+                color: theme.cardTheme.shape is OutlinedBorder
+                    ? (theme.cardTheme.shape! as OutlinedBorder).side.color
+                    : theme.dividerColor,
+                width: look.borderWidth,
+              )
+            : null,
         boxShadow: [
-          BoxShadow(
-            color: theme.accent.withValues(alpha: 0.35),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
+          if (glow)
+            BoxShadow(
+              color: theme.accent.withValues(alpha: 0.28),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
         ],
       ),
       child: Material(
@@ -476,7 +490,7 @@ class SectionCard extends StatelessWidget {
       return PressScale(
         enabled: onTap != null,
         child: GlassPane(
-          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          borderRadius: BorderRadius.circular(AppLook.of(context).cardRadius),
           child: Material(type: MaterialType.transparency, child: content),
         ),
       );

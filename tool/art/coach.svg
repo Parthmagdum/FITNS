@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="800" height="520">
+  <!-- FITNS's own coach: a whistle on its cord and a clipboard with the
+       day's plan, train, eat, sleep. Original artwork, drawn for FITNS. -->
+  <defs>
+    <linearGradient id="whistle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9A4D"/><stop offset="1" stop-color="#E2481A"/>
+    </linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C98A4B"/><stop offset="1" stop-color="#9C6230"/>
+    </linearGradient>
+    <linearGradient id="clip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4A4F5A"/><stop offset="1" stop-color="#22252B"/>
+    </linearGradient>
+    <filter id="shadow" x="-60%" y="-60%" width="220%" height="220%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g stroke="#15110F" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Clipboard, leaning a little. -->
+    <g filter="url(#shadow)" transform="rotate(6 570 270)">
+      <rect x="430" y="60" width="290" height="420" rx="26" fill="url(#board)"/>
+      <rect x="454" y="96" width="242" height="358" rx="10" fill="#FFFFFF"/>
+      <path d="M530 84 L530 62 C530 40 550 30 575 30 C600 30 620 40 620 62 L620 84 C630 84 638 90 638 100 L638 112 L512 112 L512 100 C512 90 520 84 530 84 Z" fill="url(#clip)"/>
+      <circle cx="575" cy="58" r="9" fill="#FFFFFF"/>
+      <!-- Train: a dumbbell, ticked. -->
+      <g>
+        <rect x="476" y="146" width="44" height="44" rx="10" fill="#FF6A1F"/>
+        <path d="M486 168 L495 178 L511 158" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+        <path d="M556 168 L640 168" stroke-width="9"/>
+        <rect x="546" y="146" width="16" height="44" rx="5" fill="#2D3038"/>
+        <rect x="562" y="154" width="12" height="28" rx="4" fill="#4A4F5A"/>
+        <rect x="634" y="146" width="16" height="44" rx="5" fill="#2D3038"/>
+        <rect x="622" y="154" width="12" height="28" rx="4" fill="#4A4F5A"/>
+      </g>
+      <!-- Eat: an apple, ticked. -->
+      <g>
+        <rect x="476" y="242" width="44" height="44" rx="10" fill="#FF6A1F"/>
+        <path d="M486 264 L495 274 L511 254" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+        <path d="M596 248 C576 236 556 250 558 272 C560 294 576 306 586 304 C592 302 600 302 606 304 C616 306 632 294 634 272 C636 250 616 236 596 248 Z" fill="#E5383B"/>
+        <path d="M596 248 C596 238 600 230 608 226" fill="none"/>
+        <path d="M606 236 C614 224 628 224 634 228 C628 240 614 242 606 236 Z" fill="#4CAF50"/>
+        <path d="M570 266 C571 258 576 254 582 254" fill="none" stroke="#FFC9C9" stroke-width="5"/>
+      </g>
+      <!-- Sleep: a moon, still to do. -->
+      <g>
+        <rect x="476" y="346" width="44" height="44" rx="10" fill="#FFFFFF"/>
+        <path d="M612 338 C590 340 574 354 574 372 C574 392 592 406 614 404 C600 396 594 384 594 370 C594 356 600 346 612 338 Z" fill="#FFD257"/>
+        <path d="M640 346 L640 358 M634 352 L646 352" stroke="#FFB23F" stroke-width="5"/>
+      </g>
+    </g>
+    <!-- Whistle on its cord. -->
+    <path d="M60 30 C80 150 190 90 236 190" fill="none" stroke="#15110F" stroke-width="18"/>
+    <path d="M60 30 C80 150 190 90 236 190" fill="none" stroke="#2F86E0" stroke-width="10"/>
+    <path d="M330 10 C330 90 280 120 250 190" fill="none" stroke="#15110F" stroke-width="18"/>
+    <path d="M330 10 C330 90 280 120 250 190" fill="none" stroke="#2F86E0" stroke-width="10"/>
+    <g filter="url(#shadow)">
+      <circle cx="243" cy="204" r="20" fill="none" stroke="#15110F" stroke-width="14"/>
+      <circle cx="243" cy="204" r="20" fill="none" stroke="#C9CDD6" stroke-width="7"/>
+      <path d="M92 250 L252 226 C262 224 270 230 272 240 C318 238 356 276 356 324 C356 374 316 414 266 414 C218 414 178 376 176 328 L96 340 C86 342 78 334 78 326 L78 264 C78 256 84 251 92 250 Z" fill="url(#whistle)"/>
+      <circle cx="266" cy="324" r="52" fill="#FFFFFF" fill-opacity="0.18"/>
+      <circle cx="266" cy="324" r="34" fill="#2D3038"/>
+      <circle cx="274" cy="330" r="15" fill="#FFD257"/>
+      <path d="M136 246 L176 240 L178 268 L142 274 Z" fill="#2D3038"/>
+      <path d="M96 268 L122 264" fill="none" stroke="#FFD9BC" stroke-width="8"/>
+      <path d="M212 262 C236 250 266 250 290 260" fill="none" stroke="#FFD9BC" stroke-width="8"/>
+    </g>
+    <!-- The sound of it. -->
+    <g stroke="#FF8A3C" stroke-width="10" fill="none">
+      <path d="M50 380 L24 404 M90 400 L78 434 M34 336 L4 342"/>
+    </g>
+  </g>
+</svg>

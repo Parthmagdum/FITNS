@@ -10,13 +10,12 @@ import '../../data/providers.dart';
 
 import '../branding/fitns_logo.dart';
 import '../theme/app_theme.dart';
-import '../theme/glass.dart';
 import 'coach_marks.dart';
 import 'first_run_tips.dart';
 import 'floating_tab_bar.dart';
 import 'quick_add.dart';
 
-/// The four tabs: icon, selected icon, label. In the FITNS button's menu.
+/// The five tabs: icon, selected icon, label. In the FITNS button's menu.
 /// Settings isn't one: the FITNS button's tap sheet lists it after them
 /// (not the hold menu), and the gear at the top of Today opens it too.
 const _tabs = <TabSpec>[
@@ -24,9 +23,10 @@ const _tabs = <TabSpec>[
   (Icons.fitness_center_outlined, Icons.fitness_center, 'Workouts'),
   (Icons.restaurant_outlined, Icons.restaurant, 'Food'),
   (Icons.monitor_weight_outlined, Icons.monitor_weight, 'Body'),
+  (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Coach'),
 ];
 
-/// The four tabs, side by side — swipe between them — with the FITNS logo
+/// The five tabs, side by side — swipe between them — with the FITNS logo
 /// button in the bottom-right corner in every theme: no tab bar. Tap the
 /// button for a sheet of tabs and quick actions, or hold it and slide to
 /// one; pages open by growing out of it. A running workout shows as a
@@ -362,9 +362,7 @@ class SwipeTabs extends ConsumerStatefulWidget {
 }
 
 class _SwipeTabsState extends ConsumerState<SwipeTabs> {
-  late final _pages = PageController(initialPage: widget.shell.currentIndex)
-    // Under Glass, the wallpaper holds still while the pages slide.
-    ..addListener(GlassWallpaper.moved);
+  late final _pages = PageController(initialPage: widget.shell.currentIndex);
   Timer? _peekTimer;
   var _peeked = false;
   var _swiped = false;

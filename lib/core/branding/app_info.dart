@@ -11,8 +11,8 @@ class AppInfo {
   static const tagline = 'Fitness, tracked offline.';
 
   static const description =
-      'Workouts, body metrics and steps — all on this device. Nothing is '
-      'ever uploaded.';
+      'Workouts, food, sleep, body and steps — all on this device, and '
+      'yours alone.';
 
   /// The family of apps FITNS belongs to. XPENC was the first.
   static const studio = 'TRAKVRS';
@@ -20,8 +20,8 @@ class AppInfo {
   static const siblingUrl = 'https://xpenc.in';
 
   // ── Version ────────────────────────────────────────────────────────────────
-  static const version = '1.1.0';
-  static const buildNumber = 50;
+  static const version = '1.2.0';
+  static const buildNumber = 51;
 
   /// `1.0.0 (build 1)` — the string a bug report should quote.
   static const versionLabel = '$version (build $buildNumber)';
@@ -34,8 +34,8 @@ class AppInfo {
   static const privacyUrl = '$repoUrl/blob/main/PRIVACY.md';
   static const privacySummary =
       'FITNS collects nothing. No accounts, ads, analytics or trackers, and '
-      'no internet access — everything stays on this phone. Delete it all '
-      'any time in Settings.';
+      'no internet access. Everything stays on this phone unless you make a '
+      'backup or switch on CONECTR. Delete it all any time in Settings.';
 
   /// Android application id. Permanent once the app is on the Play Store.
   static const packageId = 'com.trakvrs.fitns';
