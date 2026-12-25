@@ -50,7 +50,8 @@ wasn't a workout.
   ride recorded there logs itself too, from its GPS. If FITNS found the same
   one, that one takes the GPS distance and, for a ride, the way.
 - **Nothing counts twice**: one that logs itself is skipped if a workout, a
-  ride or an activity is already logged at that time. A found walk's
+  ride or an activity is already logged at that time, and makes way when you
+  stop a ride or a freestyle session you started yourself. A found walk's
   steps already count toward the day's burn, so it only adds what it
   burned beyond them.
 - **Battery**: walks and runs cost nothing extra (the step counter was

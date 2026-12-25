@@ -12,6 +12,34 @@ const tripNote = 'From ExoMaps';
 /// Whether [a] logged itself: found by FITNS, or recorded in ExoMaps.
 bool loggedItself(ActivityRow a) => isAutoNote(a.note) || a.note == tripNote;
 
+/// Takes out what logged itself between [from] and [to], for a ride or a
+/// session the user started themselves. Those are saved when they stop, so
+/// the same ride recorded in ExoMaps, or a run found in a game in the park,
+/// may be in the log already. That time counts once, as theirs.
+///
+/// One mostly before or after stays, and so does all the user logged.
+Future<void> clearFound(AppDatabase db, DateTime from, DateTime to) async {
+  bool within(DateTime start, DateTime end) {
+    final a = start.isAfter(from) ? start : from;
+    final b = end.isBefore(to) ? end : to;
+    return b.difference(a) * 2 >= end.difference(start);
+  }
+
+  for (final row in await db.loggedBetween(from, to)) {
+    switch (row) {
+      case final BikeRideRow r when r.auto && within(r.startedAt, r.endedAt):
+        await db.deleteBikeRide(r.id);
+      case final ActivityRow a
+          when loggedItself(a) &&
+              within(
+                a.startedAt,
+                a.startedAt.add(Duration(minutes: a.minutes)),
+              ):
+        await db.deleteActivity(a.id);
+    }
+  }
+}
+
 /// Logs the walks, runs and rides just brought over from ExoMaps, the same
 /// way as the ones FITNS finds: a ride goes with the rides, its route drawn;
 /// a walk or a run with the activities. Older than three days isn't news.

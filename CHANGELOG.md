@@ -42,6 +42,8 @@
   activities behind. It removes everything now.
 - Fixed: a walk or run found while FITNS was closed counted its calories for
   70 kg, whatever you weigh.
+- Fixed: a ride or a freestyle session you started could count twice when
+  the same time had already logged itself. Yours is the one that stays.
 - Fixed: white text on bright accent colours was hard to read in the dark.
 
 ## 0.1.41-beta.1 — 2026-12-23 (beta)

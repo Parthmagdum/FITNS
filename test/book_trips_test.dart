@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:fitns/core/conectr/book_trips.dart';
+import 'package:fitns/core/cycling/ride_tracker.dart';
 import 'package:fitns/core/cycling/route.dart';
 import 'package:fitns/core/steps/auto_detect.dart';
 import 'package:fitns/data/database.dart';
+import 'package:fitns/data/providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Walks, runs and rides brought over from ExoMaps, logging themselves.
@@ -157,6 +159,72 @@ void main() {
     final before = (await rides()).single;
     await bookTrips(db, [trip(at(18))], now: now);
     expect((await rides()).single, before);
+  });
+
+  group('a ride counted here and recorded in ExoMaps too', () {
+    /// The user's own ride, stopped at [until], as `RideService` hands it
+    /// over.
+    RideStatus mine(DateTime from, DateTime until) => parseRideStatus({
+      'running': false,
+      'startedAt': from.millisecondsSinceEpoch,
+      'revolutions': 2600,
+      'movingMs': until.difference(from).inMilliseconds,
+      'stoppedAt': until.millisecondsSinceEpoch,
+      'gyro': true,
+      'route': <double>[],
+    })!;
+
+    test('counts once, as theirs, whichever is saved first', () async {
+      for (final tripFirst in [true, false]) {
+        await db.delete(db.bikeRides).go();
+        final own = mine(at(18, 3), at(18, 38));
+        if (!tripFirst) await bookRide(db, own, const []);
+        await bookTrips(db, [trip(at(18))], now: now);
+        if (tripFirst) await bookRide(db, own, const []);
+        final ride = (await rides()).single;
+        expect((ride.auto, ride.revolutions), (false, 2600));
+      }
+    });
+
+    test('a walk found during the ride goes too', () async {
+      await bookDetected(db, [
+        (
+          kind: ActivityKind.walking,
+          start: at(18, 20),
+          end: at(18, 31),
+          steps: 900,
+        ),
+        (
+          kind: ActivityKind.walking,
+          start: at(18, 45),
+          end: at(19),
+          steps: 1600,
+        ),
+      ]);
+      await bookRide(db, mine(at(18), at(18, 40)), const []);
+      expect((await activities()).single.startedAt, at(18, 45));
+    });
+
+    test('one mostly outside of it stays', () async {
+      await bookTrips(db, [trip(at(17), minutes: 70)], now: now);
+      await bookRide(db, mine(at(18), at(18, 40)), const []);
+      expect((await rides()).map((r) => r.auto), [true, false]);
+    });
+
+    test('what the user logged by hand always stays', () async {
+      await db.addActivity(
+        ActivitiesCompanion.insert(
+          startedAt: at(18, 5),
+          kind: ActivityKind.walking,
+          minutes: 12,
+          kcal: 20,
+          note: const Value('Round the lake'),
+        ),
+      );
+      await bookRide(db, mine(at(18), at(18, 40)), const []);
+      expect(await activities(), hasLength(1));
+      expect(await rides(), hasLength(1));
+    });
   });
 
   test('deleting the trips forgets the way, not the ride', () async {

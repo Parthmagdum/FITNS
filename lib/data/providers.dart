@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/conectr/book_trips.dart' show clearFound;
 import '../core/cycling/ride_math.dart';
 import '../core/cycling/route.dart';
 import '../core/platform/share_text.dart';
@@ -816,9 +817,13 @@ Future<void> bookRide(
     final stopped? when !stopped.isBefore(started) => stopped,
     _ => started.add(rideMoving(ride)),
   };
-  // One FITNS noticed gives way to whatever is logged for that time; one the
-  // user started is always kept.
-  if (ride.found && (await db.loggedBetween(started, ended)).isNotEmpty) return;
+  // One FITNS noticed gives way to whatever is logged for that time. One the
+  // user started is always kept, and what logged itself meanwhile gives way.
+  if (!ride.found) {
+    await clearFound(db, started, ended);
+  } else if ((await db.loggedBetween(started, ended)).isNotEmpty) {
+    return;
+  }
   final cadence = averageCadence(ride.revolutions, ride.moving.inSeconds);
   final meters = rideMeters(ride);
   final gpsKmh = ride.gpsMeters >= 50 && ride.gpsMoving.inSeconds > 0
