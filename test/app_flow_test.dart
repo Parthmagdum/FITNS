@@ -1585,6 +1585,24 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the first tip names every page you can swipe to', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      seed: (db) =>
+          db.updateSettings(const SettingsCompanion(tipsSeen: Value(false))),
+    );
+    final tip = tester
+        .widget<Text>(find.textContaining('Swipe left or right'))
+        .data!;
+    for (final page in ['Today', 'Workouts', 'Food', 'Body', 'Coach']) {
+      expect(tip, contains(page));
+    }
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
   testWidgets('a picked food opens with its photo, calories and macros', (
     tester,
   ) async {

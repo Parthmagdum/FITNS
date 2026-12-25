@@ -73,7 +73,7 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
       (0, _) => (
         'Swipe between pages',
         'Swipe left or right anywhere to move between Today, Workouts, '
-            'Food and Body. Settings is the gear at the top of Today.',
+            'Food, Body and Coach. Settings is the gear at the top of Today.',
       ),
       (1, true) => (
         'Or tap a tab',
