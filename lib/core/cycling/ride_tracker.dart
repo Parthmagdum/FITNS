@@ -34,6 +34,9 @@ typedef RideStatus = ({
   /// Pedals are counted from the gyroscope (else the accelerometer).
   bool gyro,
 
+  /// Nobody started it: FITNS noticed the pedalling (`MotionWatch.kt`).
+  bool found,
+
   /// Once stopped, the way the ride went from GPS: latitude, longitude,
   /// latitude, … Empty while running, and without GPS.
   List<double> route,
@@ -79,6 +82,30 @@ class RideTracker {
   Future<RideStatus?> status() async {
     final map = await _call<Map<Object?, Object?>>('status');
     return map == null ? null : parseRideStatus(map);
+  }
+
+  /// Stopped rides FITNS hadn't saved when the next ride started: set aside
+  /// with their routes, oldest first, to be saved now.
+  Future<List<RideStatus>> finished() async {
+    final rides = await _call<List<Object?>>('finished') ?? const [];
+    return [
+      for (final r in rides)
+        if (r is Map<Object?, Object?>) ?parseRideStatus(r),
+    ];
+  }
+
+  /// Forgets a set-aside ride once it's saved.
+  Future<void> forgetFinished(DateTime startedAt) async {
+    try {
+      await _channel.invokeMethod<void>(
+        'forgetFinished',
+        startedAt.millisecondsSinceEpoch,
+      );
+    } on MissingPluginException {
+      // Not on Android.
+    } on PlatformException {
+      // Tried again next time; saving twice is harmless.
+    }
   }
 
   /// Whether the Bike ride Quick Settings tile can be offered from the app
@@ -138,6 +165,7 @@ RideStatus? parseRideStatus(Map<Object?, Object?> map) {
     speedKmh: d('gpsSpeedMps') * 3.6,
     maxKmh: d('gpsMaxMps') * 3.6,
     gyro: map['gyro'] == true,
+    found: map['found'] == true,
     route: switch (map['route']) {
       final List<Object?> points => [
         for (final p in points)

@@ -28,7 +28,7 @@ Workouts, steps, food, water, sleep, bike rides and body progress — all on you
 ## Highlights
 
 - 🧭 **Coach** — one thing worth doing now, train or eat, and why: from your sleep, training, food and steps, with a workout and food ideas to match. Worked out on the phone
-- 🏃 **Workouts noticed by themselves** — a brisk walk or a run shows up on Today, one tap to add it
+- 🏃 **Walks, runs and bike rides log themselves** — with FITNS closed and your phone in your pocket. Today lists them, and one tap takes out one that wasn't a workout ([how it works](docs/AUTO_DETECT.md))
 - ✍️ **Log anything** — type *"2 roti, dal, 500 ml water, slept 7h"* and it's in
 - 💪 **Workouts** — exercises, sets, reps, weight and effort, a rest timer that rings on a locked phone, and rep counting for push-ups, squats and jumps
 - 🗓️ **Routines & programs** — ready-made or your own, programs that cycle through your training days, and **Places** that swap exercises to the equipment you have
@@ -40,7 +40,7 @@ Workouts, steps, food, water, sleep, bike rides and body progress — all on you
 - 🎵 **Music** — your own songs with a seek bar and mini player, or skip and pause Spotify or any app mid-workout
 - 🎨 **Three looks** — Classic, Noir and Glass, with fonts and accent colours · 📱 **home-screen widgets** · ↩️ **undo on every delete** · 🔔 **reminders**
 - 💾 **Backup & restore** — one file you keep wherever you like
-- 🔗 **CONECTR** (optional) — online backups; *"I had ice cream"* told to Claude, ChatGPT or Gemini, waiting on Today for your yes; and walks and rides from ExoMaps, coloured by how fast you were in each area
+- 🔗 **CONECTR** (optional) — online backups; *"I had ice cream"* told to Claude, ChatGPT or Gemini, waiting on Today for your yes; and walks and rides recorded in ExoMaps, logged for you and coloured by how fast you were in each area
 
 Full history of every release: [CHANGELOG.md](CHANGELOG.md)
 

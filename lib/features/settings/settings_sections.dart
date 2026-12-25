@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 
 import '../../core/notifications/rest_alerts.dart';
 import '../../core/platform/health_connect.dart';
+import '../../core/sleep/auto_sleep.dart';
+import '../../core/steps/auto_detect.dart';
 import '../../core/steps/step_sensor.dart';
 import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
@@ -177,39 +179,152 @@ class ActivitySettingsScreen extends ConsumerWidget {
             ],
           ),
         ),
-        const SectionLabel('Workouts'),
-        Card(
-          child: SwitchListTile(
-            key: const Key('auto-workouts'),
-            secondary: const Icon(Icons.directions_run),
-            title: const Text('Notice walks and runs'),
-            subtitle: Text(
-              stepStatus == StepSensorStatus.granted && settings.allDaySteps
-                  ? 'Ten minutes of brisk walking, or five of running, shows '
-                        'up on Today for you to add or leave out.'
-                  : 'Needs step counting all day, which sees a walk while '
-                        'FITNS is closed.',
+        const SectionLabel('Detect automatically'),
+        const AutoDetectCard(),
+      ],
+    );
+  }
+}
+
+/// Settings → Steps & activity → Detect automatically: walks, runs, bike
+/// rides and sleep that log themselves, each on or off.
+class AutoDetectCard extends ConsumerWidget {
+  const AutoDetectCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = _ctx(ref);
+    final state = ref.watch(autoDetectProvider).valueOrNull;
+    if (c == null || state == null) {
+      return const Card(child: LinearProgressIndicator());
+    }
+    final (:settings, :save) = c;
+    final bridge = ref.read(autoDetectBridgeProvider);
+    Future<void> set(AutoDetectKind kind, bool on) async {
+      await bridge.set(kind, on);
+      ref.invalidate(autoDetectProvider);
+    }
+
+    final works = state.service;
+    final tracking = ref.watch(sleepTrackingProvider).valueOrNull;
+    return Card(
+      child: Column(
+        children: [
+          if (!works)
+            ListTile(
+              key: const Key('auto-detect-needs-all-day'),
+              leading: const Icon(Icons.info_outline),
+              title: const Text('Needs step counting all day'),
+              subtitle: const Text(
+                'Walks, runs and rides are noticed by the step counter '
+                'running in the background. Turn on Step counting and Count '
+                'all day above.',
+              ),
             ),
-            value: settings.autoWorkouts,
-            onChanged: (on) => save(SettingsCompanion(autoWorkouts: Value(on))),
+          SwitchListTile(
+            key: const Key('auto-walk'),
+            secondary: const Icon(Icons.nordic_walking),
+            title: const Text('Walks'),
+            subtitle: const Text('10 minutes or more at a walking pace'),
+            value: state.walk,
+            onChanged: (on) => set(AutoDetectKind.walk, on),
           ),
-        ),
-        const SectionLabel('Sleep'),
-        Card(
-          child: SwitchListTile(
-            key: const Key('auto-sleep'),
-            secondary: const Icon(Icons.bedtime_outlined),
-            title: const Text('Log sleep by itself'),
+          SwitchListTile(
+            key: const Key('auto-run'),
+            secondary: const Icon(Icons.directions_run),
+            title: const Text('Runs'),
+            subtitle: const Text('5 minutes or more at a running pace'),
+            value: state.run,
+            onChanged: (on) => set(AutoDetectKind.run, on),
+          ),
+          SwitchListTile(
+            key: const Key('auto-cycle'),
+            secondary: const Icon(Icons.directions_bike),
+            title: const Text('Bike rides'),
             subtitle: Text(
-              stepStatus == StepSensorStatus.granted && settings.allDaySteps
-                  ? 'Phone off or locked at night until you unlock it in '
-                        'the morning is logged as sleep. A quick look at '
-                        'night still counts as one night.'
-                  : 'Needs step counting all day, which notices when the '
-                        'phone goes dark.',
+              state.accelerometer
+                  ? 'Pedalling for 5 minutes or more, phone in a trouser '
+                        'pocket. No GPS: distance comes from pedal turns.'
+                  : 'This phone has no motion sensor for it',
+            ),
+            value: state.cycle && state.accelerometer,
+            onChanged: state.accelerometer
+                ? (on) => set(AutoDetectKind.cycle, on)
+                : null,
+          ),
+          SwitchListTile(
+            key: const Key('auto-detect-sleep'),
+            secondary: const Icon(Icons.bedtime_outlined),
+            title: const Text('Sleep'),
+            subtitle: Text(
+              settings.autoSleep && tracking != null && !tracking.works
+                  ? 'Needs Usage access: Settings → Sleep'
+                  : 'The phone left locked overnight',
             ),
             value: settings.autoSleep,
             onChanged: (on) => save(SettingsCompanion(autoSleep: Value(on))),
+          ),
+          const ListTile(
+            dense: true,
+            leading: Icon(Icons.notifications_none),
+            title: Text(
+              'A quiet notification says when one is logged. It\'s on Today '
+              'for a day, where you can take it out if it wasn\'t a workout.',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Settings → Sleep: sleep that logs itself, on or off at any time (the
+/// sleep card on Today has the same switch).
+class SleepSettingsScreen extends ConsumerWidget {
+  const SleepSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = _ctx(ref);
+    if (c == null) return _loading;
+    final (:settings, :save) = c;
+    final tracking = ref.watch(sleepTrackingProvider).valueOrNull;
+    return SettingsSubpage(
+      title: 'Sleep',
+      children: [
+        const SectionLabel('Sleep tracking'),
+        Card(
+          child: Column(
+            children: [
+              SwitchListTile(
+                key: const Key('auto-sleep'),
+                secondary: const Icon(Icons.bedtime_outlined),
+                title: const Text('Track sleep automatically'),
+                subtitle: const Text(
+                  'Phone off or locked at night until you unlock it in the '
+                  'morning is logged as sleep. A quick look at night still '
+                  'counts as one night.',
+                ),
+                value: settings.autoSleep,
+                onChanged: (on) =>
+                    save(SettingsCompanion(autoSleep: Value(on))),
+              ),
+              if (settings.autoSleep && tracking != null)
+                ListTile(
+                  key: const Key('sleep-usage-access'),
+                  leading: const Icon(Icons.lock_clock_outlined),
+                  title: const Text('Usage access'),
+                  subtitle: Text(
+                    tracking.works
+                        ? 'Allowed: FITNS can see when the phone was locked'
+                        : 'Needed to see when the phone was locked. Tap to '
+                              'allow it.',
+                  ),
+                  onTap: tracking.works
+                      ? null
+                      : () => ref.read(screenBreaksProvider).openUsageAccess(),
+                ),
+            ],
           ),
         ),
       ],

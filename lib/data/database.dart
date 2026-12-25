@@ -119,8 +119,6 @@ int setVolumeGrams(WorkoutSetRow s) => (s.weightGrams ?? 0) * (s.reps ?? 0);
     BikeRides,
     Activities,
     Moments,
-    StepSamples,
-    DetectedWorkouts,
     Trips,
   ],
 )
@@ -264,7 +262,6 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 26) {
         for (final column in <GeneratedColumn>[
-          settings.autoWorkouts,
           settings.conectrAi,
           settings.aiAnswers,
           settings.conectrBackup,
@@ -272,11 +269,9 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.addColumn(settings, column);
         }
-        await m.addColumn(stepWatermarks, stepWatermarks.total);
-        await m.createTable(stepSamples);
-        await m.createTable(detectedWorkouts);
+        // Files before v14 got the rides table whole, auto included.
+        if (from >= 14) await m.addColumn(bikeRides, bikeRides.auto);
         await m.createTable(trips);
-        await m.createIndex(tripsTime);
       }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
@@ -296,6 +291,17 @@ class AppDatabase extends _$AppDatabase {
           const SettingsCompanion(id: Value(1), setupDone: Value(true)),
           mode: InsertMode.insertOrIgnore,
         );
+      }
+      if (from < 26) {
+        // Rides, activities and moments came to phones that updated without
+        // their indexes. Last, when every table is there: whatever a new
+        // install has and this one doesn't.
+        final there = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index'",
+        ).map((r) => r.read<String>('name')).get();
+        for (final index in allSchemaEntities.whereType<Index>()) {
+          if (!there.contains(index.entityName)) await m.createIndex(index);
+        }
       }
     },
     beforeOpen: (details) async {
@@ -425,8 +431,6 @@ class AppDatabase extends _$AppDatabase {
     for (final table in <TableInfo>[
       moments,
       trips,
-      detectedWorkouts,
-      stepSamples,
       bikeRides,
       activities,
       foodLogs,
@@ -2480,114 +2484,60 @@ class AppDatabase extends _$AppDatabase {
         id: const Value(1),
         counter: counter,
         readAt: at,
-        total: Value((mark?.total ?? 0) + delta),
       ),
     );
-    await _sampleSteps(at, (mark?.total ?? 0) + delta);
   });
 
-  /// Remembers the running total once a minute for the workout detector,
-  /// and forgets what's too old to be news.
-  Future<void> _sampleSteps(DateTime at, int total) async {
-    final last =
-        await (select(stepSamples)
-              ..orderBy([(s) => OrderingTerm.desc(s.at)])
+  // ── Walks, runs and rides that log themselves ───────────────────────────
+
+  /// The latest weigh-in and the height, for calories and stride. Null for
+  /// what isn't known.
+  Future<({int? weightGrams, int? heightMm})> bodySize() async {
+    final weight =
+        await (select(bodyEntries)
+              ..where((e) => e.metric.equalsValue(BodyMetric.weight))
+              ..orderBy([(e) => OrderingTerm.desc(e.measuredAt)])
               ..limit(1))
             .getSingleOrNull();
-    if (last != null && at.difference(last.at) < const Duration(seconds: 50)) {
-      return;
-    }
-    await into(
-      stepSamples,
-    ).insertOnConflictUpdate(StepSamplesCompanion.insert(at: at, total: total));
-    await (delete(stepSamples)..where(
-          (s) => s.at.isSmallerThanValue(at.subtract(const Duration(days: 2))),
-        ))
-        .go();
-  }
-
-  Future<List<StepSampleRow>> recentStepSamples() =>
-      (select(stepSamples)..orderBy([(s) => OrderingTerm.asc(s.at)])).get();
-
-  // ── Workouts noticed by themselves ──────────────────────────────────────
-
-  Stream<List<DetectedWorkoutRow>> watchDetected() =>
-      (select(detectedWorkouts)
-            ..where((d) => d.status.equalsValue(DetectedStatus.waiting))
-            ..orderBy([(d) => OrderingTerm.desc(d.startedAt)]))
-          .watch();
-
-  /// Whether anything already logged — a workout, a ride, an activity, or
-  /// an earlier detection, whatever was said to it — overlaps [from]–[to].
-  Future<bool> trainedBetween(DateTime from, DateTime to) async {
-    bool overlaps(DateTime a, DateTime b) => a.isBefore(to) && b.isAfter(from);
-    final near = from.subtract(const Duration(days: 1));
-    final done = await (select(
-      workouts,
-    )..where((w) => w.startedAt.isBetweenValues(near, to))).get();
-    if (done.any((w) => overlaps(w.startedAt, w.endedAt ?? to))) return true;
-    final rides = await (select(
-      bikeRides,
-    )..where((r) => r.startedAt.isBetweenValues(near, to))).get();
-    if (rides.any((r) => overlaps(r.startedAt, r.endedAt))) return true;
-    final logged = await (select(
-      activities,
-    )..where((a) => a.startedAt.isBetweenValues(near, to))).get();
-    if (logged.any(
-      (a) =>
-          overlaps(a.startedAt, a.startedAt.add(Duration(minutes: a.minutes))),
-    )) {
-      return true;
-    }
-    final seen = await (select(
-      detectedWorkouts,
-    )..where((d) => d.startedAt.isBetweenValues(near, to))).get();
-    return seen.any((d) => overlaps(d.startedAt, d.endedAt));
-  }
-
-  /// Offers a workout, unless that time is already accounted for. Returns
-  /// whether it was new.
-  Future<bool> addDetected(DetectedWorkoutsCompanion found) =>
-      transaction(() async {
-        if (await trainedBetween(found.startedAt.value, found.endedAt.value)) {
-          return false;
-        }
-        await into(detectedWorkouts).insert(found);
-        return true;
-      });
-
-  /// Logs a noticed workout as an activity burning [kcal]. Returns what
-  /// undoes it, or null if it had been answered already.
-  Future<UndoDelete?> logDetected(
-    DetectedWorkoutRow found, {
-    required int kcal,
-    String? note,
-  }) => transaction(() async {
-    final now = await (select(
-      detectedWorkouts,
-    )..where((d) => d.id.equals(found.id))).getSingleOrNull();
-    if (now?.status != DetectedStatus.waiting) return null;
-    final id = await addActivity(
-      ActivitiesCompanion.insert(
-        startedAt: found.startedAt,
-        kind: found.kind,
-        minutes: found.minutes,
-        kcal: kcal,
-        distanceMeters: Value(found.distanceMeters),
-        note: Value(note),
-      ),
+    return (
+      weightGrams: weight?.value,
+      heightMm: (await getSettings()).heightMm,
     );
-    await answerDetected(found.id, DetectedStatus.added);
-    return () => transaction(() async {
-      await deleteActivity(id);
-      await answerDetected(found.id, DetectedStatus.waiting);
-    });
-  });
+  }
 
-  Future<void> answerDetected(int id, DetectedStatus status) =>
-      (update(detectedWorkouts)..where((d) => d.id.equals(id))).write(
-        DetectedWorkoutsCompanion(status: Value(status)),
-      );
+  /// The workouts, rides and activities already logged between [from] and
+  /// [to]. Two that only meet at the edge, like a walk to the bike and the
+  /// ride after it, don't count.
+  Future<List<DataClass>> loggedBetween(DateTime from, DateTime to) async {
+    const slack = Duration(minutes: 1);
+    final start = from.add(slack), end = to.subtract(slack);
+    bool overlaps(DateTime a, DateTime b) =>
+        a.isBefore(end) && b.isAfter(start);
+    final since = from.subtract(const Duration(hours: 12));
+    return [
+      for (final w in await (select(
+        workouts,
+      )..where((w) => w.startedAt.isBetweenValues(since, to))).get())
+        // One never finished counts for an hour, not for ever.
+        if (overlaps(
+          w.startedAt,
+          w.endedAt ?? w.startedAt.add(const Duration(hours: 1)),
+        ))
+          w,
+      for (final r in await (select(
+        bikeRides,
+      )..where((r) => r.startedAt.isBetweenValues(since, to))).get())
+        if (overlaps(r.startedAt, r.endedAt)) r,
+      for (final a in await (select(
+        activities,
+      )..where((a) => a.startedAt.isBetweenValues(since, to))).get())
+        if (overlaps(
+          a.startedAt,
+          a.startedAt.add(Duration(minutes: a.minutes)),
+        ))
+          a,
+    ];
+  }
 
   // ── Trips from ExoMaps ──────────────────────────────────────────────────
 
@@ -2612,7 +2562,15 @@ class AppDatabase extends _$AppDatabase {
     ];
   });
 
-  Future<void> deleteTrips() => delete(trips).go();
+  /// Forgets where the user went: the trips, and the routes they gave to
+  /// rides. The rides themselves stay. (One found by FITNS has no GPS of its
+  /// own, so any route on it came from ExoMaps.)
+  Future<void> deleteTrips() => transaction(() async {
+    await delete(trips).go();
+    await (update(bikeRides)..where((r) => r.auto.equals(true))).write(
+      const BikeRidesCompanion(route: Value(null)),
+    );
+  });
 
   Future<int> countTrips() async {
     final n = countAll();

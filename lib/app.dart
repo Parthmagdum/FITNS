@@ -6,12 +6,12 @@ import 'core/dates.dart';
 import 'core/notifications/reminders.dart';
 import 'core/notifications/water_bar.dart';
 import 'core/sleep/auto_sleep.dart';
+import 'core/steps/auto_detect.dart';
 import 'core/platform/health_connect.dart';
 import 'core/platform/home_widget.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/launch_reveal.dart';
 import 'core/theme/app_theme.dart';
-import 'core/training/notice_workouts.dart';
 import 'data/providers.dart';
 import 'features/coach/coach_data.dart';
 import 'features/coach/waiting_cards.dart' show addAccepted;
@@ -40,7 +40,7 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       ref
           .read(conectrProvider)
           .listen(() => ref.read(aiSuggestionsProvider.notifier).reload());
-      _syncConectr();
+      _catchUp();
       _addAccepted();
       water.takeOpen().then((page) {
         if (page != null) _openPage(page);
@@ -102,10 +102,11 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     _syncHealth();
     _drainWater();
     _autoSleep();
-    _syncConectr();
+    _catchUp();
     _addAccepted();
     // Usage access may have just been allowed.
     ref.invalidate(sleepTrackingProvider);
+    ref.invalidate(autoDetectProvider);
   }
 
   var _sleeping = false;
@@ -123,6 +124,25 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       await bookAutoSleep(db, breaks);
     } finally {
       _sleeping = false;
+    }
+  }
+
+  /// What happened while FITNS was closed: rides, walks and runs to log,
+  /// and what CONECTR has.
+  void _catchUp() {
+    _bookRides();
+    _autoActivities();
+    _syncConectr();
+  }
+
+  /// Saves the walks and runs the phone found while FITNS was closed.
+  Future<void> _autoActivities() async {
+    if (!mounted) return;
+    try {
+      final db = ref.read(dbProvider);
+      await bookDetected(db, await ref.read(autoDetectBridgeProvider).drain());
+    } catch (_) {
+      // Already taken from Android: lost only if saving failed, rare.
     }
   }
 
@@ -146,27 +166,22 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     }
   }
 
-  /// Steps counted while FITNS was closed come in first; a walk or a run
-  /// among them may be a workout.
   Future<void> _startSteps() async {
-    if (!mounted) return;
-    final db = ref.read(dbProvider);
-    await syncStepTracking(ref);
-    await noticeWorkouts(db);
+    if (mounted) await syncStepTracking(ref);
   }
 
   var _syncing = false;
 
-  /// CONECTR, for whatever is switched on in Settings: AI suggestions,
-  /// ExoMaps' walks and rides, a backup from another phone.
+  /// CONECTR, for whatever is switched on in Settings: ExoMaps' walks and
+  /// rides, AI suggestions, a backup from another phone.
   Future<void> _syncConectr() async {
     if (_syncing || !mounted) return;
     _syncing = true;
     try {
-      final db = ref.read(dbProvider);
       final conectr = ref.read(conectrSyncProvider);
-      await ref.read(aiSuggestionsProvider.notifier).sync();
-      await bringTrips(db, conectr);
+      final suggestions = ref.read(aiSuggestionsProvider.notifier);
+      await bringTrips(ref.read(dbProvider), conectr);
+      await suggestions.sync();
       final backup = await conectr.pendingBackup();
       if (mounted) ref.read(pendingBackupProvider.notifier).state = backup;
     } finally {
@@ -193,6 +208,20 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
   Future<void> _backUp() async {
     if (!mounted) return;
     await ref.read(conectrSyncProvider).backup(ref.read(backupServiceProvider));
+  }
+
+  /// Saves rides stopped from the notification, the widget or the tile
+  /// while FITNS was closed, without waiting for the Cycling page.
+  Future<void> _bookRides() async {
+    if (!mounted) return;
+    try {
+      await bookStoppedRides(
+        ref.read(dbProvider),
+        ref.read(rideTrackerProvider),
+      );
+    } catch (_) {
+      // Left for the next launch.
+    }
   }
 
   /// What Android was last told, so unrelated settings changes don't

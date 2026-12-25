@@ -24,8 +24,11 @@ Then open <http://localhost:8000>.
   you when they no longer match.
 - `live.js` is the app's own "log anything" and coach code, compiled for the
   browser from `src/live.dart`.
-- `sw.js` keeps a copy of the site for offline. Added or removed a file? Add
-  it to the list in there.
+- `sw.js` keeps a copy of the site for offline. Added or removed a file?
+  Change the list in there, and raise the number in `NAME`.
+- Browsers keep pictures, photos and fonts for a week (`vercel.json`). Changed
+  a picture? Give it a new name, or people who were here before see the old
+  one.
 - The home page asks GitHub which FITNS and CONECTR are out, so its words
   about versions change by themselves after a release.
 

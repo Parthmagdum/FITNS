@@ -154,7 +154,7 @@ h1 { font-size: clamp(2.5rem, 1.2rem + 5.2vw, 5.125rem); }
 .p2 p { max-width: 9.6em; }
 .p2 .art { width: 78%; right: -20%; top: 4%; }
 .p3 { grid-column: span 7; min-height: 600px; --cut: polygon(0 0, calc(100% - var(--lean)) 0, 100% 100%, 0 100%); }
-.p3 .shot { width: min(62%, 430px); left: 30px; bottom: 34px; border-radius: 8.5% / 16.3%; }
+.p3 .shot { width: min(62%, 430px); left: 30px; bottom: 34px; border-radius: 8.5% / 33.3%; }
 .p3 .art { width: 74%; right: -6%; top: 27%; }
 .p4 { grid-column: span 5; min-height: 600px; margin-left: calc(-1 * var(--lean)); --cut: polygon(0 0, 100% 0, 100% 100%, var(--lean) 100%); }
 .p4 .in { background: var(--orange); padding-left: calc(var(--lean) + 6px); }
@@ -412,7 +412,7 @@ td:nth-child(2) { font-weight: 750; }
   .p4 .shot { width: min(74%, 280px); left: 50%; top: 244px; }
   .p5 .route { width: 92%; right: 4%; top: auto; bottom: 52px; }
   .p6 .art { width: min(58%, 260px); right: 4%; top: auto; bottom: 26px; translate: none; }
-  .page .p5 p { margin-left: -22px; padding-left: 22px; }
+  .page .p5 p { width: 100%; margin-left: -22px; padding: 6px 4px 8px 22px; }
 }
 @media (max-width: 620px) {
   .move summary { grid-template-columns: minmax(0, 1fr) 16px; }

@@ -173,8 +173,19 @@ class BackupService {
   Future<void> restore(BackupPreview backup) async {
     final db = _db;
     final data = backup._data;
-    List<Map<String, Object?>> rows(String table) =>
-        ((data[table] ?? const []) as List).cast<Map<String, Object?>>();
+    // A row from before a column was added gets that column's default, as
+    // an app update would have given it.
+    List<Map<String, Object?>> rows(String name, TableInfo table) {
+      final added = {
+        for (final c in table.$columns)
+          if (c.defaultValue case Constant(:final value?))
+            _jsonName(c.name): value,
+      };
+      return [
+        for (final row in (data[name] ?? const []) as List)
+          {...added, ...row as Map<String, Object?>},
+      ];
+    }
 
     try {
       await db.transaction(() async {
@@ -214,8 +225,6 @@ class BackupService {
           db.bikeRides,
           db.activities,
           db.trips,
-          db.detectedWorkouts,
-          db.stepSamples,
           // Photos aren't in backups — their files stay on the old phone —
           // so rows pointing at them go too.
           db.progressPhotos,
@@ -233,63 +242,84 @@ class BackupService {
         await db.batch((b) {
           b.insertAll(
             db.exercises,
-            rows('exercises').map(ExerciseRow.fromJson),
+            rows('exercises', db.exercises).map(ExerciseRow.fromJson),
           );
-          b.insertAll(db.routines, rows('routines').map(RoutineRow.fromJson));
+          b.insertAll(
+            db.routines,
+            rows('routines', db.routines).map(RoutineRow.fromJson),
+          );
           b.insertAll(
             db.routineExercises,
-            rows('routineExercises').map(RoutineExerciseRow.fromJson),
+            rows(
+              'routineExercises',
+              db.routineExercises,
+            ).map(RoutineExerciseRow.fromJson),
           );
-          b.insertAll(db.programs, rows('programs').map(ProgramRow.fromJson));
+          b.insertAll(
+            db.programs,
+            rows('programs', db.programs).map(ProgramRow.fromJson),
+          );
           b.insertAll(
             db.programDays,
-            rows('programDays').map(ProgramDayRow.fromJson),
+            rows('programDays', db.programDays).map(ProgramDayRow.fromJson),
           );
-          b.insertAll(db.places, rows('places').map(PlaceRow.fromJson));
+          b.insertAll(
+            db.places,
+            rows('places', db.places).map(PlaceRow.fromJson),
+          );
           b.insertAll(
             db.sleepLogs,
-            rows('sleepLogs').map(SleepLogRow.fromJson),
+            rows('sleepLogs', db.sleepLogs).map(SleepLogRow.fromJson),
           );
           b.insertAll(
             db.cycleStarts,
-            rows('cycleStarts').map(CycleStartRow.fromJson),
+            rows('cycleStarts', db.cycleStarts).map(CycleStartRow.fromJson),
           );
-          b.insertAll(db.workouts, rows('workouts').map(WorkoutRow.fromJson));
+          b.insertAll(
+            db.workouts,
+            rows('workouts', db.workouts).map(WorkoutRow.fromJson),
+          );
           b.insertAll(
             db.workoutExercises,
-            rows('workoutExercises').map(WorkoutExerciseRow.fromJson),
+            rows(
+              'workoutExercises',
+              db.workoutExercises,
+            ).map(WorkoutExerciseRow.fromJson),
           );
           b.insertAll(
             db.workoutSets,
-            rows('workoutSets').map(WorkoutSetRow.fromJson),
+            rows('workoutSets', db.workoutSets).map(WorkoutSetRow.fromJson),
           );
           b.insertAll(
             db.bodyEntries,
-            rows('bodyEntries').map(BodyEntryRow.fromJson),
+            rows('bodyEntries', db.bodyEntries).map(BodyEntryRow.fromJson),
           );
           b.insertAll(
             db.dailySteps,
-            rows('dailySteps').map(DailyStepRow.fromJson),
+            rows('dailySteps', db.dailySteps).map(DailyStepRow.fromJson),
           );
           b.insertAll(
             db.hourlySteps,
-            rows('hourlySteps').map(HourlyStepRow.fromJson),
+            rows('hourlySteps', db.hourlySteps).map(HourlyStepRow.fromJson),
           );
           b.insertAll(
             db.waterLogs,
-            rows('waterLogs').map(WaterLogRow.fromJson),
+            rows('waterLogs', db.waterLogs).map(WaterLogRow.fromJson),
           );
-          b.insertAll(db.foods, rows('foods').map(FoodRow.fromJson));
-          b.insertAll(db.foodLogs, rows('foodLogs').map(FoodLogRow.fromJson));
+          b.insertAll(db.foods, rows('foods', db.foods).map(FoodRow.fromJson));
+          b.insertAll(
+            db.foodLogs,
+            rows('foodLogs', db.foodLogs).map(FoodLogRow.fromJson),
+          );
           b.insertAll(
             db.bikeRides,
-            rows('bikeRides').map(BikeRideRow.fromJson),
+            rows('bikeRides', db.bikeRides).map(BikeRideRow.fromJson),
           );
           b.insertAll(
             db.activities,
-            rows('activities').map(ActivityRow.fromJson),
+            rows('activities', db.activities).map(ActivityRow.fromJson),
           );
-          b.insertAll(db.trips, rows('trips').map(TripRow.fromJson));
+          b.insertAll(db.trips, rows('trips', db.trips).map(TripRow.fromJson));
         });
         // A backup from an older FITNS lacks any built-ins added since.
         await db.seedExerciseLibrary();
@@ -305,6 +335,10 @@ class BackupService {
     }
   }
 }
+
+/// What a column is called in a backup: `timed_seconds` is `timedSeconds`.
+String _jsonName(String column) =>
+    column.replaceAllMapped(RegExp('_([a-z])'), (m) => m[1]!.toUpperCase());
 
 /// Two JSON maps as one; [b] wins, and anything unreadable counts as empty.
 String _merged(Object? a, Object? b) {

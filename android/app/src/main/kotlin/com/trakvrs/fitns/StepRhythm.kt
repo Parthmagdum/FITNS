@@ -46,6 +46,13 @@ class StepRhythm(
     /** Counter increases held back for [pending] steps. */
     private var held = 0L
 
+    /**
+     * Steps held back while their run is judged. [StepFilter] saves this, so
+     * if Android stops FITNS mid-judgement they're counted, not lost.
+     */
+    val heldSteps: Long
+        get() = held
+
     /** Jolts judged not to be steps that the counter may still add. */
     private var toTakeOff = 0L
     private var takenOffAtNs = 0L
@@ -112,6 +119,10 @@ class StepRhythm(
             resetWindow()
             return reported
         }
+        // The last run ended a while ago (the walk to the kitchen is over):
+        // judge it now, not only when the next step comes, which may be
+        // hours away.
+        if (pending > 0 && lastStepNs != 0L && nowNs - lastStepNs > MAX_GAP_NS) endRun(nowNs)
         var increase = raw - lastRaw
         if (increase < 0) {
             // The counter restarted (a reboot): so does the filtered total.

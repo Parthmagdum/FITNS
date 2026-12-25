@@ -26,6 +26,7 @@ import '../workouts/workout_actions.dart';
 import '../workouts/workout_art.dart';
 import '../workouts/workouts_screen.dart';
 import 'burn_card.dart';
+import 'found_card.dart';
 import 'glance.dart';
 
 /// The home screen, in the order the day needs it: what wants an answer,
@@ -52,7 +53,7 @@ class TodayScreen extends ConsumerWidget {
           onPressed: () => context.push('/progress'),
           icon: const Icon(Icons.insights),
         ),
-        // The only way into Settings: not a tab, not on the FITNS button.
+        // One way into Settings; the tab bar has another.
         IconButton(
           key: const Key('today-settings'),
           tooltip: 'Settings',
@@ -80,8 +81,7 @@ class TodayScreen extends ConsumerWidget {
             ],
           ),
         ),
-        // What an AI app suggested, or a walk FITNS noticed: gone once
-        // answered.
+        // What an AI app suggested, or a backup: gone once answered.
         const WaitingCards(max: 3, padding: EdgeInsets.only(bottom: 12)),
         CoachHero(onTap: () => context.go('/coach')),
         const SizedBox(height: 12),
@@ -91,6 +91,8 @@ class TodayScreen extends ConsumerWidget {
         const SizedBox(height: 16),
         // The whole day at a glance.
         const TodayGlance(),
+        // Walks, runs and rides nobody had to log.
+        const FoundCard(),
         const _WorkoutSection(),
         const SizedBox(height: 12),
         const CheckInCard(),

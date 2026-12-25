@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 — 2026-12-24
+## 1.2.0 — 2026-12-25
 
 **A coach, three looks, and your AI apps can log for you**
 
@@ -8,17 +8,16 @@
   it easy or sleep) and why, how ready you are for a hard session, a
   workout that suits today, and food that fits what's left of your day and
   your diet. Worked out on the phone from what you've logged.
-- **Workouts noticed by themselves**: ten minutes of brisk walking or five
-  of running shows up on Today. Add it, or say it wasn't a workout.
-  Counting all day has to be on. Turn it off in Settings → Steps &
-  activity.
 - **Today, rebuilt**: what's waiting for a yes or no comes first, then the
   coach's call, then a box to log anything ("2 roti, dal, 500 ml water,
   slept 7h"), your day in numbers and a workout to do next.
-- **Three looks**: Classic, Noir and Glass, the same three as XPENC.
-  Classic and Noir come in light and dark; Glass is black. They replace the
-  older themes and Glass's wallpapers, and your old choice moves to the
-  nearest one. Fonts and accent colours stay.
+- **What logged itself is on Today**: walks, runs and bike rides FITNS
+  found are listed for a day under "Logged by itself". The cross takes out
+  one that wasn't a workout.
+- **Three looks, as in XPENC**: Classic, Noir and Glass. Classic and Noir
+  come in light and dark; Glass is black. They replace the older themes and
+  Glass's wallpapers, and your old choice moves to the nearest one. Fonts
+  and accent colours stay.
 - **CONECTR** (Settings → CONECTR): FITNS still has no internet access, but
   ExoSynk's companion app can go online for it. Three switches, all off
   until you turn them on:
@@ -27,16 +26,87 @@
     or on CONECTR's notification. Nothing is logged until you say yes.
   - **Back up online**: a fresh backup each time you leave FITNS, and
     restoring it on another phone.
-  - **Routes from ExoMaps**: your walks and rides, drawn and coloured by
-    speed, with how fast you were in each area. They stay on the phone.
+  - **Routes from ExoMaps**: walks and rides you record there log themselves
+    here, drawn and coloured by speed, with how fast you were in each area.
+    The way you went stays on the phone.
 
   This needs a CONECTR that knows FITNS, and an ExoMaps that shares its
   trips; the page says so if yours doesn't yet.
+- **From the betas, now stable**: walks, runs and bike rides that log
+  themselves, Moments, ride routes, freestyle, guided breathing, the new
+  first launch, a Sleep page in Settings, Settings at the end of the tab
+  bar, and rides that count every pedal turn.
+- Fixed: a backup made by an older FITNS could be refused as damaged. They
+  all restore now.
 - Fixed: **Delete all data** left bike rides, their routes and logged
   activities behind. It removes everything now.
+- Fixed: a walk or run found while FITNS was closed counted its calories for
+  70 kg, whatever you weigh.
+- Fixed: a ride or a freestyle session you started could count twice when
+  the same time had already logged itself. Yours is the one that stays.
 - Fixed: white text on bright accent colours was hard to read in the dark.
 
-## 1.1.0 — 2026-12-12
+## 0.1.41-beta.1 — 2026-12-23 (beta)
+
+**Walks, runs and bike rides log themselves**
+- **Walks and runs**: the all-day step counter watches your pace minute
+  by minute. Ten minutes or more at a walking pace is logged as a walk,
+  five minutes or more at a running pace (140+ steps a minute) as a run,
+  with its time, steps and distance. Pottering about the house isn't
+  logged. The steps already count toward the day's burn, so a found walk
+  or run only adds what it burned beyond them.
+- **Bike rides**: when the phone starts moving, FITNS listens for 45
+  seconds with the Cycling page's own pedal counter. Pedalling starts a
+  ride, which counts until you've stopped for 5 minutes and is then saved
+  like any ride. Walking, buses and cars aren't counted, and checks that
+  find nothing wait longer before the next, to save battery. No GPS:
+  distance comes from the pedal turns.
+- **Nothing twice**: a found walk is skipped when a ride, a workout or
+  an activity you logged is already there; a ride you start by hand
+  takes over from a found one.
+- **A quiet notification** says what was logged, and found walks and
+  runs show under Calories burned on Today, marked auto.
+- **Switches**: Settings → Steps & activity → Detect automatically turns
+  walks, runs, bike rides and sleep on or off. It needs Count all day.
+
+## 0.1.40-beta.1 — 2026-12-14 (beta)
+
+**Cycling and walking track again**
+- **Rides count pedal turns again**: many phones report "steps" with
+  every pedal stroke, and rough roads jolt like footsteps, so FITNS took
+  the ride for walking and could count no turns at all. When GPS shows
+  the bike moving faster than walking pace, turns keep counting.
+- **Every stopped ride is saved**: a ride stopped from the notification,
+  the widget or the Quick Settings tile is saved as soon as FITNS opens,
+  not only on the Cycling page. Starting the next ride before opening
+  FITNS no longer wipes the last one.
+- **Short walks count**: a few steps to the kitchen were held back until
+  the next step, sometimes for hours. They now count once the walk is
+  over. Steps still being checked when Android closed FITNS count too,
+  instead of being lost.
+
+## 0.1.39-beta.4 — 2026-12-12 (beta)
+
+**A new first launch, Settings in the tab bar, a sleep switch, and three themes**
+- **Settings has its own place**: it is now the last item in the tab
+  bar, floating or classic, as well as behind the gear on Today and in
+  the FITNS menu.
+- **Sleep tracking on or off any time**: a new Sleep page in Settings
+  and a switch on the sleep card turn automatic tracking on or off. It
+  no longer shows only on first launch.
+- **Three themes**: Classic, Noir and Glass. Classic and Noir come in
+  light, dark or system. Noir has heavy type, ink-outlined cards and a
+  coral accent. Glass keeps six wallpapers: Aurora, White, Black,
+  Ocean, Sunset and Nebula. Older themes move to the nearest one.
+- **A new first launch**: three welcome slides to swipe, then one
+  question a screen with big choices to tap, a year wheel, sliders for
+  height, weight and target, a progress bar, and your daily plan
+  counting up before you save it. Every step can be skipped.
+- **Smoother new features**: breathing and freestyle redraw only the
+  circle and the clock, ride routes are decoded once and drawn on
+  their own layer, and moment photos open at screen size.
+
+## 0.1.38-beta.3 — 2026-12-12 (beta)
 
 **Moments, ride routes, freestyle and guided breathing**
 - **Moments**: after a workout, a ride or a freestyle session, take or

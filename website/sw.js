@@ -1,12 +1,13 @@
 // Keeps a copy of the site on the device, so it opens in flight mode like
 // the app does. Online, the newest page always wins.
-const NAME = 'fitns-site-1';
+const NAME = 'fitns-site-2';
 const FILES = [
   './', 'exercises.html', 'foods.html', 'privacy.html', '404.html',
   'styles.css', 'base.js', 'live.js', 'site.js', 'lists.js', 'favicon.svg',
   'fonts/dela-gothic-one.woff2', 'fonts/anek-latin.woff2',
-  ...['fighter', 'sun', 'thali', 'shoe', 'moon', 'whistle', 'walk', 'workout',
-    'suggestion', 'ride', 'areas', 'today-classic', 'today-noir', 'today-glass',
+  ...['fighter', 'sun', 'thali', 'shoe', 'moon', 'whistle', 'walk-logged',
+    'workout', 'suggestion', 'ride', 'areas', 'look-classic', 'look-noir',
+    'look-glass',
   ].map((n) => `img/${n}.webp`),
 ];
 

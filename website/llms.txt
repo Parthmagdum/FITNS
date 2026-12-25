@@ -1,6 +1,6 @@
 # FITNS
 
-> A free, open-source fitness tracker for Android that has no internet permission. Workouts, food, water, steps, sleep, bike rides and body progress stay on the phone. A Coach tab says whether to train or eat now, and why, using plain rules on the phone.
+> A free, open-source fitness tracker for Android that has no internet permission. Workouts, food, water, steps, sleep, bike rides and body progress stay on the phone. Walks, runs, bike rides and sleep can log themselves. A Coach tab says whether to train or eat now, and why, using plain rules on the phone.
 
 - Android 7.0 or newer. No iPhone version. No account, ads, analytics or paid tier. MIT License.
 - Online extras come from CONECTR, a separate app, and only if switched on: backups, and suggestions from AI apps (Claude, ChatGPT, Gemini). An AI app can suggest a food, water, weight, sleep or activity entry; nothing is logged until the person accepts it on their phone.

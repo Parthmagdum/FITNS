@@ -396,12 +396,9 @@ class Settings extends Table {
   /// Schema v12.
   TextColumn get musicTracks => text().nullable()();
 
-  /// Notice walks and runs from the step counter's rhythm, and offer to
-  /// log them. Schema v26, like the rest of this group.
-  BoolColumn get autoWorkouts => boolean().withDefault(const Constant(true))();
-
   /// Hand CONECTR a summary for the user's AI apps, and show what they
   /// suggest. Off until turned on: it leaves the phone through CONECTR.
+  /// Schema v26, like the rest of this group.
   BoolColumn get conectrAi => boolean().withDefault(const Constant(false))();
 
   /// What was said to AI suggestions (id → applied, rejected or failed), as
@@ -637,10 +634,6 @@ class StepWatermarks extends Table {
   IntColumn get counter => integer()();
   DateTimeColumn get readAt => dateTime()();
 
-  /// Every step ever booked on this phone. Unlike [counter] it never goes
-  /// back to zero, so [StepSamples] can be compared. Schema v26.
-  IntColumn get total => integer().withDefault(const Constant(0))();
-
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -800,6 +793,10 @@ class BikeRides extends Table {
   /// `core/cycling/route.dart`). Null without GPS, and for rides saved before
   /// schema v25.
   TextColumn get route => text().nullable()();
+
+  /// Logged by itself: noticed from the pedalling, or recorded in ExoMaps.
+  /// Schema v26.
+  BoolColumn get auto => boolean().withDefault(const Constant(false))();
 }
 
 /// Kinds of activity logged by hand, with their typical effort in METs
@@ -869,41 +866,6 @@ class Moments extends Table {
     Workouts,
     #id,
     onDelete: KeyAction.setNull,
-  )();
-}
-
-/// The running step total about once a minute, for the last two days: the
-/// pace of a walk or run shows in how fast it climbs (see
-/// `core/training/workout_detector.dart`). Belongs to this phone's counter,
-/// so it's left out of backups. Schema v26.
-@DataClassName('StepSampleRow')
-class StepSamples extends Table {
-  DateTimeColumn get at => dateTime()();
-  IntColumn get total => integer()();
-
-  @override
-  Set<Column> get primaryKey => {at};
-}
-
-/// Never rename a value: stored by name.
-enum DetectedStatus { waiting, added, dismissed }
-
-/// A workout FITNS noticed by itself, waiting for the user to log it or
-/// say it wasn't one. Answered ones stay, so it's never offered twice.
-/// Schema v26.
-@DataClassName('DetectedWorkoutRow')
-class DetectedWorkouts extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  DateTimeColumn get startedAt => dateTime()();
-  DateTimeColumn get endedAt => dateTime()();
-  TextColumn get kind => textEnum<ActivityKind>()();
-  IntColumn get minutes => integer()();
-
-  /// Null for a ride.
-  IntColumn get steps => integer().nullable()();
-  IntColumn get distanceMeters => integer().nullable()();
-  TextColumn get status => textEnum<DetectedStatus>().withDefault(
-    Constant(DetectedStatus.waiting.name),
   )();
 }
 

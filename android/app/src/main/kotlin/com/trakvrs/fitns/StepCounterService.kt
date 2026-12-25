@@ -28,7 +28,7 @@ import java.util.Calendar
  * Android's step counter only counts while some app has it registered, so
  * without this, steps walked with FITNS closed were simply lost. It runs as a
  * foreground service of type `health` (a silent, minimum-priority
- * notification) and writes readings to [StepLog] — at most once a minute,
+ * notification) and writes readings to [StepLog] — at most every few minutes,
  * plus one either side of midnight so each day gets its own steps.
  *
  * With the screen off the hardware batches readings for minutes at a time
@@ -45,6 +45,9 @@ class StepCounterService : Service(), SensorEventListener {
     private var sensor: Sensor? = null
     private var live: Boolean? = null
 
+    /** Notices bike rides with FITNS closed (AutoDetect). */
+    private var watch: MotionWatch? = null
+
     /** Screen on: live readings, and the batch flushed. Off: batch again. */
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -56,6 +59,8 @@ class StepCounterService : Service(), SensorEventListener {
                 Intent.ACTION_SHUTDOWN -> ScreenLog.off(context)
                 else -> {
                     if (intent.action == Intent.ACTION_USER_PRESENT) ScreenLog.unlocked(context)
+                    // A walk that ended a while ago: logged now, at a glance.
+                    AutoDetect.advance(context)
                     listen(live = true)
                     (getSystemService(SENSOR_SERVICE) as SensorManager).flush(this@StepCounterService)
                 }
@@ -103,6 +108,8 @@ class StepCounterService : Service(), SensorEventListener {
         // Judges each step's rhythm, so vehicle vibration isn't booked.
         StepFilter.acquire(this)
         filtering = true
+        // Walks, runs and bike rides that log themselves.
+        watch = MotionWatch(this) { riding -> showNotification(riding) }.also { it.start() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
@@ -116,6 +123,9 @@ class StepCounterService : Service(), SensorEventListener {
             }
         }
         (getSystemService(SENSOR_SERVICE) as SensorManager).unregisterListener(this)
+        watch?.stop()
+        watch = null
+        if (sensor != null) AutoDetect.finish(this)
         if (filtering) StepFilter.release()
         latest?.let { if (it.at > lastLoggedAt) log(it) }
         super.onDestroy()
@@ -140,6 +150,9 @@ class StepCounterService : Service(), SensorEventListener {
         val reading = Reading(StepFilter.filtered(this, raw, boot), at, boot)
         // The home-screen widgets count on without FITNS open.
         FitnsWidget.onStepReading(this, reading.counter, reading.at)
+        // Walks and runs: judged on the raw counter's pace, minute by minute.
+        AutoDetect.onCounter(this, raw, at)
+        watch?.onSteps(AutoDetect.bouts.open())
 
         val previous = latest
         latest = reading
@@ -163,8 +176,8 @@ class StepCounterService : Service(), SensorEventListener {
         return c.get(Calendar.YEAR) * 1000 + c.get(Calendar.DAY_OF_YEAR)
     }
 
-    /** False if Android refused — the service then just stops. */
-    private fun startInForeground(): Boolean {
+    /** The ongoing notification: says so while a bike ride is being counted. */
+    private fun notification(riding: Boolean): Notification {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
@@ -193,7 +206,21 @@ class StepCounterService : Service(), SensorEventListener {
             .setContentIntent(open)
             .setOngoing(true)
             .setShowWhen(false)
-        val notification = builder.build()
+        if (riding) {
+            builder.setContentTitle("Bike ride detected")
+                .setContentText("Counting pedal turns · saved when you stop")
+        }
+        return builder.build()
+    }
+
+    private fun showNotification(riding: Boolean) {
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
+            .notify(NOTIFICATION_ID, notification(riding))
+    }
+
+    /** False if Android refused — the service then just stops. */
+    private fun startInForeground(): Boolean {
+        val notification = notification(riding = false)
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)
@@ -213,12 +240,7 @@ class StepCounterService : Service(), SensorEventListener {
 
         /** Screen on: a couple of seconds, so a widget keeps up as you walk. */
         private const val LIVE_US = 2 * 1_000_000
-
-        /**
-         * Often enough to see the pace of a walk or a run, so it can be
-         * noticed as a workout. A line is ~35 bytes, and only steps make one.
-         */
-        private const val LOG_EVERY_MS = 60 * 1000L
+        private const val LOG_EVERY_MS = 5 * 60 * 1000L
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 
         /** The sensor exists and activity recognition is granted. */

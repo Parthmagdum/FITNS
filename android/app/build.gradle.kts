@@ -1,4 +1,5 @@
 import java.io.FileInputStream
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -13,6 +14,30 @@ plugins {
 // key, or Android refuses to install it over the previous one. When the file
 // is absent (contributors), release builds fall back to debug signing so
 // `flutter run --release` still works — those builds can't be published.
+// What `flutter build … --dart-define=K=V` passed. Flutter hands them to
+// Gradle base64-encoded and comma-separated, as the `dart-defines` property.
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String?)
+        ?.split(",")
+        ?.mapNotNull { encoded ->
+            val decoded = try {
+                String(Base64.getDecoder().decode(encoded))
+            } catch (e: IllegalArgumentException) {
+                return@mapNotNull null
+            }
+            val parts = decoded.split("=", limit = 2)
+            if (parts.size == 2) parts[0] to parts[1] else null
+        }
+        ?.toMap()
+        ?: emptyMap()
+
+// "FITNS Beta", the separate beta app (.github/workflows/beta-sep-release.yml),
+// the same scheme as XPENC Beta: with `--dart-define=FITNS_SEP=on` a release
+// build gets its own applicationId, com.trakvrs.fitns.beta, and the launcher
+// name "FITNS Beta", so it installs next to the Play/stable app instead of
+// over it, with its own data. The Kotlin namespace stays com.trakvrs.fitns.
+val separateBeta = dartDefines["FITNS_SEP"] == "on"
+
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
 val keystoreProperties = Properties().apply {
@@ -45,6 +70,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The launcher name (AndroidManifest.xml's android:label).
+        manifestPlaceholders["appLabel"] = "FITNS"
     }
 
     // AGP embeds an opaque "Dependency metadata" block in every APK by default.
@@ -68,6 +95,10 @@ android {
 
     buildTypes {
         release {
+            if (separateBeta) {
+                applicationIdSuffix = ".beta"
+                manifestPlaceholders["appLabel"] = "FITNS Beta"
+            }
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {

@@ -13,18 +13,25 @@ class RouteView extends StatelessWidget {
   final List<RoutePoint> points;
   final double strokeWidth;
 
+  /// Each route's projection, worked out once per list of points.
+  static final _projected = Expando<List<({double x, double y})>>();
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return CustomPaint(
-      painter: _RoutePainter(
-        projectRoute(points),
-        line: theme.accent,
-        start: Colors.green,
-        grid: theme.muted.withValues(alpha: 0.15),
-        strokeWidth: strokeWidth,
+    final xy = _projected[points] ??= projectRoute(points);
+    // Its own layer: a list scrolling past doesn't repaint the line.
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: _RoutePainter(
+          xy,
+          line: theme.accent,
+          start: Colors.green,
+          grid: theme.muted.withValues(alpha: 0.15),
+          strokeWidth: strokeWidth,
+        ),
+        child: const SizedBox.expand(),
       ),
-      child: const SizedBox.expand(),
     );
   }
 }
@@ -93,5 +100,8 @@ class _RoutePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RoutePainter old) =>
-      old.xy != xy || old.line != line || old.strokeWidth != strokeWidth;
+      !identical(old.xy, xy) ||
+      old.line != line ||
+      old.grid != grid ||
+      old.strokeWidth != strokeWidth;
 }

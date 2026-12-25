@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/conectr/book_trips.dart' show clearFound;
 import '../../core/dates.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/database.dart';
@@ -17,7 +18,10 @@ import '../moments/moments.dart';
 /// time is logged as an activity, with its calories, and can be kept as a
 /// moment.
 class FreestyleScreen extends ConsumerStatefulWidget {
-  const FreestyleScreen({super.key});
+  const FreestyleScreen({super.key, @visibleForTesting this.clock});
+
+  /// Stands in for the stopwatch in tests.
+  final Stopwatch? clock;
 
   @override
   ConsumerState<FreestyleScreen> createState() => _FreestyleScreenState();
@@ -34,8 +38,11 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
   ];
 
   final _what = TextEditingController();
-  final _clock = Stopwatch();
+  late final _clock = widget.clock ?? Stopwatch();
   Timer? _timer;
+
+  /// Ticks once a second while the clock runs; only the clock listens.
+  final _now = ValueNotifier<Duration>(Duration.zero);
   DateTime? _startedAt;
 
   /// Saved: ([minutes], [kcal]); null until Finish.
@@ -44,6 +51,7 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _now.dispose();
     _what.dispose();
     super.dispose();
   }
@@ -64,7 +72,7 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
         _clock.start();
         _timer = Timer.periodic(
           const Duration(seconds: 1),
-          (_) => setState(() {}),
+          (_) => _now.value = _clock.elapsed,
         );
       }
     });
@@ -91,17 +99,21 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
       minutes,
       weights.isEmpty ? 70000 : weights.first.value,
     );
-    await ref
-        .read(dbProvider)
-        .addActivity(
-          ActivitiesCompanion.insert(
-            startedAt: _startedAt ?? DateTime.now(),
-            kind: ActivityKind.freestyle,
-            minutes: minutes,
-            kcal: kcal,
-            note: Value(_what.text.trim().isEmpty ? null : _what.text.trim()),
-          ),
-        );
+    final db = ref.read(dbProvider);
+    final began = _startedAt ?? DateTime.now();
+    final note = _what.text.trim();
+    await db.transaction(() async {
+      await clearFound(db, began, began.add(Duration(minutes: minutes)));
+      await db.addActivity(
+        ActivitiesCompanion.insert(
+          startedAt: began,
+          kind: ActivityKind.freestyle,
+          minutes: minutes,
+          kcal: kcal,
+          note: Value(note.isEmpty ? null : note),
+        ),
+      );
+    });
     HapticFeedback.heavyImpact();
     if (mounted) setState(() => _saved = (minutes: minutes, kcal: kcal));
   }
@@ -156,12 +168,15 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
               ),
               const SizedBox(height: 40),
               Center(
-                child: Text(
-                  formatClock(_clock.elapsed),
-                  key: const Key('freestyle-clock'),
-                  style: theme.textTheme.displayLarge?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    fontWeight: FontWeight.w700,
+                child: ValueListenableBuilder(
+                  valueListenable: _now,
+                  builder: (context, _, _) => Text(
+                    formatClock(_clock.elapsed),
+                    key: const Key('freestyle-clock'),
+                    style: theme.textTheme.displayLarge?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

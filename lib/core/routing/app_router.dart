@@ -146,6 +146,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ActivitySettingsScreen(),
       ),
       GoRoute(
+        path: '/settings/sleep',
+        builder: (_, _) => const SleepSettingsScreen(),
+      ),
+      GoRoute(
         path: '/settings/workouts',
         builder: (_, _) => const WorkoutSettingsScreen(),
       ),

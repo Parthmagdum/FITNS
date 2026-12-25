@@ -34,6 +34,10 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
 
   /// Time breathed, pauses left out; null before Start.
   final _clock = Stopwatch();
+
+  /// The time the circle shows. Each frame moves only this, so only the
+  /// circle and the line under it redraw, not the whole screen.
+  final _now = ValueNotifier<Duration>(Duration.zero);
   var _started = false;
   var _finished = false;
   late final Ticker _ticker = createTicker((_) => _tick());
@@ -51,6 +55,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
   @override
   void dispose() {
     _ticker.dispose();
+    _now.dispose();
     if (_started && !_finished) _sensors.keepScreenOn(false);
     super.dispose();
   }
@@ -79,7 +84,7 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
       if (_lastStep != null) HapticFeedback.mediumImpact();
       _lastStep = step;
     }
-    setState(() {});
+    _now.value = _clock.elapsed;
   }
 
   void _togglePause() {
@@ -213,8 +218,6 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
 
   Widget _session(BuildContext context) {
     final theme = Theme.of(context);
-    final phase = breathPhaseAt(_pattern, _clock.elapsed);
-    final left = _goal - _clock.elapsed;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -227,55 +230,67 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
             Expanded(
               child: Center(
                 child: LayoutBuilder(
-                  builder: (context, box) {
-                    final max = box.biggest.shortestSide * 0.9;
-                    final size = max * (0.35 + 0.65 * phase.fill);
-                    return SizedBox.square(
-                      dimension: max,
-                      child: Center(
-                        child: Container(
-                          key: const Key('breath-circle'),
-                          width: size,
-                          height: size,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                theme.accent.withValues(alpha: 0.85),
-                                theme.accent.withValues(alpha: 0.35),
+                  builder: (context, box) => ValueListenableBuilder(
+                    valueListenable: _now,
+                    builder: (context, now, _) {
+                      final phase = breathPhaseAt(_pattern, now);
+                      final max = box.biggest.shortestSide * 0.9;
+                      final size = max * (0.35 + 0.65 * phase.fill);
+                      return SizedBox.square(
+                        dimension: max,
+                        child: Center(
+                          child: Container(
+                            key: const Key('breath-circle'),
+                            width: size,
+                            height: size,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  theme.accentOnWhite.withValues(alpha: 0.85),
+                                  theme.accentOnWhite.withValues(alpha: 0.35),
+                                ],
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  phase.step.label,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  '${phase.secondsLeft}',
+                                  style: theme.textTheme.displaySmall?.copyWith(
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
-                          alignment: Alignment.center,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                phase.step.label,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                '${phase.secondsLeft}',
-                                style: theme.textTheme.displaySmall?.copyWith(
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
-            Text(
-              '${formatClock(left.isNegative ? Duration.zero : left)} left'
-              ' · ${phase.breaths} breaths',
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.muted),
+            ValueListenableBuilder(
+              valueListenable: _now,
+              builder: (context, now, _) {
+                final left = _goal - now;
+                return Text(
+                  '${formatClock(left.isNegative ? Duration.zero : left)} left'
+                  ' · ${breathPhaseAt(_pattern, now).breaths} breaths',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.muted,
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 16),
             Row(
