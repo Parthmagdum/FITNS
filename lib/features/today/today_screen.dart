@@ -9,6 +9,7 @@ import '../../core/widgets/app_page.dart';
 import '../../data/providers.dart';
 import '../body/body_log_sheet.dart';
 import '../body/body_screen.dart';
+import '../coach/coach_data.dart';
 import '../coach/coach_hero.dart';
 import '../coach/quick_log_sheet.dart';
 import '../coach/todays_workout.dart';
@@ -256,10 +257,12 @@ class _WorkoutSection extends ConsumerWidget {
       final id = h.workout.routineId;
       if (id != null) lastDone.putIfAbsent(id, () => h.workout.startedAt);
     }
+    // Not the one already suggested above them.
+    final picked = ref.watch(workoutPickProvider.select((p) => p?.routineId));
     final startable =
         [
           for (final r in routines)
-            if (r.items.isNotEmpty) r,
+            if (r.items.isNotEmpty && r.routine.id != picked) r,
         ]..sort((a, b) {
           final da = lastDone[a.routine.id], db = lastDone[b.routine.id];
           if (da != null || db != null) {

@@ -31,6 +31,17 @@ void main() {
       expect(score(const Duration(hours: 8), 4), 65);
       expect(score(const Duration(hours: 1), 6), greaterThanOrEqualTo(5));
     });
+
+    test('a long night rated badly was restless, not a good one', () {
+      List<String> reasons(int quality) => readiness(
+        lastNight: const Duration(hours: 8),
+        quality: quality,
+        daysInARow: 0,
+        daysSinceTraining: 1,
+      )!.reasons;
+      expect(reasons(4), ['Slept well']);
+      expect(reasons(1), ['Restless sleep']);
+    });
   });
 
   group('train or eat', () {

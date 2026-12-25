@@ -63,6 +63,17 @@ class AppPage extends StatelessWidget {
   static AppLook _look(ThemeData theme) =>
       theme.extension<AppLook>() ?? AppLook.classic;
 
+  /// How open the header is: 1 at the top of the page, 0 once it has shrunk
+  /// into the bar. For the header itself, and for what sits in it.
+  static double headerOpen(BuildContext context) {
+    final settings = context
+        .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
+    if (settings == null) return 1;
+    final span = settings.maxExtent - settings.minExtent;
+    if (span <= 0) return 1;
+    return ((settings.currentExtent - settings.minExtent) / span).clamp(0, 1);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Over the floating tab bar, which the page runs on beneath: the page's
@@ -188,18 +199,7 @@ class _HeaderState extends State<_Header> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final settings = context
-        .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
-    final span = settings == null
-        ? 0.0
-        : settings.maxExtent - settings.minExtent;
-    // 1 open, 0 collapsed into the bar.
-    final t = settings == null || span <= 0
-        ? 1.0
-        : ((settings.currentExtent - settings.minExtent) / span).clamp(
-            0.0,
-            1.0,
-          );
+    final t = AppPage.headerOpen(context);
     final big = AppPage.largeTitle(theme);
     final size = lerpDouble(21, big?.fontSize ?? 46, t)!;
     // Collapsed, the bar takes the card colour — but for Glass, where it

@@ -29,8 +29,8 @@ final _n = NumberFormat('#,##0');
 }
 
 /// The burn at a glance, top right of Today: a ring filling toward the
-/// target and "640 / 1,150". Opens the Workouts tab, where the burn is in
-/// full.
+/// target and "640 / 1,150". Scrolled, it's the ring alone: the title moves
+/// up beside it then. Opens the Workouts tab, where the burn is in full.
 class BurnPill extends ConsumerWidget {
   const BurnPill({super.key});
 
@@ -40,6 +40,9 @@ class BurnPill extends ConsumerWidget {
     final b = _burnNow(ref);
     final target = b.target;
     final done = target != null && target > 0 && b.burned >= target;
+    final burned = _n.format(b.burned);
+    // Gone before the title gets here.
+    final words = ((AppPage.headerOpen(context) - 0.4) / 0.4).clamp(0.0, 1.0);
     return Padding(
       padding: const EdgeInsets.only(right: 4),
       child: Material(
@@ -49,57 +52,77 @@ class BurnPill extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => context.go('/workouts'),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox.square(
-                  dimension: 28,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      CircularProgressIndicator(
-                        value: target == null || target <= 0
-                            ? 0
-                            : (b.burned / target).clamp(0.0, 1.0),
-                        strokeWidth: 3.5,
-                        strokeCap: StrokeCap.round,
-                        backgroundColor: theme.accent.withValues(alpha: 0.2),
-                      ),
-                      Icon(
-                        done
-                            ? Icons.check_rounded
-                            : Icons.local_fire_department_rounded,
-                        size: 15,
-                        color: theme.accent,
-                      ),
-                    ],
+          child: Semantics(
+            label: target == null || target <= 0
+                ? '$burned kcal burned'
+                : '$burned of ${_n.format(target)} kcal burned',
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox.square(
+                    dimension: 28,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        CircularProgressIndicator(
+                          value: target == null || target <= 0
+                              ? 0
+                              : (b.burned / target).clamp(0.0, 1.0),
+                          strokeWidth: 3.5,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: theme.accent.withValues(alpha: 0.2),
+                        ),
+                        Icon(
+                          done
+                              ? Icons.check_rounded
+                              : Icons.local_fire_department_rounded,
+                          size: 15,
+                          color: theme.accent,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 7),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      target == null || target <= 0
-                          ? '${_n.format(b.burned)} kcal'
-                          : '${_n.format(b.burned)} / ${_n.format(target)}',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                  ClipRect(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: words,
+                      heightFactor: words,
+                      child: Opacity(
+                        opacity: words,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 7, right: 6),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                target == null || target <= 0
+                                    ? '$burned kcal'
+                                    : '$burned / ${_n.format(target)}',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                'kcal burned',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                    Text(
-                      'kcal burned',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -152,13 +175,15 @@ class BurnSection extends ConsumerWidget {
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  if (t != null && goal > 0)
+                  if (t != null && goal > 0) ...[
+                    const SizedBox(width: 12),
                     Text(
                       left <= 0
                           ? 'Target reached'
                           : '${(b.burned * 100 / goal).clamp(0, 100).round()}%',
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
+                  ],
                 ],
               ),
               const SizedBox(height: 10),

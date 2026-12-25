@@ -94,8 +94,11 @@ class CheckInCard extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(message, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            // One above the other when they don't fit side by side.
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
               children: [
                 if (onTrack)
                   FilledButton.tonal(
@@ -104,7 +107,6 @@ class CheckInCard extends ConsumerWidget {
                   )
                 else ...[
                   TextButton(onPressed: done, child: const Text('Not now')),
-                  const SizedBox(width: 8),
                   FilledButton(
                     onPressed: () => done(apply: true),
                     child: Text('Apply ${formatKcal(check.newKcal)}'),

@@ -134,8 +134,6 @@ class _SwipeHintState extends ConsumerState<SwipeHint>
                     Flexible(
                       child: Text(
                         'Swipe to change page',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelLarge?.copyWith(
                           color: theme.colorScheme.onInverseSurface,
                           fontWeight: FontWeight.w600,

@@ -45,6 +45,8 @@
 - Fixed: a ride or a freestyle session you started could count twice when
   the same time had already logged itself. Yours is the one that stays.
 - Fixed: white text on bright accent colours was hard to read in the dark.
+- Fixed: with large text or on a small phone, the weekly check-in's buttons
+  ran off the edge and Today's title slid under the calories burned.
 
 ## 0.1.41-beta.1 — 2026-12-23 (beta)
 

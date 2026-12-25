@@ -29,14 +29,15 @@ Readiness? readiness({
   final reasons = <String>[];
   if (lastNight != null) {
     final hours = lastNight.inMinutes / 60;
+    final restless = quality != null && quality <= 2;
     if (hours >= 7.5) {
       score += 10;
-      reasons.add('Slept well');
+      if (!restless) reasons.add('Slept well');
     } else {
       score -= math.min(40, (7.5 - hours) * 10);
       if (hours < 6.5) reasons.add('Short night');
     }
-    if (quality != null && quality <= 2) {
+    if (restless) {
       score -= 8;
       reasons.add('Restless sleep');
     }
