@@ -92,6 +92,7 @@ object StepFilter : SensorEventListener2 {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putLong("reported", r.reported)
             .putLong("lastRaw", r.lastRaw)
+            .putLong("held", r.heldSteps)
             .putLong("boot", boot)
             .apply()
         return value
@@ -119,8 +120,12 @@ object StepFilter : SensorEventListener2 {
         boot = prefs.getLong("boot", 0L)
         // No history yet: the first reading passes straight through, so the
         // total carries on from the raw counter Dart already knows.
+        // Steps still being judged when FITNS was last stopped count: the
+        // judgement was lost with it, and a missed step is worse than a jolt.
+        val reported = prefs.getLong("reported", -1L)
+        val held = prefs.getLong("held", 0L).coerceAtLeast(0L)
         return StepRhythm(
-            reported = prefs.getLong("reported", -1L),
+            reported = if (reported < 0) reported else reported + held,
             lastRaw = prefs.getLong("lastRaw", -1L),
         ).also { rhythm = it }
     }

@@ -111,9 +111,9 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
       context,
       title: 'Delete these trips?',
       message:
-          'Every walk and ride from ExoMaps is removed from FITNS, and no '
-          'more come over until you switch it on again. ExoMaps keeps its '
-          'own.',
+          'Where you went and how fast is removed from FITNS, and no more '
+          'trips come over until you switch it on again. The walks and rides '
+          'stay in your log, without the way. ExoMaps keeps its own.',
       action: 'Delete',
       destructive: true,
     );
@@ -236,7 +236,8 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
                 secondary: const Icon(Icons.route_outlined),
                 title: const Text('Routes from ExoMaps'),
                 subtitle: const Text(
-                  'Where you went, and how fast in each area.',
+                  'Walks and rides you record there log themselves here, '
+                  'with how fast you went in each area.',
                 ),
                 value: settings.conectrTrips,
                 onChanged: _setTrips,

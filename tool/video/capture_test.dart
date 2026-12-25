@@ -22,6 +22,7 @@ import 'package:drift/native.dart';
 import 'package:fitns/app.dart';
 import 'package:fitns/core/conectr/conectr.dart';
 import 'package:fitns/core/dates.dart';
+import 'package:fitns/core/steps/auto_detect.dart';
 import 'package:fitns/core/steps/step_sensor.dart';
 import 'package:fitns/core/theme/app_theme.dart';
 import 'package:fitns/data/database.dart';
@@ -414,6 +415,16 @@ Future<void> _seed(AppDatabase db) async {
       kcal: 410,
     ),
   );
+  // The walk back from lunch, which FITNS noticed by itself.
+  final lunch = today.add(const Duration(hours: 13, minutes: 4));
+  await bookDetected(db, [
+    (
+      kind: ActivityKind.walking,
+      start: lunch,
+      end: lunch.add(const Duration(minutes: 14)),
+      steps: 1546,
+    ),
+  ]);
 }
 
 void main() {

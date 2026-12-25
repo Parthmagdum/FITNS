@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/coach/coach.dart';
+import '../../core/conectr/book_trips.dart';
 import '../../core/conectr/conectr.dart';
 import '../../core/conectr/conectr_sync.dart';
 import '../../core/conectr/fitns_ai.dart';
@@ -11,7 +12,6 @@ import '../../core/dates.dart';
 import '../../core/insights.dart';
 import '../../core/platform/home_widget.dart' show trainedDaysOfWeek;
 import '../../core/steps/step_sensor.dart';
-import '../../core/training/notice_workouts.dart';
 import '../../core/training/programs.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
@@ -295,12 +295,7 @@ final coachDayProvider = Provider.autoDispose<CoachDay>((ref) {
   return longest;
 }
 
-// ── Workouts noticed, and CONECTR ───────────────────────────────────────────
-
-/// Workouts FITNS noticed, waiting for a yes or no.
-final detectedProvider = StreamProvider<List<DetectedWorkoutRow>>(
-  (ref) => ref.watch(dbProvider).watchDetected(),
-);
+// ── CONECTR ─────────────────────────────────────────────────────────────────
 
 /// Walks and rides brought over from ExoMaps, newest first.
 final tripsProvider = StreamProvider<List<TripRow>>(
@@ -317,11 +312,11 @@ final conectrSyncProvider = Provider<ConectrSync>(
   (ref) => ConectrSync(ref.watch(dbProvider), ref.watch(conectrProvider)),
 );
 
-/// Brings new walks and rides over from ExoMaps, and offers the recent ones
-/// as workouts. How many came.
+/// Brings new walks and rides over from ExoMaps, and logs the recent ones.
+/// How many came.
 Future<int> bringTrips(AppDatabase db, ConectrSync conectr) async {
   final trips = await conectr.trips();
-  await noticeTrips(db, trips);
+  await bookTrips(db, trips);
   return trips.length;
 }
 

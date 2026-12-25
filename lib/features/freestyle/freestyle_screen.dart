@@ -36,6 +36,9 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
   final _what = TextEditingController();
   final _clock = Stopwatch();
   Timer? _timer;
+
+  /// Ticks once a second while the clock runs; only the clock listens.
+  final _now = ValueNotifier<Duration>(Duration.zero);
   DateTime? _startedAt;
 
   /// Saved: ([minutes], [kcal]); null until Finish.
@@ -44,6 +47,7 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _now.dispose();
     _what.dispose();
     super.dispose();
   }
@@ -64,7 +68,7 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
         _clock.start();
         _timer = Timer.periodic(
           const Duration(seconds: 1),
-          (_) => setState(() {}),
+          (_) => _now.value = _clock.elapsed,
         );
       }
     });
@@ -156,12 +160,15 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
               ),
               const SizedBox(height: 40),
               Center(
-                child: Text(
-                  formatClock(_clock.elapsed),
-                  key: const Key('freestyle-clock'),
-                  style: theme.textTheme.displayLarge?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    fontWeight: FontWeight.w700,
+                child: ValueListenableBuilder(
+                  valueListenable: _now,
+                  builder: (context, _, _) => Text(
+                    formatClock(_clock.elapsed),
+                    key: const Key('freestyle-clock'),
+                    style: theme.textTheme.displayLarge?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

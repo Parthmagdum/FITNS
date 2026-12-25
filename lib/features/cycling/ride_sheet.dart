@@ -33,7 +33,7 @@ class _RideSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final units = ref.watch(unitsProvider);
     final points = switch (ride.route) {
-      final String r when r.isNotEmpty => decodeRoute(r),
+      final String r when r.isNotEmpty => routeForDrawing(r),
       _ => const <RoutePoint>[],
     };
     final distance = formatRideDistance(ride.distanceMeters, units);

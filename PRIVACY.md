@@ -1,6 +1,6 @@
 # FITNS privacy policy
 
-_Last updated: 24 December 2026_
+_Last updated: 25 December 2026_
 
 FITNS is an offline fitness tracker made by Parth Magdum (TRAKVRS). This
 policy covers the FITNS Android app.
@@ -25,6 +25,12 @@ third-party trackers.
 
 The Coach's advice, the workouts FITNS notices and the "log anything" box
 are worked out on your phone by FITNS itself. No AI service is involved.
+
+To notice bike rides, FITNS uses your phone's motion sensors, which need no
+permission: for 45 seconds when the phone starts moving and, if you're
+pedalling, until the ride ends. The readings are counted as they come in and
+not kept. This works only while **Count all day** is on, and has its own
+switch: Settings → Steps & activity → Detect automatically.
 
 ## Permissions
 
@@ -84,9 +90,9 @@ Settings → CONECTR. All three switches start off:
   by apps you've given access to all files. Switching this off stops new
   backups; the files already there are yours to delete.
 - **Routes from ExoMaps.** FITNS reads the walks and rides recorded by
-  ExoMaps, ExoSynk's offline map app, handed over on your phone. They are kept in FITNS and in the backups
-  you make, and never go to AI apps. You can delete them all in Settings →
-  CONECTR.
+  ExoMaps, ExoSynk's offline map app, handed over on your phone, and logs the recent ones. Where you went is
+  kept in FITNS and in the backups you make, and never goes to AI apps. You
+  can delete all of it in Settings → CONECTR.
 
 ## Deleting your data
 

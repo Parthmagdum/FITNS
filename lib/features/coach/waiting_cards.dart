@@ -2,17 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/conectr/conectr.dart';
 import '../../core/conectr/fitns_ai.dart';
 import '../../core/cycling/ride_math.dart' show formatRideDistance;
 import '../../core/dates.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/training/notice_workouts.dart';
 import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
-import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../activities/activity_sheet.dart' show activityIcon, activityKcal;
 import '../backup/backup_actions.dart';
@@ -21,8 +18,8 @@ import '../food/nutrition.dart';
 import 'coach_data.dart';
 
 /// Everything that wants a yes or a no: what the user's AI apps suggested,
-/// workouts FITNS noticed, a backup from another phone. Nothing is logged
-/// until it's answered. Empty most of the time, and then it takes no room.
+/// and a backup from another phone. Nothing happens until it's answered.
+/// Empty most of the time, and then it takes no room.
 class WaitingCards extends ConsumerWidget {
   const WaitingCards({super.key, this.max, this.padding = EdgeInsets.zero});
 
@@ -42,8 +39,6 @@ class WaitingCards extends ConsumerWidget {
         BackupCard(backup, key: ValueKey(backup.sha)),
       for (final s in ref.watch(aiSuggestionsProvider))
         SuggestionCard(s, key: ValueKey('ai-${s.id}')),
-      for (final d in ref.watch(detectedProvider).valueOrNull ?? const [])
-        NoticedCard(d, key: ValueKey('noticed-${d.id}')),
     ];
     if (all.isEmpty) return const SizedBox.shrink();
     final shown = max == null ? all : all.take(max!).toList();
@@ -383,71 +378,6 @@ ChangeWords describeChange(
     action: 'Save routine',
   ),
 };
-
-// ── Noticed by FITNS ────────────────────────────────────────────────────────
-
-/// A walk, run or ride nobody logged.
-class NoticedCard extends ConsumerWidget {
-  const NoticedCard(this.found, {super.key});
-
-  final DetectedWorkoutRow found;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final units = ref.watch(unitsProvider);
-    final now = ref.watch(clockProvider)();
-    final (title, yes) = switch (found.kind) {
-      ActivityKind.running => ('Did you go for a run?', 'Add run'),
-      ActivityKind.cycling => ('Did you go for a ride?', 'Add ride'),
-      _ => ('Did you go for a walk?', 'Add walk'),
-    };
-    return _AskCard(
-      lead: _Lead(activityIcon(found.kind)),
-      who: found.steps == null ? 'From ExoMaps' : 'FITNS noticed',
-      title: title,
-      detail:
-          '${switch ((found.distanceMeters, found.steps)) {
-            (final m?, _) => '${formatRideDistance(m, units)} in ${found.minutes} min',
-            (_, final s?) => '${NumberFormat('#,##0').format(s)} steps in ${found.minutes} min',
-            _ => '${found.minutes} min',
-          }}, ${_dayWord(found.startedAt, now)} '
-          'at ${DateFormat.jm().format(found.startedAt)}',
-      yes: yes,
-      onYes: () => _add(context, ref),
-      no: 'Not a workout',
-      onNo: () {
-        final db = ref.read(dbProvider);
-        final messenger = ScaffoldMessenger.of(context);
-        db.answerDetected(found.id, DetectedStatus.dismissed);
-        showUndo(
-          messenger,
-          'Left out',
-          () => db.answerDetected(found.id, DetectedStatus.waiting),
-        );
-      },
-    );
-  }
-
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
-    HapticFeedback.mediumImpact();
-    final messenger = ScaffoldMessenger.of(context);
-    final onFoot = found.kind != ActivityKind.cycling;
-    final undo = await ref
-        .read(dbProvider)
-        .logDetected(
-          found,
-          kcal: noticedKcal(
-            found,
-            weightGrams: _weightGrams(ref),
-            heightMm: ref.read(settingsProvider).valueOrNull?.heightMm,
-          ),
-          note: onFoot ? 'On top of your steps' : null,
-        );
-    if (undo != null) {
-      showUndo(messenger, '${found.kind.label} added', undo);
-    }
-  }
-}
 
 // ── A backup from another phone ─────────────────────────────────────────────
 

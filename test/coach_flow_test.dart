@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:fitns/core/steps/auto_detect.dart';
 import 'package:fitns/data/backup.dart';
 import 'package:fitns/data/database.dart';
 import 'package:fitns/features/trips/speed_route.dart';
@@ -169,49 +170,89 @@ void main() {
     });
   });
 
-  group('noticed by FITNS', () {
-    Future<void> walk(AppDatabase db) => db.addDetected(
-      DetectedWorkoutsCompanion.insert(
-        startedAt: DateTime(2026, 12, 24, 8),
-        endedAt: DateTime(2026, 12, 24, 8, 34),
-        kind: ActivityKind.walking,
-        minutes: 34,
-        steps: const Value(3700),
-      ),
-    );
+  group('logged by itself', () {
+    testWidgets('a walk is in the log and on Today; the cross takes it out, '
+        'Undo puts it back', (tester) async {
+      final db = await pumpApp(
+        tester,
+        conectr: conectr,
+        now: now,
+        seed: (db) => bookDetected(db, [
+          (
+            kind: ActivityKind.walking,
+            start: DateTime(2026, 12, 24, 8),
+            end: DateTime(2026, 12, 24, 8, 34),
+            steps: 3700,
+          ),
+        ]),
+      );
+      await scrollToMiddle(tester, find.text('Walk, 34 min'));
+      expect(find.text('Logged by itself'), findsOneWidget);
+      expect(find.textContaining('3,700 steps, 8:00'), findsOneWidget);
 
-    testWidgets('a walk asks first; Add walk books it, Undo asks again', (
-      tester,
-    ) async {
-      final db = await pumpApp(tester, conectr: conectr, now: now, seed: walk);
-      expect(find.text('Did you go for a walk?'), findsOneWidget);
-      expect(find.textContaining('3,700 steps in 34 min'), findsOneWidget);
-      expect(await rows(tester, db.select(db.activities).get), isEmpty);
-
-      await tester.tap(find.text('Add walk'));
+      await tester.tap(find.byTooltip('Not a workout'));
       await settle(tester);
-      expect(find.text('Did you go for a walk?'), findsNothing);
-      final booked = (await rows(tester, db.select(db.activities).get)).single;
-      expect((booked.kind, booked.minutes), (ActivityKind.walking, 34));
+      expect(find.text('Walk, 34 min'), findsNothing);
+      expect(find.text('Logged by itself'), findsNothing);
+      expect(await rows(tester, db.select(db.activities).get), isEmpty);
 
       await tester.tap(find.text('Undo'));
       await settle(tester);
-      expect(find.text('Did you go for a walk?'), findsOneWidget);
-      expect(await rows(tester, db.select(db.activities).get), isEmpty);
+      expect(find.text('Walk, 34 min'), findsOneWidget);
+      final walk = (await rows(tester, db.select(db.activities).get)).single;
+      expect((walk.kind, walk.minutes), (ActivityKind.walking, 34));
       expect(tester.takeException(), isNull);
       await unmount(tester);
     });
 
-    testWidgets('Not a workout leaves it out for good', (tester) async {
-      final db = await pumpApp(tester, conectr: conectr, now: now, seed: walk);
-      await tester.tap(find.text('Not a workout'));
+    testWidgets('a ride opens its details; one from the day before yesterday '
+        'is no longer news', (tester) async {
+      BikeRidesCompanion ride(DateTime start) => BikeRidesCompanion.insert(
+        startedAt: start,
+        endedAt: start.add(const Duration(minutes: 26)),
+        movingSeconds: 22 * 60,
+        revolutions: 1300,
+        distanceMeters: 6500,
+        kcal: 170,
+        auto: const Value(true),
+      );
+      await pumpApp(
+        tester,
+        conectr: conectr,
+        now: now,
+        seed: (db) async {
+          await db.addBikeRide(ride(DateTime(2026, 12, 23, 18)));
+          await db.addBikeRide(ride(DateTime(2026, 12, 22, 18)));
+        },
+      );
+      await scrollToMiddle(tester, find.text('Bike ride, 22 min'));
+      expect(find.textContaining('6.5 km, yesterday 6:00'), findsOneWidget);
+      await tester.tap(find.text('Bike ride, 22 min'));
       await settle(tester);
-      expect(find.text('Did you go for a walk?'), findsNothing);
-      expect(await rows(tester, db.select(db.activities).get), isEmpty);
-      // The same steps read again don't bring it back.
-      await tester.runAsync(() => walk(db));
-      await settle(tester);
-      expect(find.text('Did you go for a walk?'), findsNothing);
+      expect(find.text('Burned'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
+
+    testWidgets('a ride recorded in ExoMaps comes in with its way', (
+      tester,
+    ) async {
+      conectr.tripsFile = someTrips(day: now);
+      final db = await pumpApp(
+        tester,
+        conectr: conectr,
+        now: now,
+        seed: (db) => db.updateSettings(
+          const SettingsCompanion(conectrTrips: Value(true)),
+        ),
+      );
+      await scrollToMiddle(tester, find.textContaining('Bike ride, '));
+      final ride = (await rows(tester, db.select(db.bikeRides).get)).single;
+      expect(ride.auto, isTrue);
+      expect(ride.route, isNotEmpty);
+      // Yesterday evening's walk is in the log too.
+      expect(find.textContaining('Walk, '), findsOneWidget);
+      expect(find.textContaining('from ExoMaps'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await unmount(tester);
     });

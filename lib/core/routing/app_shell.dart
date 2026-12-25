@@ -16,14 +16,21 @@ import 'floating_tab_bar.dart';
 import 'quick_add.dart';
 
 /// The five tabs: icon, selected icon, label. In the FITNS button's menu.
-/// Settings isn't one: the FITNS button's tap sheet lists it after them
-/// (not the hold menu), and the gear at the top of Today opens it too.
 const _tabs = <TabSpec>[
   (Icons.today_outlined, Icons.today, 'Today'),
   (Icons.fitness_center_outlined, Icons.fitness_center, 'Workouts'),
   (Icons.restaurant_outlined, Icons.restaurant, 'Food'),
   (Icons.monitor_weight_outlined, Icons.monitor_weight, 'Body'),
   (Icons.auto_awesome_outlined, Icons.auto_awesome, 'Coach'),
+];
+
+/// The tab bar's items: the five tabs, then Settings in its own place at the
+/// end, as XPENC keeps More. Settings opens as a page over the tabs, so it
+/// is never the selected one. (With the FITNS button, the tap sheet lists
+/// Settings after the tabs; the gear on Today opens it too.)
+const _barTabs = <TabSpec>[
+  ..._tabs,
+  (Icons.settings_outlined, Icons.settings, 'Settings'),
 ];
 
 /// The five tabs, side by side — swipe between them — with the FITNS logo
@@ -124,6 +131,10 @@ class AppShell extends ConsumerWidget {
 }
 
 extension on AppShell {
+  /// A tab, or Settings at the bar's end, which opens over the tabs.
+  void _selectBar(BuildContext context, int i) =>
+      i < _tabs.length ? _select(i) : GoRouter.of(context).push('/settings');
+
   /// The tabs with a tab bar along the bottom instead of the FITNS button:
   /// a capsule floating over the page (XPENC's), or Material's bar.
   Widget _withTabBar(BuildContext context, WidgetRef ref) {
@@ -132,9 +143,9 @@ extension on AppShell {
     final extra = ref.watch(navExtraInsetProvider);
     final Widget bar = floating
         ? FloatingTabBar(
-            tabs: _tabs,
+            tabs: _barTabs,
             selected: shell.currentIndex,
-            onSelect: _select,
+            onSelect: (i) => _selectBar(context, i),
             showLabels: labels,
             extraBottom: extra,
           )
@@ -148,9 +159,9 @@ extension on AppShell {
                     ? NavigationDestinationLabelBehavior.alwaysShow
                     : NavigationDestinationLabelBehavior.alwaysHide,
                 selectedIndex: shell.currentIndex,
-                onDestinationSelected: _select,
+                onDestinationSelected: (i) => _selectBar(context, i),
                 destinations: [
-                  for (final (i, (icon, selected, label)) in _tabs.indexed)
+                  for (final (i, (icon, selected, label)) in _barTabs.indexed)
                     NavigationDestination(
                       key: Key('tab-$i'),
                       icon: Icon(icon),
@@ -193,7 +204,7 @@ extension on AppShell {
         floating: floating,
         labels: labels,
         extra: extra,
-        tabCount: _tabs.length,
+        tabCount: _barTabs.length,
         // The tabs' tooltips would take the long press.
         child: TooltipVisibility(visible: false, child: bar),
       ),

@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,6 +20,7 @@ import '../core/platform/health_connect.dart';
 import '../core/platform/home_widget.dart';
 import '../core/progress.dart';
 import '../core/platform/photo_source.dart';
+import '../core/steps/auto_detect.dart';
 import '../core/steps/step_sensor.dart';
 import '../core/steps/step_tracker.dart';
 import '../core/steps/step_stats.dart' show stepCalories;
@@ -703,11 +704,26 @@ final sleepTrackingProvider = FutureProvider<SleepTracking>(
   (ref) => ref.watch(screenBreaksProvider).status(),
 );
 
-/// Sleep logs itself (Settings → Steps & activity).
+/// Sleep logs itself (Settings → Sleep, or the switch on the sleep card).
 final autoSleepProvider = Provider<bool>(
   (ref) =>
       ref.watch(settingsProvider.select((s) => s.valueOrNull?.autoSleep)) ??
       true,
+);
+
+/// Turns sleep tracking on or off.
+Future<void> setAutoSleep(WidgetRef ref, bool on) => ref
+    .read(dbProvider)
+    .updateSettings(SettingsCompanion(autoSleep: Value(on)));
+
+/// Walks, runs and bike rides that log themselves (Android's side).
+final autoDetectBridgeProvider = Provider<AutoDetectBridge>(
+  (ref) => const AutoDetectBridge(),
+);
+
+/// Which kinds log themselves, and whether they can (refreshed on resume).
+final autoDetectProvider = FutureProvider<AutoDetectState>(
+  (ref) => ref.watch(autoDetectBridgeProvider).state(),
 );
 
 /// What the water tracker in the notification bar should show right now.
@@ -741,12 +757,7 @@ final rideStatusProvider = StreamProvider.autoDispose<RideStatus?>((
   Future<RideStatus?> read() async {
     final status = await tracker.status();
     if (status == null || status.running) return status;
-    await bookRide(
-      ref.read(dbProvider),
-      status,
-      ref.read(weightHistoryProvider),
-    );
-    await tracker.clear();
+    await bookStoppedRides(ref.read(dbProvider), tracker);
     return null;
   }
 
@@ -754,13 +765,42 @@ final rideStatusProvider = StreamProvider.autoDispose<RideStatus?>((
   yield* Stream.periodic(const Duration(seconds: 2)).asyncMap((_) => read());
 });
 
+Future<void> _booking = Future.value();
+
+/// Saves every ride that has stopped and isn't saved yet: the one Android
+/// holds, and any set aside when a new ride started before FITNS was
+/// opened. Runs on launch and resume too, so a ride stopped from the
+/// notification is saved without opening the Cycling page. One at a time,
+/// so a ride is never saved twice.
+Future<void> bookStoppedRides(AppDatabase db, RideTracker tracker) {
+  final next = _booking.then((_) => _bookStoppedRides(db, tracker));
+  _booking = next.catchError((Object _) {});
+  return next;
+}
+
+Future<void> _bookStoppedRides(AppDatabase db, RideTracker tracker) async {
+  final weighIns =
+      await (db.select(db.bodyEntries)
+            ..where((e) => e.metric.equalsValue(BodyMetric.weight))
+            ..orderBy([(e) => OrderingTerm.desc(e.measuredAt)]))
+          .get();
+  for (final ride in await tracker.finished()) {
+    await bookRide(db, ride, weighIns);
+    await tracker.forgetFinished(ride.startedAt);
+  }
+  final status = await tracker.status();
+  if (status == null || status.running) return;
+  await bookRide(db, status, weighIns);
+  await tracker.clear();
+}
+
 /// Saves a stopped ride, with its distance and calories worked out — unless
 /// it was already saved, or never got going (under a minute of pedalling).
 Future<void> bookRide(
   AppDatabase db,
   RideStatus ride,
   List<BodyEntryRow> weighIns,
-) async {
+) => db.transaction(() async {
   final seconds = rideMoving(ride).inSeconds;
   // Under a minute on the move, with neither pedal turns nor 100 m of GPS
   // track: it never got going.
@@ -771,17 +811,23 @@ Future<void> bookRide(
     db.bikeRides,
   )..where((r) => r.startedAt.equals(ride.startedAt))).get();
   if (existing.isNotEmpty) return;
+  final started = ride.startedAt;
+  final ended = switch (ride.stoppedAt) {
+    final stopped? when !stopped.isBefore(started) => stopped,
+    _ => started.add(rideMoving(ride)),
+  };
+  // One FITNS noticed gives way to whatever is logged for that time; one the
+  // user started is always kept.
+  if (ride.found && (await db.loggedBetween(started, ended)).isNotEmpty) return;
   final cadence = averageCadence(ride.revolutions, ride.moving.inSeconds);
   final meters = rideMeters(ride);
   final gpsKmh = ride.gpsMeters >= 50 && ride.gpsMoving.inSeconds > 0
       ? ride.gpsMeters / ride.gpsMoving.inSeconds * 3.6
       : null;
-  final started = ride.startedAt;
-  final ended = ride.stoppedAt ?? started.add(rideMoving(ride));
   await db.addBikeRide(
     BikeRidesCompanion.insert(
       startedAt: started,
-      endedAt: ended.isBefore(started) ? started.add(rideMoving(ride)) : ended,
+      endedAt: ended,
       movingSeconds: seconds,
       revolutions: ride.revolutions,
       distanceMeters: meters,
@@ -794,9 +840,10 @@ Future<void> bookRide(
       route: Value(
         ride.route.length >= 4 ? encodeRoute(pairsOf(ride.route)) : null,
       ),
+      auto: Value(ride.found),
     ),
   );
-}
+});
 
 /// Rides from the last five weeks, newest first — enough for this month
 /// and this week.

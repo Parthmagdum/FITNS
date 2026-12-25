@@ -4,6 +4,7 @@ import 'package:fitns/core/cycling/ride_tracker.dart';
 import 'package:fitns/core/units.dart';
 import 'package:fitns/data/database.dart';
 import 'package:fitns/data/providers.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -75,6 +76,7 @@ void main() {
         speedKmh: 0.0,
         maxKmh: 0.0,
         gyro: true,
+        found: false,
         route: const <double>[],
       );
       await bookRide(db, ride, const []);
@@ -102,6 +104,7 @@ void main() {
         speedKmh: 0.0,
         maxKmh: 0.0,
         gyro: true,
+        found: false,
         route: const <double>[],
       ), const []);
       expect(await db.watchBikeRidesSince(DateTime(2026)).first, hasLength(1));
@@ -127,6 +130,7 @@ void main() {
       speedKmh: 0.0,
       maxKmh: 24.0,
       gyro: true,
+      found: false,
       route: const <double>[],
     );
     expect(rideMeters(ride), 6000);
@@ -139,10 +143,141 @@ void main() {
     expect(r.kcal, 159);
   });
 
+  group('a ride FITNS noticed by itself', () {
+    late AppDatabase db;
+    final start = DateTime(2026, 12, 23, 18);
+    // As `RideService.keepDetected` hands it over.
+    final noticed = parseRideStatus({
+      'running': false,
+      'startedAt': start.millisecondsSinceEpoch,
+      'revolutions': 1500,
+      'movingMs': 20 * 60 * 1000,
+      'stoppedAt': start
+          .add(const Duration(minutes: 22))
+          .millisecondsSinceEpoch,
+      'gyro': true,
+      'found': true,
+      'route': <double>[],
+    })!;
+
+    setUp(() => db = AppDatabase(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    test('is saved, marked as such', () async {
+      await bookRide(db, noticed, const []);
+      final r = (await db.watchBikeRidesSince(start).first).single;
+      expect((r.auto, r.distanceMeters), (true, 7500));
+    });
+
+    test('gives way to a workout logged for that time', () async {
+      // An exercise bike, say.
+      final id = await db.startWorkout(now: start);
+      await db.finishWorkout(id, now: start.add(const Duration(minutes: 40)));
+      await bookRide(db, noticed, const []);
+      expect(await db.watchBikeRidesSince(start).first, isEmpty);
+    });
+  });
+
   test('speed sets the effort when GPS gave one', () {
     expect(speedMet(12), 4.0);
     expect(speedMet(20), 8.0);
     expect(rideKcal(movingSeconds: 3600, cadence: 90, kmh: 15), 280);
     expect(rideKcal(movingSeconds: 3600, cadence: 90), 665);
+  });
+
+  group('stopped rides are saved without opening the Cycling page', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('fitns/ride');
+    final calls = <String>[];
+    late List<Map<String, Object?>> finished;
+    late Map<String, Object?>? current;
+
+    Map<String, Object?> ride(DateTime start, {int turns = 1500}) => {
+      'running': false,
+      'startedAt': start.millisecondsSinceEpoch,
+      'revolutions': turns,
+      'movingMs': 20 * 60 * 1000,
+      'cadence': 0,
+      'stoppedAt': start
+          .add(const Duration(minutes: 22))
+          .millisecondsSinceEpoch,
+      'gpsOn': true,
+      'gpsFix': false,
+      'gpsMeters': 6000.0,
+      'gpsMovingMs': 21 * 60 * 1000,
+      'gpsSpeedMps': 0.0,
+      'gpsMaxMps': 8.0,
+      'gyro': true,
+      'route': <double>[18.5, 73.8, 18.51, 73.81],
+    };
+
+    setUp(() {
+      calls.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add('${call.method}${call.arguments ?? ''}');
+            switch (call.method) {
+              case 'finished':
+                return finished;
+              case 'forgetFinished':
+                finished.removeWhere((r) => r['startedAt'] == call.arguments);
+                return null;
+              case 'status':
+                return current;
+              case 'clear':
+                current = null;
+                return null;
+            }
+            return null;
+          });
+    });
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+
+    test('set-aside rides and the stopped one are saved once each', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final monday = DateTime(2026, 12, 14, 7);
+      final tuesday = DateTime(2026, 12, 15, 7);
+      final wednesday = DateTime(2026, 12, 16, 7);
+      // Monday's ride was stopped from the notification; Tuesday's ride was
+      // started from the tile before FITNS was opened, so Monday's was set
+      // aside. Tuesday's has stopped too.
+      finished = [ride(monday)];
+      current = ride(tuesday, turns: 0);
+      const tracker = RideTracker();
+      await Future.wait([
+        bookStoppedRides(db, tracker),
+        bookStoppedRides(db, tracker),
+      ]);
+      final rides = await db.watchBikeRidesSince(DateTime(2026)).first;
+      expect(rides.map((r) => r.startedAt), {monday, tuesday});
+      // Tuesday counted no pedal turns, but GPS saw 6 km: still a ride.
+      final tue = rides.firstWhere((r) => r.startedAt == tuesday);
+      expect(tue.distanceMeters, 6000);
+      expect(tue.route, isNotNull);
+      expect(finished, isEmpty);
+      expect(current, isNull);
+      expect(calls, contains('forgetFinished${monday.millisecondsSinceEpoch}'));
+
+      // A ride still running is left alone.
+      current = {...ride(wednesday), 'running': true};
+      await bookStoppedRides(db, tracker);
+      expect(await db.watchBikeRidesSince(DateTime(2026)).first, hasLength(2));
+      expect(current, isNotNull);
+    });
+
+    test('set-aside rides are read, and junk is skipped', () async {
+      finished = [
+        ride(DateTime(2026, 12, 14, 7)),
+        {'startedAt': 0},
+      ];
+      final rides = await const RideTracker().finished();
+      expect(rides, hasLength(1));
+      expect(rides.single.running, isFalse);
+      expect(rides.single.route, hasLength(4));
+    });
   });
 }

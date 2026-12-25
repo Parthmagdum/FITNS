@@ -39,11 +39,9 @@ void main() {
     final db = AppDatabase(NativeDatabase(file));
     await db.addBodyEntries(DateTime(2026, 10, 28), {BodyMetric.weight: 72500});
     if (schema < 26) {
-      for (final table in ['step_samples', 'detected_workouts', 'trips']) {
-        await db.customStatement('DROP TABLE $table');
-      }
+      await db.customStatement('DROP TABLE trips');
+      await db.customStatement('ALTER TABLE bike_rides DROP COLUMN auto');
       for (final column in [
-        'auto_workouts',
         'conectr_ai',
         'ai_answers',
         'conectr_backup',
@@ -51,7 +49,6 @@ void main() {
       ]) {
         await db.customStatement('ALTER TABLE settings DROP COLUMN $column');
       }
-      await db.customStatement('ALTER TABLE step_watermarks DROP COLUMN total');
     }
     if (schema < 25) {
       await db.customStatement('DROP TABLE moments');
@@ -367,10 +364,15 @@ void main() {
               .route,
           '_p~iF~ps|U_ulLnnqC',
         );
-        // Schema v26: workouts are noticed, but nothing is shared with
-        // CONECTR until its switches are turned on.
+        // Schema v26: rides say whether they logged themselves, and nothing
+        // is shared with CONECTR until its switches are turned on.
+        expect(
+          (await upgraded.watchBikeRidesSince(DateTime(2026)).first)
+              .single
+              .auto,
+          isFalse,
+        );
         final s26 = await upgraded.getSettings();
-        expect(s26.autoWorkouts, isTrue);
         expect(s26.conectrAi, isFalse);
         expect(s26.conectrBackup, isFalse);
         expect(s26.conectrTrips, isFalse);

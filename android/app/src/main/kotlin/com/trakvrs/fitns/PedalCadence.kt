@@ -30,7 +30,10 @@ import kotlin.math.sqrt
  *    and turns that never settled into a rhythm don't count.
  *  * Walking isn't pedalling: the step detector firing ([onStep]), the
  *    sudden jolt of a footstep on the accelerometer ([JOLT]), or a lopsided swing
- *    ([LOPSIDED]) stops counting.
+ *    ([LOPSIDED]) stops counting — unless GPS shows the bike moving faster
+ *    than anyone walks ([onSpeed]). Many phones' step detectors fire with
+ *    every pedal stroke, and rough roads jolt like footsteps, so without
+ *    that a whole ride could count no turns at all.
  *
  * Moving time is the time between counted turns, so stops at lights are
  * left out.
@@ -60,6 +63,9 @@ class PedalCadence(
     private var pendingNs = 0L
     private var lastStepNs = 0L
     private var recentSteps = 0
+
+    /** Until then GPS has the bike faster than walking pace (see [onSpeed]). */
+    private var ridingUntilNs = 0L
 
     /** The pace now, in turns a minute; 0 when not pedalling. */
     val cadence: Int
@@ -99,8 +105,19 @@ class PedalCadence(
     fun onStep(ns: Long) {
         recentSteps = if (ns - lastStepNs < STEP_WINDOW_NS) recentSteps + 1 else 1
         lastStepNs = ns
-        if (recentSteps >= 3) endRun()
+        if (recentSteps >= 3 && !riding(ns)) endRun()
     }
+
+    /**
+     * GPS read [mps] metres a second at [ns] nanoseconds since boot. Faster
+     * than walking pace, the rider is on the bike: for a few seconds,
+     * footsteps the step detector reports and road bumps don't stop the count.
+     */
+    fun onSpeed(ns: Long, mps: Double) {
+        if (mps >= RIDING_MPS) ridingUntilNs = ns + RIDING_HOLD_NS
+    }
+
+    private fun riding(ns: Long) = ns < ridingUntilNs
 
     private fun onSignal(ns: Long, s: Double, threshold: Double) {
         if (s > swingUp) swingUp = s
@@ -128,8 +145,10 @@ class PedalCadence(
     }
 
     private fun walking(ns: Long) =
-        (recentSteps >= 3 && ns - lastStepNs < STEP_WINDOW_NS) ||
-            (lastJoltNs != 0L && ns - lastJoltNs < JOLT_WINDOW_NS)
+        !riding(ns) && (
+            (recentSteps >= 3 && ns - lastStepNs < STEP_WINDOW_NS) ||
+                (lastJoltNs != 0L && ns - lastJoltNs < JOLT_WINDOW_NS)
+            )
 
     internal fun onTurn(ns: Long) {
         val gap = if (lastTurnNs == 0L) -1L else ns - lastTurnNs
@@ -204,6 +223,12 @@ class PedalCadence(
         const val JOLT_WINDOW_NS = 1_500_000_000L
 
         const val STEP_WINDOW_NS = 4_000_000_000L
+
+        /** GPS faster than this (~11 km/h) is riding, not walking. */
+        const val RIDING_MPS = 3.0
+
+        /** How long one fast GPS reading vouches for riding. */
+        const val RIDING_HOLD_NS = 5_000_000_000L
 
         /** How uneven pedalling may be (coefficient of variation). */
         const val MAX_UNEVENNESS = 0.25

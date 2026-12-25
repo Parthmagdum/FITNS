@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart' show Value;
 import 'package:fitns/core/dates.dart';
 import 'package:fitns/features/settings/settings_screen.dart'
-    show AppearanceScreen;
+    show AppearanceScreen, SettingsScreen;
 import 'package:fitns/features/workouts/active_workout_screen.dart';
 import 'package:fitns/features/cycling/cycling_screen.dart';
 import 'package:fitns/core/motion/rep_detectors.dart';
@@ -24,12 +24,90 @@ import 'app_harness.dart';
 void main() {
   testWidgets('a new install opens the setup guide, once', (tester) async {
     final db = await pumpApp(tester, setUp: false);
+    // Welcome slides to swipe or step through.
     expect(find.text('Welcome to FITNS'), findsOneWidget);
-    expect(find.text('1 of 5'), findsOneWidget);
-    for (final page in ['Your goal', 'Where you train', 'Steps', 'Reminders']) {
-      await tester.tap(find.text('Next'));
-      await settle(tester);
+    await tester.drag(
+      find.byKey(const Key('setup-slides')),
+      const Offset(-500, 0),
+    );
+    await settle(tester);
+    expect(find.text('A plan made for you'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    expect(find.text('Yours, on this phone'), findsOneWidget);
+    expect(find.text("Let's start"), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+
+    // Then one question a screen. A choice that answers it moves on.
+    expect(find.byKey(const Key('setup-progress')), findsOneWidget);
+    expect(find.text('Which units do you use?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-units-metric')));
+    await settle(tester);
+    expect(find.text('Your body'), findsOneWidget);
+    // Next waits for an answer here.
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('setup-next')))
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byKey(const Key('setup-sex-female')));
+    await settle(tester);
+    expect(find.text('When were you born?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    expect(find.text('How tall are you?'), findsOneWidget);
+    expect(find.text('170 cm'), findsOneWidget);
+    await tester.tap(find.byTooltip('More'));
+    await settle(tester);
+    expect(find.text('171 cm'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    expect(find.text('What do you weigh?'), findsOneWidget);
+    expect(find.textContaining('BMI'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('setup-activity-moderate')));
+    await settle(tester);
+    expect(find.text("What's your goal?"), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-goal-lose')));
+    await settle(tester);
+    expect(find.byKey(const Key('setup-target')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('setup-days-4')));
+    await settle(tester);
+    expect(find.text('4 days'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-next')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('setup-diet-eggetarian')));
+    await settle(tester);
+
+    // The plan they add up to, saved in one tap.
+    expect(find.text('Your daily plan'), findsOneWidget);
+    expect(find.byKey(const Key('setup-plan-kcal')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('setup-save-plan')));
+    await settle(tester);
+    final saved = (await tester.runAsync(db.getSettings))!;
+    expect(saved.sex, Sex.female);
+    expect(saved.heightMm, 1710);
+    expect(saved.activityLevel, ActivityLevel.moderate);
+    expect(saved.weightGoal, WeightGoal.lose);
+    expect(saved.trainingDaysPerWeek, 4);
+    expect(saved.dietType, DietType.eggetarian);
+    expect(saved.calorieGoal, isNotNull);
+
+    for (final page in [
+      'Where do you train?',
+      'Count your steps',
+      'Reminders',
+    ]) {
       expect(find.text(page), findsWidgets);
+      if (page != 'Reminders') {
+        await tester.tap(find.byKey(const Key('setup-next')));
+        await settle(tester);
+      }
     }
     expect(find.text('Bedtime reminder'), findsOneWidget);
     await tester.tap(find.text('Done'));
@@ -1300,13 +1378,14 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('sleep logs itself unless turned off; a tap on the big title '
-      'goes back to the top', (tester) async {
+  testWidgets('sleep logs itself unless turned off, in Settings → Sleep or '
+      'on the sleep card at any time; a tap on the big title goes back to '
+      'the top', (tester) async {
     final db = await pumpApp(tester);
     expect((await tester.runAsync(db.getSettings))!.autoSleep, isTrue);
     await openSettings(tester);
-    await openSettingsPage(tester, 'settings-activity');
-    await scrollToMiddle(tester, find.byKey(const Key('auto-sleep')));
+    await openSettingsPage(tester, 'settings-sleep');
+    expect(find.text('Track sleep automatically'), findsOneWidget);
     await tester.tap(find.byKey(const Key('auto-sleep')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.autoSleep, isFalse);
@@ -1314,6 +1393,18 @@ void main() {
     await settle(tester);
     await tester.pageBack();
     await settle(tester);
+
+    // The card on Today still has the switch, off now, and turns it back on.
+    await scrollToMiddle(tester, find.byKey(const Key('sleep-auto-switch')));
+    expect(find.text('Sleep tracking is off'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('sleep-auto-switch')));
+    await settle(tester);
+    expect((await tester.runAsync(db.getSettings))!.autoSleep, isTrue);
+    await scrollToMiddle(
+      tester,
+      find.byKey(const Key('sleep-auto-switch')),
+      up: true,
+    );
 
     await goToTab(tester, 'Food');
     final title = find.byKey(const Key('page-title')).hitTestable().first;
@@ -1897,6 +1988,37 @@ void main() {
       tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
       2,
     );
+    // Settings has its own place at the bar's end, as XPENC's More: it
+    // opens over the tabs and the tab stays as it was.
+    await tester.tap(find.byKey(const Key('tab-5')));
+    await settle(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await tester.pageBack();
+    await settle(tester);
+    expect(
+      tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
+      2,
+    );
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('with the plain tab bar too, Settings is the last item', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      seed: (db) => db.updateSettings(
+        const SettingsCompanion(
+          navStyle: Value('bar'),
+          tabBarStyle: Value('classic'),
+        ),
+      ),
+    );
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tab-5')));
+    await settle(tester);
+    expect(find.byType(SettingsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
@@ -2104,6 +2226,14 @@ void main() {
         find.descendant(of: find.byType(AppBar), matching: find.text(title)),
         findsOneWidget,
       );
+      if (key == 'settings-activity') {
+        // Walks, runs, rides and sleep that log themselves, each a switch.
+        await scrollToMiddle(tester, find.byKey(const Key('auto-cycle')));
+        for (final k in ['auto-walk', 'auto-run', 'auto-cycle']) {
+          expect(find.byKey(Key(k)), findsOneWidget);
+        }
+        expect(find.byKey(const Key('auto-detect-sleep')), findsOneWidget);
+      }
       await tester.pageBack();
       await settle(tester);
     }

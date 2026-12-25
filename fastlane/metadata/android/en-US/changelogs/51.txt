@@ -1,7 +1,6 @@
-FITNS 1.2
-- Coach: what to do now, train or eat, with a workout and food ideas
-- Walks and runs are noticed by themselves; one tap adds them
-- Today, rebuilt, with a box to log anything: "2 roti, dal, 500 ml water"
-- Three looks: Classic, Noir and Glass
-- Optional: the CONECTR app for online backups and AI suggestions, and routes from ExoMaps coloured by speed
-- Delete all data now removes rides and activities too
+Beta 0.1.39-beta.4:
+- A new, interactive first launch: one question at a time and your plan at the end
+- Settings is now in the tab bar
+- Turn automatic sleep tracking on or off any time, in Settings or on the sleep card
+- Three themes: Classic, Noir and Glass
+- Smoother breathing, freestyle, ride routes and moments

@@ -49,6 +49,12 @@ const _searchable = <_Found>[
     words: 'background battery',
   ),
   (
+    title: 'Detect automatically',
+    page: 'Steps & activity',
+    route: '/settings/activity',
+    words: 'auto automatic detect walk run running bike ride cycling sleep',
+  ),
+  (
     title: 'Rest timer alerts',
     page: 'Workouts',
     route: '/settings/workouts',
@@ -121,10 +127,10 @@ const _searchable = <_Found>[
     words: 'water drink',
   ),
   (
-    title: 'Notice walks and runs',
-    page: 'Steps & activity',
-    route: '/settings/activity',
-    words: 'auto detect automatic workout',
+    title: 'Track sleep automatically',
+    page: 'Sleep',
+    route: '/settings/sleep',
+    words: 'sleep automatic auto night bed screen',
   ),
   (
     title: 'AI suggestions',
@@ -143,12 +149,6 @@ const _searchable = <_Found>[
     page: 'CONECTR',
     route: '/settings/conectr',
     words: 'gps walk ride location speed map trips',
-  ),
-  (
-    title: 'Log sleep by itself',
-    page: 'Steps & activity',
-    route: '/settings/activity',
-    words: 'sleep automatic auto night bed screen',
   ),
   (
     title: 'Daily reminders',
@@ -387,6 +387,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               '${number.format(settings.dailyStepGoal)} steps a day'
               '${settings.allDaySteps ? ' · counting all day' : ''}',
           route: '/settings/activity',
+        ),
+        _Row(
+          key: const Key('settings-sleep'),
+          icon: Icons.bedtime_outlined,
+          title: 'Sleep',
+          subtitle: settings.autoSleep
+              ? 'Tracks itself at night'
+              : 'Tracking off · log by hand',
+          route: '/settings/sleep',
         ),
         const _Row(
           key: Key('settings-workouts'),

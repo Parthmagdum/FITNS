@@ -182,6 +182,9 @@ class RideService : Service(), SensorEventListener, LocationListener {
         val accuracy = if (location.hasAccuracy()) location.accuracy else 50f
         val doppler = if (location.hasSpeed()) location.speed.toDouble() else null
         g.onFix(location.latitude, location.longitude, accuracy, location.time, doppler)
+        // On the clock the motion sensors use, so the pedal count knows
+        // the bike is moving faster than anyone walks.
+        cadence?.onSpeed(location.elapsedRealtimeNanos, g.speedMps)
     }
 
     // Needed below API 29, where these aren't defaults.
@@ -319,6 +322,9 @@ class RideService : Service(), SensorEventListener, LocationListener {
         private fun markStarted(context: Context) {
             val p = prefs(context)
             if (!p.getBoolean("running", false)) {
+                // A ride stopped but not saved yet (FITNS wasn't opened
+                // since): keep it for Dart to save instead of wiping it.
+                keepFinished(context)
                 routeFile(context).delete()
                 p.edit().clear()
                     .putBoolean("running", true)
@@ -386,6 +392,112 @@ class RideService : Service(), SensorEventListener, LocationListener {
                 mapOf("route" to RideRoute.read(routeFile(context)))
             }
         }
+
+        /** The fields of a ride's record, as [status] sends them. */
+        private val LONGS = listOf("startedAt", "revolutions", "movingMs", "stoppedAt", "gpsMovingMs")
+        private val DOUBLES = listOf("gpsMeters", "gpsSpeedMps", "gpsMaxMps")
+        private val FLAGS = listOf("gpsOn", "gpsFix", "gyro", "found")
+
+        /** Stopped rides set aside by a new ride before Dart saved them. */
+        private const val FINISHED = "fitns_ride_finished"
+
+        /** The stopped ride in [PREFS], if any, set aside with its route. */
+        private fun keepFinished(context: Context) {
+            val ride = status(context) ?: return
+            val startedAt = ride["startedAt"] as Long
+            if (startedAt <= 0) return
+            val json = org.json.JSONObject()
+            for (key in LONGS + DOUBLES + FLAGS) json.put(key, ride[key])
+            json.put("cadence", ride["cadence"])
+            val f = context.getSharedPreferences(FINISHED, Context.MODE_PRIVATE)
+            val rides = org.json.JSONArray(f.getString("rides", "[]"))
+            // At most a few: an old one is already lost if Dart never ran.
+            if (rides.length() >= MAX_FINISHED) return
+            rides.put(json)
+            routeFile(context).renameTo(finishedRouteFile(context, startedAt))
+            f.edit().putString("rides", rides.toString()).commit()
+        }
+
+        /**
+         * A ride FITNS noticed by itself ([MotionWatch]), set aside like a
+         * stopped ride for Dart to save. No GPS: its distance comes from
+         * the pedal turns. False if the list is full.
+         */
+        fun keepDetected(
+            context: Context,
+            startedAt: Long,
+            stoppedAt: Long,
+            revolutions: Long,
+            movingMs: Long,
+            cadence: Int,
+            gyro: Boolean,
+        ): Boolean {
+            val f = context.getSharedPreferences(FINISHED, Context.MODE_PRIVATE)
+            val rides = try {
+                org.json.JSONArray(f.getString("rides", "[]"))
+            } catch (e: Exception) {
+                org.json.JSONArray()
+            }
+            if (rides.length() >= MAX_FINISHED) return false
+            val json = org.json.JSONObject()
+            for (key in LONGS) json.put(key, 0L)
+            for (key in DOUBLES) json.put(key, 0.0)
+            for (key in FLAGS) json.put(key, false)
+            json.put("startedAt", startedAt)
+                .put("stoppedAt", stoppedAt)
+                .put("revolutions", revolutions)
+                .put("movingMs", movingMs)
+                .put("cadence", cadence)
+                .put("gyro", gyro)
+                .put("found", true)
+            rides.put(json)
+            f.edit().putString("rides", rides.toString()).commit()
+            return true
+        }
+
+        /** Rides set aside by [keepFinished], oldest first, for Dart to save. */
+        fun finished(context: Context): List<Map<String, Any>> {
+            val f = context.getSharedPreferences(FINISHED, Context.MODE_PRIVATE)
+            val rides = try {
+                org.json.JSONArray(f.getString("rides", "[]"))
+            } catch (e: Exception) {
+                return emptyList()
+            }
+            return (0 until rides.length()).mapNotNull { i ->
+                val json = rides.optJSONObject(i) ?: return@mapNotNull null
+                val startedAt = json.optLong("startedAt", 0)
+                buildMap<String, Any> {
+                    for (key in LONGS) put(key, json.optLong(key, 0))
+                    for (key in DOUBLES) put(key, json.optDouble(key, 0.0))
+                    for (key in FLAGS) put(key, json.optBoolean(key, false))
+                    put("cadence", json.optInt("cadence", 0))
+                    put("running", false)
+                    put("route", RideRoute.read(finishedRouteFile(context, startedAt)))
+                }
+            }
+        }
+
+        /** Forgets a set-aside ride once Dart has saved it. */
+        fun forgetFinished(context: Context, startedAt: Long) {
+            val f = context.getSharedPreferences(FINISHED, Context.MODE_PRIVATE)
+            val rides = try {
+                org.json.JSONArray(f.getString("rides", "[]"))
+            } catch (e: Exception) {
+                org.json.JSONArray()
+            }
+            val left = org.json.JSONArray()
+            for (i in 0 until rides.length()) {
+                val json = rides.optJSONObject(i) ?: continue
+                if (json.optLong("startedAt", 0) != startedAt) left.put(json)
+            }
+            f.edit().putString("rides", left.toString()).apply()
+            finishedRouteFile(context, startedAt).delete()
+        }
+
+        private const val MAX_FINISHED = 10
+
+        private fun finishedRouteFile(context: Context, startedAt: Long) =
+            java.io.File(context.filesDir, "ride_route_$startedAt.txt")
 
         /** Forgets the stopped ride once Dart has booked it. */
         fun clear(context: Context) {

@@ -43,7 +43,25 @@ Future<String> buildFitnsSnapshot(
   final weights = await db.watchBodyEntries().first;
   final routines = await db.watchRoutines().first;
   final exercises = await db.watchExercises().first;
-  final activities = await db.select(db.activities).get();
+  // To an AI app, a bike ride is an activity like any other.
+  final activities = [
+    for (final a in await db.select(db.activities).get())
+      (
+        at: a.startedAt,
+        kind: a.kind,
+        minutes: a.minutes,
+        kcal: a.kcal,
+        meters: a.distanceMeters,
+      ),
+    for (final r in await db.select(db.bikeRides).get())
+      (
+        at: r.startedAt,
+        kind: ActivityKind.cycling,
+        minutes: (r.movingSeconds / 60).round(),
+        kcal: r.kcal,
+        meters: r.distanceMeters,
+      ),
+  ]..sort((a, b) => b.at.compareTo(a.at));
   final trips = await db.watchTrips().first;
 
   Map<String, Object?> day(DateTime d) {
@@ -118,13 +136,13 @@ Future<String> buildFitnsSnapshot(
           },
     ],
     'activities': [
-      for (final a in activities.reversed.take(40))
+      for (final a in activities.take(40))
         {
-          'date': dayKey(a.startedAt),
+          'date': dayKey(a.at),
           'kind': a.kind.name,
           'minutes': a.minutes,
           'kcal': a.kcal,
-          'distanceM': a.distanceMeters,
+          'distanceM': a.meters,
         },
     ],
     // Numbers only: never the way.
