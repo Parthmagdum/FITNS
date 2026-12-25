@@ -272,7 +272,6 @@ class AppDatabase extends _$AppDatabase {
         // Files before v14 got the rides table whole, auto included.
         if (from >= 14) await m.addColumn(bikeRides, bikeRides.auto);
         await m.createTable(trips);
-        await m.createIndex(tripsTime);
       }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
@@ -292,6 +291,17 @@ class AppDatabase extends _$AppDatabase {
           const SettingsCompanion(id: Value(1), setupDone: Value(true)),
           mode: InsertMode.insertOrIgnore,
         );
+      }
+      if (from < 26) {
+        // Rides, activities and moments came to phones that updated without
+        // their indexes. Last, when every table is there: whatever a new
+        // install has and this one doesn't.
+        final there = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index'",
+        ).map((r) => r.read<String>('name')).get();
+        for (final index in allSchemaEntities.whereType<Index>()) {
+          if (!there.contains(index.entityName)) await m.createIndex(index);
+        }
       }
     },
     beforeOpen: (details) async {

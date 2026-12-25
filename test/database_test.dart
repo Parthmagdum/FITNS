@@ -30,6 +30,22 @@ void main() {
     expect(await db.watchExercises().first, hasLength(seedExercises.length));
   });
 
+  /// Every table with its columns, and every index with what it's on.
+  Future<List<String>> structure(AppDatabase db) => db
+      .customSelect(
+        "SELECT m.type || ' ' || m.name || ': ' || group_concat(c.name) AS it "
+        'FROM sqlite_master m JOIN ('
+        "SELECT m.name AS of, c.name FROM sqlite_master m, "
+        "pragma_table_info(m.name) c WHERE m.type = 'table' "
+        'UNION ALL '
+        'SELECT m.name AS of, c.name FROM sqlite_master m, '
+        "pragma_index_info(m.name) c WHERE m.type = 'index' "
+        'ORDER BY 1, 2) c ON c.of = m.name '
+        "WHERE m.name NOT LIKE 'sqlite_%' GROUP BY m.name ORDER BY m.name",
+      )
+      .map((r) => r.read<String>('it'))
+      .get();
+
   /// A database file as an older FITNS left it: made current, then each
   /// later version's changes undone, newest first.
   Future<File> oldDatabase(int schema) async {
@@ -263,22 +279,8 @@ void main() {
         );
         final settings = await upgraded.getSettings();
         expect(settings.waterGoalMl, 2000);
-        // Every index exists, the v6 ones included.
-        final indexes = await upgraded
-            .customSelect(
-              "SELECT name FROM sqlite_master WHERE type = 'index' "
-              "AND name NOT LIKE 'sqlite_%'",
-            )
-            .map((r) => r.read<String>('name'))
-            .get();
-        expect(
-          indexes,
-          containsAll([
-            'workout_sets_item',
-            'workout_exercises_workout',
-            'food_logs_food',
-          ]),
-        );
+        // The same tables, columns and indexes as a new install.
+        expect(await structure(upgraded), await structure(db));
         await upgraded.recordStepCounter(counter: 10, bootTime: DateTime(2026));
         expect(settings.calorieGoal, isNull);
         // The new tables work.
