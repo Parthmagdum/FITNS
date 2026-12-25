@@ -226,7 +226,7 @@
     } else {
       $('release').textContent = "Today's download is " + version + ', from ' + day + ', with workouts, food, '
         + 'steps, sleep and rides. This page shows 1.2, which is nearly ready: typing what you ate, the Coach, '
-        + 'the three looks, noticed walks, ride routes and CONECTR come with it, and it installs over the top.';
+        + 'the three looks, walks that log themselves, ride routes and CONECTR come with it, and it installs over the top.';
       $('soon').textContent = 'Today that gets you ' + version + '. Version 1.2, shown here, is nearly ready.';
     }
   }).catch(function () {});
