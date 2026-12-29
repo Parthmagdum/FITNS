@@ -5,6 +5,7 @@ import '../core/dates.dart';
 import '../core/plan/plan.dart';
 import '../core/plan/training.dart';
 import '../core/steps/step_math.dart';
+import '../core/training/supersets.dart';
 import '../core/training/swaps.dart';
 import '../core/units.dart';
 import 'seed_exercises.dart';
@@ -119,6 +120,9 @@ int setVolumeGrams(WorkoutSetRow s) => (s.weightGrams ?? 0) * (s.reps ?? 0);
     BikeRides,
     Activities,
     Moments,
+    Trips,
+    Fasts,
+    RepeatFoods,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -128,7 +132,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 27;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -259,6 +263,34 @@ class AppDatabase extends _$AppDatabase {
         if (from >= 14) await m.addColumn(bikeRides, bikeRides.route);
         await m.createTable(moments);
       }
+      if (from < 26) {
+        for (final column in <GeneratedColumn>[
+          settings.conectrAi,
+          settings.aiAnswers,
+          settings.conectrBackup,
+          settings.conectrTrips,
+        ]) {
+          await m.addColumn(settings, column);
+        }
+        // Files before v14 got the rides table whole, auto included.
+        if (from >= 14) await m.addColumn(bikeRides, bikeRides.auto);
+        await m.createTable(trips);
+      }
+      if (from < 27) {
+        await m.addColumn(workoutExercises, workoutExercises.supersetGroup);
+        await m.addColumn(routineExercises, routineExercises.supersetGroup);
+        for (final column in <GeneratedColumn>[
+          settings.fastStartedAt,
+          settings.fastHours,
+          settings.voiceCues,
+        ]) {
+          await m.addColumn(settings, column);
+        }
+        await m.createTable(fasts);
+        await m.createTable(repeatFoods);
+        // A table's indexes don't come with it.
+        await m.createIndex(fastsTime);
+      }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
           settings.waterIntervalMinutes,
@@ -277,6 +309,17 @@ class AppDatabase extends _$AppDatabase {
           const SettingsCompanion(id: Value(1), setupDone: Value(true)),
           mode: InsertMode.insertOrIgnore,
         );
+      }
+      if (from < 26) {
+        // Rides, activities and moments came to phones that updated without
+        // their indexes. Last, when every table is there: whatever a new
+        // install has and this one doesn't.
+        final there = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index'",
+        ).map((r) => r.read<String>('name')).get();
+        for (final index in allSchemaEntities.whereType<Index>()) {
+          if (!there.contains(index.entityName)) await m.createIndex(index);
+        }
       }
     },
     beforeOpen: (details) async {
@@ -405,6 +448,11 @@ class AppDatabase extends _$AppDatabase {
     // Children before parents, for the foreign keys.
     for (final table in <TableInfo>[
       moments,
+      repeatFoods,
+      fasts,
+      trips,
+      bikeRides,
+      activities,
       foodLogs,
       foods,
       waterLogs,
@@ -590,6 +638,9 @@ class AppDatabase extends _$AppDatabase {
     int? id,
     required String name,
     required List<RoutineItemInput> items,
+    // Each item's superset group, in the same order; missing ones are on
+    // their own (see lib/core/training/supersets.dart).
+    List<int?> supersets = const [],
   }) => transaction(() async {
     final int routineId;
     if (id == null) {
@@ -618,6 +669,7 @@ class AppDatabase extends _$AppDatabase {
             targetSets: Value(item.targetSets),
             targetReps: Value(item.targetReps),
             restSeconds: Value(item.restSeconds),
+            supersetGroup: Value(i < supersets.length ? supersets[i] : null),
           ),
       ]);
     });
@@ -631,6 +683,35 @@ class AppDatabase extends _$AppDatabase {
     )..addColumns([max])).map((r) => r.read(max)).getSingle();
     return (value ?? -1) + 1;
   }
+
+  /// Joins exercise [itemId] of a workout to the one after it as a superset
+  /// ([linked]), or splits them. The groups of the whole workout are worked
+  /// out again from who's joined to whom, so they stay tidy.
+  Future<void> setSupersetWithNext(int itemId, {required bool linked}) =>
+      transaction(() async {
+        final item = await _item(itemId);
+        if (item == null) return;
+        final items =
+            await (select(workoutExercises)
+                  ..where((w) => w.workoutId.equals(item.workoutId))
+                  ..orderBy([
+                    (w) => OrderingTerm.asc(w.sort),
+                    (w) => OrderingTerm.asc(w.id),
+                  ]))
+                .get();
+        final index = items.indexWhere((w) => w.id == itemId);
+        if (index < 0 || index + 1 >= items.length) return;
+        final links = supersetLinks([for (final w in items) w.supersetGroup]);
+        links[index] = linked;
+        final groups = supersetGroups(links, items.length);
+        for (final (i, w) in items.indexed) {
+          // Numbered by the first exercise's id: unique in the workout.
+          final group = groups[i] == null ? null : items[groups[i]!].id;
+          if (group == w.supersetGroup) continue;
+          await (update(workoutExercises)..where((x) => x.id.equals(w.id)))
+              .write(WorkoutExercisesCompanion(supersetGroup: Value(group)));
+        }
+      });
 
   /// Workouts started from it keep their history; only the link is cleared.
   Future<void> deleteRoutine(int id) =>
@@ -705,6 +786,7 @@ class AppDatabase extends _$AppDatabase {
           targetReps: Value(entry.item.targetReps),
           restSeconds: Value(entry.item.restSeconds),
           swappedFromId: Value(chosen.id == original.id ? null : original.id),
+          supersetGroup: Value(entry.item.supersetGroup),
         ),
       );
       await _insertEmptySets(itemId, entry.item.targetSets.clamp(1, 20));
@@ -2086,6 +2168,13 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteActivity(int id) =>
       (delete(activities)..where((a) => a.id.equals(id))).go();
 
+  /// Activities started from [from] on, newest first.
+  Stream<List<ActivityRow>> watchActivitiesSince(DateTime from) =>
+      (select(activities)
+            ..where((a) => a.startedAt.isBiggerOrEqualValue(from))
+            ..orderBy([(a) => OrderingTerm.desc(a.startedAt)]))
+          .watch();
+
   /// Activities started on [day], oldest first.
   Stream<List<ActivityRow>> watchActivitiesOn(DateTime day) =>
       (select(activities)
@@ -2233,7 +2322,12 @@ class AppDatabase extends _$AppDatabase {
   /// find the meals eaten again and again.
   Future<List<FoodLogRow>> foodLogsSince(DateTime from) =>
       (select(foodLogs)
-            ..where((l) => l.day.isBiggerOrEqualValue(dayKey(from)))
+            ..where(
+              (l) =>
+                  l.day.isBiggerOrEqualValue(dayKey(from)) &
+                  // Food planned for later days isn't eaten yet.
+                  l.day.isSmallerOrEqualValue(dayKey(DateTime.now())),
+            )
             ..orderBy([(l) => OrderingTerm.asc(l.loggedAt)]))
           .get();
 
@@ -2393,6 +2487,137 @@ class AppDatabase extends _$AppDatabase {
             ]))
           .watch();
 
+  // ── Repeating food ─────────────────────────────────────────────────────────
+
+  /// Makes [log] go in by itself on [weekdays] (bit 0 Monday … bit 6
+  /// Sunday), from the next such day on — [log] is already this one's.
+  Future<int> repeatFoodLog(FoodLogRow log, {required int weekdays}) =>
+      into(repeatFoods).insert(
+        RepeatFoodsCompanion.insert(
+          name: log.name,
+          meal: log.meal,
+          weekdays: Value(weekdays),
+          foodId: Value(log.foodId),
+          servingLabel: Value(log.servingLabel),
+          servingsHundredths: Value(log.servingsHundredths),
+          kcal: log.kcal,
+          proteinTenths: Value(log.proteinTenths),
+          carbsTenths: Value(log.carbsTenths),
+          fatTenths: Value(log.fatTenths),
+          lastDay: Value(log.day),
+        ),
+      );
+
+  Stream<List<RepeatFoodRow>> watchRepeatFoods() =>
+      (select(repeatFoods)..orderBy([
+            (r) => OrderingTerm.asc(r.meal),
+            (r) => OrderingTerm.asc(r.id),
+          ]))
+          .watch();
+
+  Future<void> setRepeatWeekdays(int id, int weekdays) =>
+      (update(repeatFoods)..where((r) => r.id.equals(id))).write(
+        RepeatFoodsCompanion(weekdays: Value(weekdays)),
+      );
+
+  Future<void> deleteRepeatFood(int id) =>
+      (delete(repeatFoods)..where((r) => r.id.equals(id))).go();
+
+  /// An undo of [deleteRepeatFood].
+  Future<void> restoreRepeatFood(RepeatFoodRow row) async {
+    final food = row.foodId == null ? null : await foodById(row.foodId!);
+    await into(repeatFoods).insert(
+      food == null ? row.copyWith(foodId: const Value(null)) : row,
+      mode: InsertMode.insertOrIgnore,
+    );
+  }
+
+  /// Logs each repeating food due on [day] that hasn't gone in yet, and
+  /// returns how many did. Once a day each: deleting one that went in today
+  /// doesn't bring it back.
+  Future<int> applyRepeatFoods(DateTime day, {DateTime? now}) =>
+      transaction(() async {
+        final key = dayKey(day);
+        final bit = 1 << (day.weekday - 1);
+        var added = 0;
+        for (final r in await select(repeatFoods).get()) {
+          if (r.weekdays & bit == 0) continue;
+          if (r.lastDay != null && r.lastDay!.compareTo(key) >= 0) continue;
+          await into(foodLogs).insert(
+            FoodLogsCompanion.insert(
+              day: key,
+              meal: r.meal,
+              loggedAt: now ?? DateTime.now(),
+              foodId: Value(r.foodId),
+              name: r.name,
+              servingLabel: Value(r.servingLabel),
+              servingsHundredths: Value(r.servingsHundredths),
+              kcal: r.kcal,
+              proteinTenths: Value(r.proteinTenths),
+              carbsTenths: Value(r.carbsTenths),
+              fatTenths: Value(r.fatTenths),
+            ),
+          );
+          await (update(repeatFoods)..where((x) => x.id.equals(r.id))).write(
+            RepeatFoodsCompanion(lastDay: Value(key)),
+          );
+          added++;
+        }
+        return added;
+      });
+
+  // ── Fasting ────────────────────────────────────────────────────────────────
+
+  /// Starts a fast of [hours] at [at] (now by default).
+  Future<void> startFast({required int hours, DateTime? at}) => updateSettings(
+    SettingsCompanion(
+      fastStartedAt: Value(at ?? DateTime.now()),
+      fastHours: Value(hours),
+    ),
+  );
+
+  /// Moves the start of the fast running now — "I stopped eating at 8".
+  Future<void> moveFastStart(DateTime at) =>
+      updateSettings(SettingsCompanion(fastStartedAt: Value(at)));
+
+  /// Ends the fast running now and keeps it, unless it lasted under a
+  /// minute (started by mistake). Returns the kept fast's id.
+  Future<int?> endFast({DateTime? at}) => transaction(() async {
+    final settings = await getSettings();
+    final start = settings.fastStartedAt;
+    if (start == null) return null;
+    await updateSettings(const SettingsCompanion(fastStartedAt: Value(null)));
+    final end = at ?? DateTime.now();
+    if (end.difference(start) < const Duration(minutes: 1)) return null;
+    return into(fasts).insert(
+      FastsCompanion.insert(
+        startedAt: start,
+        endedAt: end,
+        goalHours: settings.fastHours,
+      ),
+    );
+  });
+
+  /// Takes back [endFast]: the fast runs again from its start.
+  Future<void> resumeFast(FastRow fast) => transaction(() async {
+    await deleteFast(fast.id);
+    await updateSettings(
+      SettingsCompanion(
+        fastStartedAt: Value(fast.startedAt),
+        fastHours: Value(fast.goalHours),
+      ),
+    );
+  });
+
+  Stream<List<FastRow>> watchFasts() =>
+      (select(fasts)..orderBy([(f) => OrderingTerm.desc(f.startedAt)])).watch();
+
+  Future<void> deleteFast(int id) =>
+      (delete(fasts)..where((f) => f.id.equals(id))).go();
+
+  Future<void> restoreFast(FastRow fast) =>
+      into(fasts).insert(fast, mode: InsertMode.insertOrIgnore);
+
   // ── Steps ──────────────────────────────────────────────────────────────────
 
   /// Books one reading of the step counter. [bootTime] is when the phone
@@ -2452,6 +2677,97 @@ class AppDatabase extends _$AppDatabase {
       ),
     );
   });
+
+  // ── Walks, runs and rides that log themselves ───────────────────────────
+
+  /// The latest weigh-in and the height, for calories and stride. Null for
+  /// what isn't known.
+  Future<({int? weightGrams, int? heightMm})> bodySize() async {
+    final weight =
+        await (select(bodyEntries)
+              ..where((e) => e.metric.equalsValue(BodyMetric.weight))
+              ..orderBy([(e) => OrderingTerm.desc(e.measuredAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    return (
+      weightGrams: weight?.value,
+      heightMm: (await getSettings()).heightMm,
+    );
+  }
+
+  /// The workouts, rides and activities already logged between [from] and
+  /// [to]. Two that only meet at the edge, like a walk to the bike and the
+  /// ride after it, don't count.
+  Future<List<DataClass>> loggedBetween(DateTime from, DateTime to) async {
+    const slack = Duration(minutes: 1);
+    final start = from.add(slack), end = to.subtract(slack);
+    bool overlaps(DateTime a, DateTime b) =>
+        a.isBefore(end) && b.isAfter(start);
+    final since = from.subtract(const Duration(hours: 12));
+    return [
+      for (final w in await (select(
+        workouts,
+      )..where((w) => w.startedAt.isBetweenValues(since, to))).get())
+        // One never finished counts for an hour, not for ever.
+        if (overlaps(
+          w.startedAt,
+          w.endedAt ?? w.startedAt.add(const Duration(hours: 1)),
+        ))
+          w,
+      for (final r in await (select(
+        bikeRides,
+      )..where((r) => r.startedAt.isBetweenValues(since, to))).get())
+        if (overlaps(r.startedAt, r.endedAt)) r,
+      for (final a in await (select(
+        activities,
+      )..where((a) => a.startedAt.isBetweenValues(since, to))).get())
+        if (overlaps(
+          a.startedAt,
+          a.startedAt.add(Duration(minutes: a.minutes)),
+        ))
+          a,
+    ];
+  }
+
+  // ── Trips from ExoMaps ──────────────────────────────────────────────────
+
+  Stream<List<TripRow>> watchTrips() =>
+      (select(trips)..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
+
+  Stream<TripRow?> watchTrip(String id) =>
+      (select(trips)..where((t) => t.id.equals(id))).watchSingleOrNull();
+
+  /// Saves [rows], replacing ones already here. Returns the new ones.
+  Future<List<TripRow>> saveTrips(List<TripRow> rows) => transaction(() async {
+    final known = {
+      for (final id in await (selectOnly(
+        trips,
+      )..addColumns([trips.id])).map((r) => r.read(trips.id)!).get())
+        id,
+    };
+    await batch((b) => b.insertAllOnConflictUpdate(trips, rows));
+    return [
+      for (final r in rows)
+        if (!known.contains(r.id)) r,
+    ];
+  });
+
+  /// Forgets where the user went: the trips, and the routes they gave to
+  /// rides. The rides themselves stay. (One found by FITNS has no GPS of its
+  /// own, so any route on it came from ExoMaps.)
+  Future<void> deleteTrips() => transaction(() async {
+    await delete(trips).go();
+    await (update(bikeRides)..where((r) => r.auto.equals(true))).write(
+      const BikeRidesCompanion(route: Value(null)),
+    );
+  });
+
+  Future<int> countTrips() async {
+    final n = countAll();
+    return (await (selectOnly(
+      trips,
+    )..addColumns([n])).map((r) => r.read(n)).getSingle())!;
+  }
 
   /// Health Connect's daily step totals, by `dayKey`: each day becomes the
   /// larger of the two counts, so importing never lowers one. Returns how

@@ -163,7 +163,7 @@ class WeightCard extends ConsumerWidget {
                         Text(
                           'Weight · ${relativeDay(latest.measuredAt)}',
                           style: theme.textTheme.labelLarge?.copyWith(
-                            color: Colors.white70,
+                            color: Colors.white,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -182,7 +182,7 @@ class WeightCard extends ConsumerWidget {
                                       '${formatMass(change.abs(), units)} since '
                                       '${DateFormat('d MMM').format(previous!.measuredAt)}',
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.9),
+                              color: Colors.white,
                             ),
                           ),
                       ],

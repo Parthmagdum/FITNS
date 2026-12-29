@@ -13,6 +13,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../exercises/exercise_guide_sheet.dart';
 import '../../core/training/loads.dart';
+import '../../core/training/supersets.dart';
 import '../../core/training/time_box.dart';
 import '../../data/seed_exercises.dart';
 import 'rep_profiles.dart';
@@ -21,6 +22,7 @@ import 'swap_sheet.dart';
 import 'workout_art.dart';
 import 'rest_timer.dart';
 import 'set_format.dart';
+import 'workout_voice.dart';
 
 /// Logging a workout in progress — or, opened on a finished one, editing it.
 /// Every keystroke is written straight to the database, so the app can be
@@ -80,6 +82,9 @@ class _WorkoutLog extends ConsumerWidget {
           settingsProvider.select((s) => s.valueOrNull?.defaultRestSeconds),
         ) ??
         90;
+    final groups = [for (final e in detail.entries) e.item.supersetGroup];
+    final links = supersetLinks(groups);
+    final labels = supersetLabels(groups);
 
     return PopScope(
       // However an edit is left — Done, back, a gesture — tidy it up.
@@ -154,10 +159,22 @@ class _WorkoutLog extends ConsumerWidget {
               onSelected: (value) => switch (value) {
                 'rename' => _rename(context, ref),
                 'date' => _changeDate(context, ref),
+                'voice' => db.updateSettings(
+                  SettingsCompanion(
+                    voiceCues: Value(!ref.read(voiceCuesProvider)),
+                  ),
+                ),
                 _ => _discard(context, ref),
               },
               itemBuilder: (_) => [
                 const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                if (!editing)
+                  CheckedPopupMenuItem(
+                    key: const Key('workout-voice'),
+                    value: 'voice',
+                    checked: ref.read(voiceCuesProvider),
+                    child: const Text('Voice cues'),
+                  ),
                 if (editing)
                   const PopupMenuItem(
                     value: 'date',
@@ -186,9 +203,12 @@ class _WorkoutLog extends ConsumerWidget {
                   ),
                 ),
               ),
-            for (final entry in detail.entries)
+            for (final (i, entry) in detail.entries.indexed)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                // Exercises in a superset sit closer together.
+                padding: EdgeInsets.only(
+                  bottom: links.length > i && links[i] ? 4 : 12,
+                ),
                 child: _ExerciseCard(
                   key: ValueKey(entry.item.id),
                   entry: entry,
@@ -196,6 +216,10 @@ class _WorkoutLog extends ConsumerWidget {
                   restSeconds: entry.item.restSeconds ?? defaultRest,
                   editing: editing,
                   setup: setup,
+                  superset: labels[i],
+                  restsAfterSet: restsAfter(groups, i),
+                  joinedToNext: i < links.length && links[i],
+                  hasNext: i + 1 < detail.entries.length,
                 ),
               ),
             if (detail.entries.isEmpty)
@@ -344,6 +368,10 @@ class _ExerciseCard extends ConsumerWidget {
     required this.restSeconds,
     required this.editing,
     this.setup = false,
+    this.superset,
+    this.restsAfterSet = true,
+    this.joinedToNext = false,
+    this.hasNext = false,
   });
 
   final WorkoutEntry entry;
@@ -353,6 +381,18 @@ class _ExerciseCard extends ConsumerWidget {
 
   /// Not started yet: no ticks, no sensor counting.
   final bool setup;
+
+  /// "A1", "A2" in a superset; null on its own.
+  final String? superset;
+
+  /// A set of it starts the rest — false in a superset but for its last.
+  final bool restsAfterSet;
+
+  /// In a superset with the exercise after it.
+  final bool joinedToNext;
+
+  /// There's an exercise after it to pair with.
+  final bool hasNext;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -402,8 +442,24 @@ class _ExerciseCard extends ConsumerWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                        if (superset != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Text(
+                              'SUPERSET $superset',
+                              key: Key('superset-${entry.item.id}'),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.accent,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ),
                         Text(
-                          restSeconds == 0
+                          !restsAfterSet
+                              ? '${exercise.muscle.label} · straight to the '
+                                    'next, no rest'
+                              : restSeconds == 0
                               ? exercise.muscle.label
                               : '${exercise.muscle.label} · rest '
                                     '${formatRest(restSeconds)}',
@@ -449,6 +505,13 @@ class _ExerciseCard extends ConsumerWidget {
                       await showSwapSheet(context, entry);
                       return;
                     }
+                    if (value == 'superset') {
+                      await db.setSupersetWithNext(
+                        entry.item.id,
+                        linked: !joinedToNext,
+                      );
+                      return;
+                    }
                     final messenger = ScaffoldMessenger.of(context);
                     await db.removeWorkoutExercise(entry.item.id);
                     showUndo(
@@ -467,6 +530,15 @@ class _ExerciseCard extends ConsumerWidget {
                         value: 'swap',
                         child: Text('Swap exercise'),
                       ),
+                    if (!editing && hasNext)
+                      PopupMenuItem(
+                        value: 'superset',
+                        child: Text(
+                          joinedToNext
+                              ? 'Split from the next'
+                              : 'Superset with the next',
+                        ),
+                      ),
                     const PopupMenuItem(
                       value: 'remove',
                       child: Text('Remove exercise'),
@@ -475,6 +547,8 @@ class _ExerciseCard extends ConsumerWidget {
                 ),
               ],
             ),
+            if (!editing && previous.isNotEmpty)
+              _LastTime(previous: previous, kind: exercise.kind, units: units),
             if (!editing && exercise.kind == ExerciseKind.weightReps)
               _ProgressHint(
                 entry: entry,
@@ -505,7 +579,8 @@ class _ExerciseCard extends ConsumerWidget {
                   previous: i < previous.length ? previous[i] : null,
                   above: i > 0 ? entry.sets[i - 1] : null,
                   targetReps: entry.item.targetReps,
-                  restSeconds: restSeconds,
+                  restSeconds: restsAfterSet ? restSeconds : 0,
+                  workoutId: entry.item.workoutId,
                   editing: editing,
                   setup: setup,
                 ),
@@ -520,6 +595,46 @@ class _ExerciseCard extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Last time · 12 Dec: 60 kg × 8, 60 kg × 8, 60 kg × 7" — the whole of the
+/// previous session at a glance, above the sets.
+class _LastTime extends StatelessWidget {
+  const _LastTime({
+    required this.previous,
+    required this.kind,
+    required this.units,
+  });
+
+  final List<WorkoutSetRow> previous;
+  final ExerciseKind kind;
+  final UnitSystem units;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final when = previous.map((s) => s.completedAt).nonNulls.firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 6, 8, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.history, size: 16, color: theme.muted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '${when == null ? 'Last time' : 'Last time · ${DateFormat('d MMM').format(when)}'}: '
+              '${previous.map((s) => formatSet(s, kind, units)).join(', ')}',
+              key: const Key('last-time'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -872,6 +987,7 @@ class _SetRow extends ConsumerStatefulWidget {
     required this.kind,
     required this.units,
     required this.previous,
+    required this.workoutId,
     required this.above,
     required this.targetReps,
     required this.restSeconds,
@@ -884,6 +1000,9 @@ class _SetRow extends ConsumerStatefulWidget {
   final ExerciseKind kind;
   final UnitSystem units;
   final WorkoutSetRow? previous;
+
+  /// For the voice cues: what comes after this set.
+  final int workoutId;
   final WorkoutSetRow? above;
   final int? targetReps;
   final int restSeconds;
@@ -1003,9 +1122,14 @@ class _SetRowState extends ConsumerState<_SetRow> {
       _set.workoutExerciseId,
       rest: Duration(seconds: widget.restSeconds),
     );
-    ref
-        .read(restTimerProvider.notifier)
-        .start(Duration(seconds: widget.restSeconds));
+    final rest = Duration(seconds: widget.restSeconds);
+    ref.read(restTimerProvider.notifier).start(rest);
+    await speakAfterSet(
+      ref,
+      workoutId: widget.workoutId,
+      itemId: _set.workoutExerciseId,
+      rest: rest,
+    );
   }
 
   @override

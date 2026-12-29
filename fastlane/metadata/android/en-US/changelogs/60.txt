@@ -1,0 +1,8 @@
+FITNS 1.2
+- Coach: what to do now, train or eat, with a workout and food ideas
+- Walks, runs and bike rides log themselves and show up on Today
+- Today, rebuilt, with a box to log anything: "2 roti, dal, 500 ml water"
+- Three looks: Classic, Noir and Glass
+- Moments, ride routes, freestyle and guided breathing
+- Optional: the CONECTR app for online backups, AI suggestions and routes from ExoMaps
+- Backups from older versions restore again

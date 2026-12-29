@@ -192,8 +192,8 @@ class _AiFoodScreenState extends ConsumerState<AiFoodScreen> {
                 backgroundColor: theme.accent,
                 child: Text(
                   '$n',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: theme.onAccent,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),

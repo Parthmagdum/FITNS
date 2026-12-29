@@ -10,6 +10,7 @@ import '../../data/food_library.dart' show foodEmoji;
 import '../../data/pictures.dart';
 import '../../data/providers.dart';
 import 'nutrition.dart';
+import 'repeat_foods.dart';
 
 Future<T?> _sheet<T>(BuildContext context, Widget child) =>
     showModalBottomSheet<T>(
@@ -681,6 +682,26 @@ class _FoodLogSheetState extends ConsumerState<_FoodLogSheet> {
     if (mounted) Navigator.pop(context);
   }
 
+  /// The same food goes in by itself on the days picked — the same chai
+  /// every morning.
+  Future<void> _repeat() async {
+    final db = ref.read(dbProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final mask = await pickWeekdays(context);
+    if (mask == null) return;
+    final log = widget.log.copyWith(meal: _meal);
+    final id = await db.repeatFoodLog(log, weekdays: mask);
+    // Made from an earlier day's log: today's may be due already.
+    await db.applyRepeatFoods(ref.read(todayProvider));
+    if (mounted) navigator.pop();
+    showUndo(
+      messenger,
+      '${log.name} repeats · ${weekdaysLabel(mask)}',
+      () => db.deleteRepeatFood(id),
+    );
+  }
+
   Future<void> _delete() async {
     final db = ref.read(dbProvider);
     final log = widget.log;
@@ -719,6 +740,13 @@ class _FoodLogSheetState extends ConsumerState<_FoodLogSheet> {
         _MealPicker(value: _meal, onChanged: (m) => setState(() => _meal = m)),
         const SizedBox(height: 20),
         FilledButton(onPressed: _save, child: const Text('Save')),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('food-log-repeat'),
+          onPressed: _repeat,
+          icon: const Icon(Icons.repeat_rounded),
+          label: const Text('Repeat on other days'),
+        ),
         const SizedBox(height: 8),
         TextButton(
           style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),

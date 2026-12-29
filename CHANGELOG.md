@@ -1,5 +1,79 @@
 # Changelog
 
+## 1.3.0-beta.1 — 2026-12-29 (beta)
+
+**Fasting, voice cues, supersets, weight forecast and repeating food**
+
+- **Fasting timer**: start a 12:12 to 24-hour fast from the Food page.
+  A ring shows the time gone and left, Today shows it while you fast,
+  and a notification says when the hours are done. The Fasting page
+  moves the start ("I last ate at 8"), keeps every fast, and counts
+  your streak, average and longest.
+- **Voice cues**: turn on in Settings → Workouts, or from a workout's
+  ⋮ menu. FITNS says the rest and your next set, "10 seconds" before
+  the rest ends, and each kilometre with your time and pace on a ride.
+  It uses the phone's own voice, offline, and music goes quiet while it
+  speaks.
+- **Supersets**: in a workout's ⋮ menu, "Superset with the next" pairs
+  exercises as A1, A2. You do a set of each in turn and rest only after
+  the last. Routines keep supersets too.
+- **Last time**: each exercise shows your whole previous session and
+  its date above the sets.
+- **Weight forecast**: the Body trend says when you'll reach your goal
+  at your recent pace and on your plan, with the next few kilos and
+  their dates. A sudden jump gets a calm note that it's water, not fat.
+- **Plan ahead and repeat food**: the Food page goes up to 14 days ahead,
+  and planned food counts once the day comes. Any logged food can repeat
+  by itself every day, on weekdays, or on the days you pick.
+
+## 1.2.0 — 2026-12-25
+
+**A coach, three looks, and your AI apps can log for you**
+
+- **Coach**, a new tab. One thing worth doing now (train, eat, walk, take
+  it easy or sleep) and why, how ready you are for a hard session, a
+  workout that suits today, and food that fits what's left of your day and
+  your diet. Worked out on the phone from what you've logged.
+- **Today, rebuilt**: what's waiting for a yes or no comes first, then the
+  coach's call, then a box to log anything ("2 roti, dal, 500 ml water,
+  slept 7h"), your day in numbers and a workout to do next.
+- **What logged itself is on Today**: walks, runs and bike rides FITNS
+  found are listed for a day under "Logged by itself". The cross takes out
+  one that wasn't a workout.
+- **Three looks, as in XPENC**: Classic, Noir and Glass. Classic and Noir
+  come in light and dark; Glass is black. They replace the older themes and
+  Glass's wallpapers, and your old choice moves to the nearest one. Fonts
+  and accent colours stay.
+- **CONECTR** (Settings → CONECTR): FITNS still has no internet access, but
+  ExoSynk's companion app can go online for it. Three switches, all off
+  until you turn them on:
+  - **AI suggestions**: tell Claude, ChatGPT or Gemini "I had ice cream" and
+    it turns up on Today. One tap adds it, for the day you said it: there,
+    or on CONECTR's notification. Nothing is logged until you say yes.
+  - **Back up online**: a fresh backup each time you leave FITNS, and
+    restoring it on another phone.
+  - **Routes from ExoMaps**: walks and rides you record there log themselves
+    here, drawn and coloured by speed, with how fast you were in each area.
+    The way you went stays on the phone.
+
+  This needs a CONECTR that knows FITNS, and an ExoMaps that shares its
+  trips; the page says so if yours doesn't yet.
+- **From the betas, now stable**: walks, runs and bike rides that log
+  themselves, Moments, ride routes, freestyle, guided breathing, the new
+  first launch, a Sleep page in Settings, Settings at the end of the tab
+  bar, and rides that count every pedal turn.
+- Fixed: a backup made by an older FITNS could be refused as damaged. They
+  all restore now.
+- Fixed: **Delete all data** left bike rides, their routes and logged
+  activities behind. It removes everything now.
+- Fixed: a walk or run found while FITNS was closed counted its calories for
+  70 kg, whatever you weigh.
+- Fixed: a ride or a freestyle session you started could count twice when
+  the same time had already logged itself. Yours is the one that stays.
+- Fixed: white text on bright accent colours was hard to read in the dark.
+- Fixed: with large text or on a small phone, the weekly check-in's buttons
+  ran off the edge and Today's title slid under the calories burned.
+
 ## 0.1.41-beta.1 — 2026-12-23 (beta)
 
 **Walks, runs and bike rides log themselves**

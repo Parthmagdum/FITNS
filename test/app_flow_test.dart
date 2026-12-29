@@ -1,236 +1,27 @@
-import 'package:fitns/core/widgets/faded_art.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
-import 'package:drift/native.dart';
 import 'package:fitns/core/dates.dart';
-import 'package:fitns/core/sleep/auto_sleep.dart';
 import 'package:fitns/features/settings/settings_screen.dart'
     show AppearanceScreen, SettingsScreen;
 import 'package:fitns/features/workouts/active_workout_screen.dart';
 import 'package:fitns/features/cycling/cycling_screen.dart';
-import 'package:fitns/app.dart';
-import 'package:fitns/core/motion/motion_sensors.dart';
 import 'package:fitns/core/motion/rep_detectors.dart';
-import 'package:fitns/core/platform/document_files.dart';
 import 'package:fitns/core/routing/floating_tab_bar.dart';
-import 'package:fitns/core/theme/accent.dart';
-import 'package:fitns/core/theme/glass.dart';
+import 'package:fitns/core/theme/app_theme.dart';
 import 'package:fitns/core/steps/step_sensor.dart';
+import 'package:fitns/core/widgets/faded_art.dart';
 import 'package:fitns/data/database.dart';
-import 'package:fitns/data/providers.dart';
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-class FakeStepSensor extends StepSensor {
-  const FakeStepSensor(this._status);
-
-  final StepSensorStatus _status;
-
-  @override
-  Future<StepSensorStatus> status() async => _status;
-
-  @override
-  Future<StepSensorStatus> requestPermission() async => _status;
-
-  @override
-  Stream<StepReading> readings() => const Stream.empty();
-
-  @override
-  Future<void> setBackgroundCounting(bool on) async {}
-
-  @override
-  Future<List<StepReading>> drainLog() async => const [];
-}
-
-/// Sensors the test drives by hand.
-/// Android's file pickers, replaced by one remembered file.
-class FakeDocumentFiles extends DocumentFiles {
-  String? saved;
-  String? savedName;
-
-  @override
-  Future<bool> saveText({
-    required String name,
-    required String content,
-    String mime = 'application/json',
-  }) async {
-    savedName = name;
-    saved = content;
-    return true;
-  }
-
-  @override
-  Future<String?> openText() async => saved;
-}
-
-class FakeMotionSensors extends MotionSensors {
-  final samples$ = StreamController<MotionSample>.broadcast();
-  bool screenOn = false;
-
-  @override
-  Future<MotionAvailability> availability() async =>
-      const MotionAvailability(accelerometer: true, proximity: true);
-
-  @override
-  Stream<MotionSample> samples(MotionSensorKind kind) => samples$.stream;
-
-  @override
-  Future<void> keepScreenOn(bool on) async => screenOn = on;
-}
-
-/// The app has running clocks (workout timer, rest timer), so the tree never
-/// "settles" — pump a fixed number of frames instead, letting the database
-/// work happen in real async between them.
-Future<void> settle(WidgetTester tester) async {
-  // 10 × 100 ms outlasts any page transition.
-  for (var i = 0; i < 10; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 5)),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
-/// Scrolls [finder] into the middle of the screen, clear of the bars at
-/// either edge, so a tap lands on it.
-/// The page's own list: the first scrollable that scrolls up and down —
-/// not the sideways tab pager, nor one inside a field.
-Finder get pageScrollable => find
-    .byWidgetPredicate(
-      (w) =>
-          w is Scrollable &&
-          axisDirectionToAxis(w.axisDirection) == Axis.vertical,
-    )
-    .first;
-
-Future<void> scrollToMiddle(
-  WidgetTester tester,
-  Finder finder, {
-  bool up = false,
-}) async {
-  // The page's own list — the first scrollable — not one inside a field.
-  await tester.scrollUntilVisible(
-    finder,
-    up ? -200 : 200,
-    scrollable: pageScrollable,
-  );
-  unawaited(Scrollable.ensureVisible(tester.element(finder), alignment: 0.5));
-  await settle(tester);
-}
-
-/// Opens [tab] the way a user does: a tap on the tab bar, or with the FITNS
-/// button, a tap on it and then the tab in its sheet.
-/// Settings' first card: Themes & appearance.
-Future<void> openAppearance(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('appearance')));
-  await settle(tester);
-}
-
-Future<void> goToTab(WidgetTester tester, String tab) async {
-  // With the tab bar on (a new install), the bar.
-  if (find.byKey(const Key('quick-add')).evaluate().isEmpty) {
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('tab-bar')),
-        matching: find.text(tab),
-      ),
-    );
-    await settle(tester);
-    return;
-  }
-  await tester.tap(find.byKey(const Key('quick-add')));
-  await settle(tester);
-  await tester.tap(find.text(tab).last);
-  await settle(tester);
-}
-
-/// Settings isn't a tab: the gear at the top of Today opens it.
-Future<void> openSettings(WidgetTester tester) async {
-  await goToTab(tester, 'Today');
-  // The gear is in the page's header: back to the top for it.
-  await scrollToMiddle(
-    tester,
-    find.byKey(const Key('today-settings')),
-    up: true,
-  );
-  await tester.tap(find.byKey(const Key('today-settings')));
-  await settle(tester);
-}
-
-/// A topic on the Settings page, by its key (`settings-data`, …).
-Future<void> openSettingsPage(
-  WidgetTester tester,
-  String key, {
-  bool up = false,
-}) async {
-  // From the top of the page, then down to it.
-  await tester.drag(pageScrollable, const Offset(0, 3000));
-  await settle(tester);
-  await scrollToMiddle(tester, find.byKey(Key(key)), up: up);
-  await tester.tap(find.byKey(Key(key)));
-  await settle(tester);
-}
-
-Future<void> unmount(WidgetTester tester) async {
-  await tester.pumpWidget(const SizedBox());
-  await tester.pump(const Duration(seconds: 1));
-}
+import 'app_harness.dart';
 
 void main() {
-  Future<AppDatabase> pumpApp(
-    WidgetTester tester, {
-    StepSensorStatus steps = StepSensorStatus.granted,
-    MotionSensors motion = const MotionSensors(),
-    DocumentFiles files = const DocumentFiles(),
-    Future<void> Function(AppDatabase db)? seed,
-    bool setUp = true,
-  }) async {
-    // A typical phone: 360 × 780 dp.
-    tester.view.physicalSize = const Size(1080, 2340);
-    tester.view.devicePixelRatio = 3.0;
-    addTearDown(tester.view.reset);
-
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    // Most tests start past the first-launch guide.
-    if (setUp) {
-      await tester.runAsync(
-        () => db.updateSettings(
-          const SettingsCompanion(
-            setupDone: Value(true),
-            tipsSeen: Value(true),
-            swipeHintDone: Value(true),
-            holdHintDone: Value(true),
-            // Most of these drive the FITNS button; the tab bar (the
-            // default) has its own tests.
-            navStyle: Value('button'),
-          ),
-        ),
-      );
-    }
-    if (seed != null) await tester.runAsync(() => seed(db));
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          dbProvider.overrideWithValue(db),
-          stepSensorProvider.overrideWithValue(FakeStepSensor(steps)),
-          screenBreaksProvider.overrideWithValue(const _NoScreenBreaks()),
-          motionSensorsProvider.overrideWithValue(motion),
-          documentFilesProvider.overrideWithValue(files),
-        ],
-        child: const FitnsApp(),
-      ),
-    );
-    await settle(tester);
-    return db;
-  }
-
   testWidgets('a new install opens the setup guide, once', (tester) async {
     final db = await pumpApp(tester, setUp: false);
     // Welcome slides to swipe or step through.
@@ -431,8 +222,7 @@ void main() {
       expect(find.text(action), findsOneWidget);
     }
 
-    await scrollToMiddle(tester, find.text('Start workout'));
-    await tester.tap(find.text('Start workout'));
+    await tester.tap(find.text('Workout'));
     await settle(tester);
     expect(find.text('Add an exercise to start logging.'), findsOneWidget);
 
@@ -1368,24 +1158,19 @@ void main() {
     await openAppearance(tester);
     await tester.tap(find.byKey(const Key('theme-glass')));
     await settle(tester);
-    expect((await tester.runAsync(db.getSettings))!.themeMode, 'glass');
-    await tester.scrollUntilVisible(
-      find.textContaining('Liquid Glass'),
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(AppearanceScreen),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(find.textContaining('Liquid Glass'), findsOneWidget);
+    expect((await tester.runAsync(db.getSettings))!.themeMode, 'glass:light');
+    expect(find.text(AppStyle.glass.blurb), findsOneWidget);
+    // Always on black: there's no light or dark to pick.
+    expect(find.byKey(const Key('theme-mode')), findsNothing);
+    final page = Theme.of(tester.element(find.byType(AppearanceScreen)));
+    expect(page.brightness, Brightness.dark);
+    expect(page.scaffoldBackgroundColor, Colors.black);
     await tester.pageBack();
     await settle(tester);
     await tester.pageBack();
     await settle(tester);
 
-    for (final tab in ['Today', 'Workouts', 'Food', 'Body']) {
+    for (final tab in ['Today', 'Workouts', 'Food', 'Body', 'Coach']) {
       await goToTab(tester, tab);
       await settle(tester);
     }
@@ -1516,11 +1301,11 @@ void main() {
     final button = tester.getCenter(find.byKey(const Key('quick-add')));
     expect(button.dx, greaterThan(300));
     expect(button.dy, greaterThan(700));
-    // The last page on the outer ring, a little above straight left: Body.
+    // The last page on the outer ring, a little above straight left: Coach.
     await holdAndSlide(tester, const Offset(-236, -63));
     expect(
       tester.widget<PageView>(find.byType(PageView)).controller!.page!.round(),
-      3,
+      4,
     );
     // The innermost bubble, straight up: Start workout.
     await holdAndSlide(tester, const Offset(-4, -100));
@@ -1637,8 +1422,8 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('new themes and fonts are picked in Appearance; the dream '
-      'body and the sleep card show up', (tester) async {
+  testWidgets('looks, light or dark and fonts are picked in Appearance; the '
+      'dream body and the sleep card show up', (tester) async {
     final db = await pumpApp(tester);
     // Today: the sleep card offers to track by itself (no tracker in tests).
     await scrollToMiddle(
@@ -1656,7 +1441,12 @@ void main() {
     await openAppearance(tester);
     await tester.tap(find.byKey(const Key('theme-noir')));
     await settle(tester);
-    await tester.tap(find.byKey(const Key('theme-mode-dark')));
+    expect((await tester.runAsync(db.getSettings))!.themeMode, 'noir:light');
+    TextStyle? body() => Theme.of(
+      tester.element(find.byType(AppearanceScreen)),
+    ).textTheme.bodyMedium;
+    expect(body()!.fontFamily, 'Manrope');
+    await tester.tap(find.text('Dark'));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.themeMode, 'noir:dark');
     final list = find
@@ -1673,6 +1463,8 @@ void main() {
     await tester.tap(find.byKey(const Key('font-outfit')));
     await settle(tester);
     expect((await tester.runAsync(db.getSettings))!.fontFamily, 'outfit');
+    // A font picked by hand wins over the look's own.
+    expect(body()!.fontFamily, AppFont.outfit.family);
     expect(
       Theme.of(tester.element(find.byType(AppearanceScreen))).brightness,
       Brightness.dark,
@@ -1789,6 +1581,24 @@ void main() {
     await settle(tester);
     expect(find.byKey(const Key('first-run-tips')), findsNothing);
     expect((await tester.runAsync(db.getSettings))!.tipsSeen, isTrue);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('the first tip names every page you can swipe to', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      seed: (db) =>
+          db.updateSettings(const SettingsCompanion(tipsSeen: Value(false))),
+    );
+    final tip = tester
+        .widget<Text>(find.textContaining('Swipe left or right'))
+        .data!;
+    for (final page in ['Today', 'Workouts', 'Food', 'Body', 'Coach']) {
+      expect(tip, contains(page));
+    }
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
@@ -2076,8 +1886,13 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Today opens with the day at a glance', (tester) async {
+  testWidgets('Today has the day at a glance, under what to do next', (
+    tester,
+  ) async {
     await pumpApp(tester);
+    expect(find.byKey(const Key('coach-hero')), findsOneWidget);
+    expect(find.byKey(const Key('quick-log')), findsOneWidget);
+    await scrollToMiddle(tester, find.byKey(const Key('glance-workouts')));
     for (final key in [
       'glance-steps',
       'glance-food',
@@ -2193,7 +2008,7 @@ void main() {
     );
     // Settings has its own place at the bar's end, as XPENC's More: it
     // opens over the tabs and the tab stays as it was.
-    await tester.tap(find.byKey(const Key('tab-4')));
+    await tester.tap(find.byKey(const Key('tab-5')));
     await settle(tester);
     expect(find.byType(SettingsScreen), findsOneWidget);
     await tester.pageBack();
@@ -2219,53 +2034,42 @@ void main() {
       ),
     );
     expect(find.byType(NavigationBar), findsOneWidget);
-    await tester.tap(find.byKey(const Key('tab-4')));
+    await tester.tap(find.byKey(const Key('tab-5')));
     await settle(tester);
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
 
-  testWidgets('Glass sits on a wallpaper, Aurora first; picking Ocean makes '
-      'it dark glass, and a dropped wallpaper falls back to its nearest', (
+  testWidgets('a theme from before the three looks opens as the closest one', (
     tester,
   ) async {
     final db = await pumpApp(
       tester,
       seed: (db) => db.updateSettings(
         const SettingsCompanion(
-          themeMode: Value('glass'),
+          themeMode: Value('midnight'),
           navStyle: Value('bar'),
         ),
       ),
     );
-    BuildContext page() => tester.element(find.byType(FloatingTabBar));
-    expect(AppSurface.of(page()).backdrop, GlassBackdrop.aurora);
-    expect(Theme.of(page()).brightness, Brightness.light);
-    expect(find.byType(GlassWallpaper), findsWidgets);
-    await openSettings(tester);
-    await openAppearance(tester);
-    await scrollToMiddle(tester, find.byKey(const Key('glass-bg-ocean')));
-    await tester.tap(find.byKey(const Key('glass-bg-ocean')));
-    await settle(tester);
-    expect((await tester.runAsync(db.getSettings))!.glassBackdrop, 'ocean');
-    // XPENC's six only: FITNS's own (Lava and the rest) are gone.
-    expect(find.byKey(const Key('glass-bg-lava')), findsNothing);
-    await tester.pageBack();
-    await settle(tester);
-    await tester.pageBack();
-    await settle(tester);
-    expect(AppSurface.of(page()).backdrop, GlassBackdrop.ocean);
-    expect(Theme.of(page()).brightness, Brightness.dark);
-    // A Lava saved by an older version comes back as Nebula, still dark.
+    ThemeData theme() => Theme.of(tester.element(find.byType(FloatingTabBar)));
+    expect(theme().brightness, Brightness.dark);
+    expect(theme().extension<AppLook>()!.style, AppStyle.classic);
+
+    // Whichever wallpaper Glass had, it's on black now.
     await tester.runAsync(
       () => db.updateSettings(
-        const SettingsCompanion(glassBackdrop: Value('lava')),
+        const SettingsCompanion(
+          themeMode: Value('glass'),
+          glassBackdrop: Value('aurora'),
+        ),
       ),
     );
     await settle(tester);
-    expect(AppSurface.of(page()).backdrop, GlassBackdrop.nebula);
-    expect(Theme.of(page()).brightness, Brightness.dark);
+    expect(theme().extension<AppLook>()!.style, AppStyle.glass);
+    expect(theme().brightness, Brightness.dark);
+    expect(theme().scaffoldBackgroundColor, Colors.black);
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
@@ -2325,20 +2129,18 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('under Glass a tab page has a glass header; with the floating '
-      'bar, the page\'s button sits above it', (tester) async {
+  testWidgets('under Glass, with the floating bar, a page\'s button sits '
+      'above it', (tester) async {
     await pumpApp(
       tester,
       seed: (db) => db.updateSettings(
         const SettingsCompanion(
           themeMode: Value('glass'),
           navStyle: Value('bar'),
-          glassBackdrop: Value('ocean'),
         ),
       ),
     );
     await goToTab(tester, 'Body');
-    expect(find.byType(GlassWallpaper), findsWidgets);
     // Scrolled: the title rides into the bar, nothing breaks.
     await tester.drag(
       find.byType(CustomScrollView).last,
@@ -2652,19 +2454,18 @@ void main() {
   });
 
   testWidgets('the gear on Today opens Settings, whose first card holds '
-      'every theme: Classic, Noir and Glass', (tester) async {
+      'the three looks', (tester) async {
     final db = await pumpApp(tester);
     await tester.tap(find.byKey(const Key('today-settings')));
     await settle(tester);
     await openAppearance(tester);
     expect(find.text('Themes & appearance'), findsOneWidget);
-    for (final style in ['classic', 'noir', 'glass']) {
-      expect(find.byKey(Key('theme-$style')), findsOneWidget);
+    for (final look in AppStyle.values) {
+      expect(find.byKey(Key('theme-${look.name}')), findsOneWidget);
     }
-    expect(find.byKey(const Key('theme-midnight')), findsNothing);
-    await tester.tap(find.byKey(const Key('theme-mode-dark')));
+    await tester.tap(find.text('Dark'));
     await settle(tester);
-    expect((await tester.runAsync(db.getSettings))!.themeMode, 'dark');
+    expect((await tester.runAsync(db.getSettings))!.themeMode, 'classic:dark');
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
@@ -2782,16 +2583,164 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
-}
 
-/// No Android in tests: nothing sees the screen, so sleep can't track
-/// itself yet.
-class _NoScreenBreaks extends ScreenBreaks {
-  const _NoScreenBreaks();
+  testWidgets('a fast starts from the Food page, shows on Today, and ends', (
+    tester,
+  ) async {
+    final db = await pumpApp(tester);
+    await goToTab(tester, 'Food');
+    await settle(tester);
+    await scrollToMiddle(tester, find.byKey(const Key('fast-start')));
+    await tester.tap(find.byKey(const Key('fast-start')));
+    await settle(tester);
+    // The first time, a word of care before fasting.
+    expect(find.textContaining('Skip fasting if'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fast-18')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('fast-go')));
+    await settle(tester);
+    final s = (await tester.runAsync(db.getSettings))!;
+    expect(s.fastStartedAt, isNotNull);
+    expect(s.fastHours, 18);
+    expect(find.byKey(const Key('fast-elapsed')), findsOneWidget);
 
-  @override
-  Future<List<ScreenBreak>> drain() async => const [];
+    await goToTab(tester, 'Today');
+    await settle(tester);
+    await scrollToMiddle(tester, find.byKey(const Key('fast-end')));
+    expect(find.text('18:6'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fast-end')));
+    await settle(tester);
+    // Ended within a minute: a mistake, not a fast to keep.
+    expect(find.text('Fast cancelled'), findsOneWidget);
+    expect((await tester.runAsync(db.getSettings))!.fastStartedAt, isNull);
+    expect(find.byKey(const Key('fast-end')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
 
-  @override
-  Future<SleepTracking> status() async => (usageAccess: false, service: false);
+  testWidgets('food is planned ahead, and a logged food repeats by itself', (
+    tester,
+  ) async {
+    final db = await pumpApp(
+      tester,
+      seed: (db) => db.quickAddFood(
+        day: DateTime.now(),
+        meal: Meal.breakfast,
+        kcal: 120,
+        name: 'Masala chai',
+      ),
+    );
+    await goToTab(tester, 'Food');
+    await settle(tester);
+
+    // Repeat today's chai on every day.
+    await scrollToMiddle(tester, find.text('Masala chai'));
+    await tester.tap(find.text('Masala chai'));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('food-log-repeat')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('weekdays-ok')));
+    await settle(tester);
+    expect(
+      find.textContaining('Masala chai repeats · Every day'),
+      findsOneWidget,
+    );
+    final repeats = (await tester.runAsync(() => db.watchRepeatFoods().first))!;
+    expect(repeats.single.name, 'Masala chai');
+    // Already in today: not logged twice.
+    final today = (await tester.runAsync(
+      () => db.watchFoodLogs(DateTime.now()).first,
+    ))!;
+    expect(today, hasLength(1));
+
+    // Tomorrow: a plan, with no water to log.
+    await scrollToMiddle(tester, find.byTooltip('Next day'), up: true);
+    await tester.tap(find.byTooltip('Next day'));
+    await settle(tester);
+    expect(find.text('Tomorrow'), findsOneWidget);
+    expect(find.byKey(const Key('food-planned-note')), findsOneWidget);
+    expect(find.byKey(const Key('repeat-foods-card')), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, '250 ml'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('a superset shows A1 and A2, and only the last one rests', (
+    tester,
+  ) async {
+    late int workoutId;
+    await pumpApp(
+      tester,
+      seed: (db) async {
+        final ids = [
+          for (final key in ['bench_press_bb', 'bent_over_row_bb'])
+            (await (db.select(
+              db.exercises,
+            )..where((e) => e.seedKey.equals(key))).getSingle()).id,
+        ];
+        final routine = await db.saveRoutine(
+          name: 'Push pull',
+          items: [
+            for (final id in ids)
+              (exerciseId: id, targetSets: 2, targetReps: 8, restSeconds: 90),
+          ],
+          supersets: [0, 0],
+        );
+        workoutId = await db.startWorkout(routineId: routine);
+        await db.beginWorkout(workoutId);
+      },
+    );
+    unawaited(
+      GoRouter.of(
+        tester.element(find.byType(PageView)),
+      ).push<void>('/workout/$workoutId/log'),
+    );
+    await settle(tester);
+    expect(find.text('SUPERSET A1'), findsOneWidget);
+    expect(
+      find.textContaining('straight to the next, no rest'),
+      findsOneWidget,
+    );
+    await scrollToMiddle(tester, find.text('SUPERSET A2'));
+    expect(find.text('SUPERSET A2'), findsOneWidget);
+    expect(find.textContaining('rest 1 min 30 s'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('the weight trend says when the goal is reached, and calms a '
+      'sudden jump', (tester) async {
+    final today = startOfDay(DateTime.now());
+    await pumpApp(
+      tester,
+      seed: (db) async {
+        await db.updateSettings(
+          const SettingsCompanion(
+            weightGoal: Value(WeightGoal.lose),
+            targetWeightGrams: Value(75000),
+            weeklyChangeGrams: Value(500),
+          ),
+        );
+        for (var d = 28; d >= 2; d -= 2) {
+          await db.addBodyEntries(today.subtract(Duration(days: d)), {
+            BodyMetric.weight: 80000 - (28 - d) * 70,
+          });
+        }
+        // Yesterday's dinner was salty.
+        await db.addBodyEntries(today, {BodyMetric.weight: 79400});
+      },
+    );
+    await goToTab(tester, 'Body');
+    await settle(tester);
+    await scrollToMiddle(tester, find.byKey(const Key('weight-forecast')));
+    expect(
+      find.textContaining('At this pace you reach 75 kg around'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('On your plan (0.5 kg a week)'), findsOneWidget);
+    expect(find.byKey(const Key('weight-water-note')), findsOneWidget);
+    expect(find.textContaining('too fast to be fat'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
 }

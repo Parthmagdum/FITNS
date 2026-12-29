@@ -78,7 +78,7 @@ void main() {
       run(at(19), 20, 3200),
       walk(at(17, 10), 15, 1400), // during the ride
       walk(at(12, 20), 15, 1500), // during the swim
-    ], weightGrams: 70000);
+    ]);
     expect(saved.map((b) => b.start), [at(8), at(19)]);
     final logged = await db.watchActivitiesOn(day).first;
     final auto = logged.where((a) => isAutoNote(a.note)).toList();
@@ -91,6 +91,43 @@ void main() {
     // The same walk sent again: it overlaps itself, so nothing new.
     await bookDetected(db, [walk(at(8), 25, 2600)]);
     expect(await db.watchActivitiesOn(day).first, hasLength(3));
+  });
+
+  test('a walk to the bike and the ride after it both count', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    // Start ride tapped in the walk's last minute.
+    await db.addBikeRide(
+      BikeRidesCompanion.insert(
+        startedAt: at(8, 11).add(const Duration(seconds: 20)),
+        endedAt: at(8, 40),
+        movingSeconds: 1600,
+        revolutions: 1800,
+        distanceMeters: 8000,
+        kcal: 200,
+      ),
+    );
+    expect(await bookDetected(db, [walk(at(8), 12, 1200)]), hasLength(1));
+  });
+
+  test('a workout left open from the night before hides nothing', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.startWorkout(now: at(0, 30));
+    expect(await bookDetected(db, [walk(at(8), 25, 2600)]), hasLength(1));
+  });
+
+  test('calories follow the latest weigh-in', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.addBodyEntries(at(6), {BodyMetric.weight: 60000});
+    await db.addBodyEntries(at(7), {BodyMetric.weight: 100000});
+    final r = run(at(19), 30, 4800);
+    await bookDetected(db, [r]);
+    expect(
+      (await db.watchActivitiesOn(day).first).single.kcal,
+      extraKcal(r, weightGrams: 100000),
+    );
   });
 
   test('not over a workout either', () async {

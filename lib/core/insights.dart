@@ -122,6 +122,80 @@ List<WeighIn> movingAverage(List<WeighIn> weighIns, {int days = 7}) {
 int _mean(List<int> values) =>
     (values.fold(0, (a, b) => a + b) / values.length).round();
 
+/// When the weight [from] reaches [target], going [gramsPerWeek] (negative
+/// to lose) from [now]. Null when it's heading the other way, barely
+/// moving (under 50 g a week), already there, or over two years out — no
+/// date worth showing.
+DateTime? reachDate({
+  required int from,
+  required int target,
+  required double gramsPerWeek,
+  required DateTime now,
+}) {
+  final remaining = target - from;
+  if (remaining == 0 || gramsPerWeek.abs() < 50) return null;
+  if (remaining.sign != gramsPerWeek.sign) return null;
+  final days = remaining / gramsPerWeek * 7;
+  if (days > 730) return null;
+  return now.add(Duration(minutes: (days * 1440).round()));
+}
+
+/// The next few whole steps of [step] grams (a kilo, or a pound) on the way
+/// from [from] to [target], each with when it's reached at [gramsPerWeek] —
+/// "69 kg around 4 Feb". At most [count]; empty when [reachDate] would be
+/// null.
+List<({int grams, DateTime at})> weightMilestones({
+  required int from,
+  required int target,
+  required double gramsPerWeek,
+  required DateTime now,
+  int step = 1000,
+  int count = 3,
+}) {
+  if (reachDate(
+        from: from,
+        target: target,
+        gramsPerWeek: gramsPerWeek,
+        now: now,
+      ) ==
+      null) {
+    return const [];
+  }
+  final down = target < from;
+  final result = <({int grams, DateTime at})>[];
+  // The first whole step past where it is now, then one step at a time.
+  var next = down
+      ? ((from - 1) ~/ step) * step
+      : ((from + step) ~/ step) * step;
+  while (result.length < count && (down ? next > target : next < target)) {
+    final at = reachDate(
+      from: from,
+      target: next,
+      gramsPerWeek: gramsPerWeek,
+      now: now,
+    );
+    if (at == null) break;
+    result.add((grams: next, at: at));
+    next += down ? -step : step;
+  }
+  return result;
+}
+
+/// A sudden jump between the last two weigh-ins — more than a kilo, or 1.5%,
+/// within 3 days — is water, salt or a big meal, not fat or muscle: a body
+/// can't gain or lose fat that fast. Returns the change in grams, or null
+/// when there's nothing to calm down about.
+int? waterJump(List<WeighIn> weighIns) {
+  if (weighIns.length < 2) return null;
+  final sorted = [...weighIns]..sort((a, b) => a.at.compareTo(b.at));
+  final last = sorted.last;
+  final before = sorted[sorted.length - 2];
+  if (last.at.difference(before.at) > const Duration(days: 3)) return null;
+  final change = last.grams - before.grams;
+  final limit = math.max(1000, (before.grams * 0.015).round());
+  return change.abs() > limit ? change : null;
+}
+
 // ── Strength ────────────────────────────────────────────────────────────────
 
 /// Estimated one-rep max (Epley), in grams. Zero for an unloaded set.

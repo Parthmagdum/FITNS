@@ -100,81 +100,51 @@ int extraKcal(DetectedBout bout, {int? weightGrams, int? heightMm}) {
   return math.max(0, (total - steps).round());
 }
 
-/// Metres covered: a running stride is about 0.65 × height, a walking one
-/// about 0.415 × height.
-int boutMeters(DetectedBout bout, {int? heightMm}) {
-  final h = (heightMm ?? defaultHeightMm) / 1000;
-  final stride = bout.kind == ActivityKind.running ? h * 0.65 : h * 0.415;
-  return (bout.steps * stride).round();
-}
+/// A step's length in metres: running about 0.65 × height, walking about
+/// 0.415 × height.
+double _stride(ActivityKind kind, int? heightMm) =>
+    (heightMm ?? defaultHeightMm) /
+    1000 *
+    (kind == ActivityKind.running ? 0.65 : 0.415);
+
+/// Metres covered on [bout].
+int boutMeters(DetectedBout bout, {int? heightMm}) =>
+    (bout.steps * _stride(bout.kind, heightMm)).round();
+
+/// About how many steps [meters] took, walking or running.
+int stepsIn(int meters, ActivityKind kind, {int? heightMm}) =>
+    (meters / _stride(kind, heightMm)).round();
 
 /// Saves [bouts] as activities, unless something else is already logged
 /// at that time — an activity, a bike ride or a workout (a treadmill run
 /// logged by hand, say) — so nothing counts twice. Returns those saved.
 Future<List<DetectedBout>> bookDetected(
   AppDatabase db,
-  List<DetectedBout> bouts, {
-  int? weightGrams,
-  int? heightMm,
-}) async {
+  List<DetectedBout> bouts,
+) => db.transaction(() async {
   final saved = <DetectedBout>[];
+  final body = await db.bodySize();
   for (final b in bouts) {
     if (!b.end.isAfter(b.start)) continue;
-    bool overlaps(DateTime s, DateTime e) =>
-        s.isBefore(b.end) && e.isAfter(b.start);
-    final activities =
-        await (db.select(db.activities)..where(
-              (a) => a.startedAt.isBetweenValues(
-                b.start.subtract(const Duration(hours: 12)),
-                b.end,
-              ),
-            ))
-            .get();
-    if (activities.any(
-      (a) =>
-          overlaps(a.startedAt, a.startedAt.add(Duration(minutes: a.minutes))),
-    )) {
-      continue;
-    }
-    final rides =
-        await (db.select(db.bikeRides)..where(
-              (r) => r.startedAt.isBetweenValues(
-                b.start.subtract(const Duration(hours: 12)),
-                b.end,
-              ),
-            ))
-            .get();
-    if (rides.any((r) => overlaps(r.startedAt, r.endedAt))) continue;
-    final workouts =
-        await (db.select(db.workouts)..where(
-              (w) => w.startedAt.isBetweenValues(
-                b.start.subtract(const Duration(hours: 4)),
-                b.end,
-              ),
-            ))
-            .get();
-    if (workouts.any(
-      (w) => overlaps(
-        w.startedAt,
-        w.endedAt ?? w.startedAt.add(const Duration(hours: 1)),
-      ),
-    )) {
-      continue;
-    }
+    if ((await db.loggedBetween(b.start, b.end)).isNotEmpty) continue;
     await db.addActivity(
       ActivitiesCompanion.insert(
         startedAt: b.start,
         kind: b.kind,
         minutes: math.max(1, b.end.difference(b.start).inMinutes),
-        kcal: extraKcal(b, weightGrams: weightGrams, heightMm: heightMm),
-        distanceMeters: Value(boutMeters(b, heightMm: heightMm)),
+        kcal: extraKcal(
+          b,
+          weightGrams: body.weightGrams,
+          heightMm: body.heightMm,
+        ),
+        distanceMeters: Value(boutMeters(b, heightMm: body.heightMm)),
         note: Value(autoNote(b.steps)),
       ),
     );
     saved.add(b);
   }
   return saved;
-}
+});
 
 /// The Dart end of `AutoDetect.kt`, on the step channel.
 class AutoDetectBridge {

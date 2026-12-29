@@ -6,14 +6,15 @@ import '../../data/database.dart';
 import '../dates.dart';
 import '../motivation/motivation.dart';
 
-/// One repeating reminder: daily at [minute] past midnight, or weekly on
-/// [weekday] (1 = Monday … 7 = Sunday).
+/// One reminder: daily at [minute] past midnight, weekly on [weekday]
+/// (1 = Monday … 7 = Sunday) — or just once, at [at], when that is set.
 typedef ReminderSpec = ({
   int id,
   String title,
   String text,
   int minute,
   int? weekday,
+  DateTime? at,
 });
 
 /// The choices for how often the water reminder repeats, in minutes.
@@ -67,6 +68,7 @@ List<ReminderSpec> remindersFor(SettingRow settings) => [
           text: workoutNudge(settings.weightGoal, day).text,
           minute: minute,
           weekday: day,
+          at: null,
         ),
   if (settings.waterReminders)
     for (final (i, minute) in waterReminderTimes(
@@ -80,6 +82,7 @@ List<ReminderSpec> remindersFor(SettingRow settings) => [
         text: 'A glass now keeps you on pace for your goal.',
         minute: minute,
         weekday: null,
+        at: null,
       ),
   if (settings.mealReminders)
     for (final MapEntry(key: meal, value: minute) in mealReminderTimes.entries)
@@ -89,6 +92,7 @@ List<ReminderSpec> remindersFor(SettingRow settings) => [
         text: "Two taps now, and today's calories stay right.",
         minute: minute,
         weekday: null,
+        at: null,
       ),
   if (settings.weighInReminderMinute case final minute?)
     (
@@ -97,6 +101,7 @@ List<ReminderSpec> remindersFor(SettingRow settings) => [
       text: 'Step on the scale before breakfast — it keeps your plan on track.',
       minute: minute,
       weekday: settings.weighInReminderWeekday,
+      at: null,
     ),
   if (settings.bedtimeReminderMinute case final minute?)
     (
@@ -105,6 +110,17 @@ List<ReminderSpec> remindersFor(SettingRow settings) => [
       text: 'Screens off soon: a good night is part of the training.',
       minute: minute,
       weekday: null,
+      at: null,
+    ),
+  // The fast running now is done: once, at its end.
+  if (settings.fastStartedAt case final start?)
+    (
+      id: 600,
+      title: 'Fast complete 🎉',
+      text: '${settings.fastHours} hours done. End it in FITNS when you eat.',
+      minute: 0,
+      weekday: null,
+      at: start.add(Duration(hours: settings.fastHours)),
     ),
 ];
 
@@ -129,6 +145,7 @@ class Reminders {
               'hour': r.minute ~/ 60,
               'minute': r.minute % 60,
               'weekday': r.weekday,
+              'at': r.at?.millisecondsSinceEpoch,
             },
         ]),
       );

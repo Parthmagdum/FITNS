@@ -185,6 +185,21 @@ class RideService : Service(), SensorEventListener, LocationListener {
         // On the clock the motion sensors use, so the pedal count knows
         // the bike is moving faster than anyone walks.
         cadence?.onSpeed(location.elapsedRealtimeNanos, g.speedMps)
+        announceKilometre(g)
+    }
+
+    /**
+     * With voice cues on, each whole kilometre is said out loud — distance,
+     * riding time and pace — so the rider needn't look at the phone. The
+     * last one said is kept with the ride, so a restart doesn't repeat it.
+     */
+    private fun announceKilometre(g: RideGps) {
+        val km = (g.meters / 1000).toInt()
+        val p = prefs(this)
+        if (km <= p.getInt("spokenKm", 0)) return
+        p.edit().putInt("spokenKm", km).apply()
+        if (!Voice.enabled(this)) return
+        Voice.say(this, kilometreCue(km, g.movingMs))
     }
 
     // Needed below API 29, where these aren't defaults.
@@ -396,7 +411,7 @@ class RideService : Service(), SensorEventListener, LocationListener {
         /** The fields of a ride's record, as [status] sends them. */
         private val LONGS = listOf("startedAt", "revolutions", "movingMs", "stoppedAt", "gpsMovingMs")
         private val DOUBLES = listOf("gpsMeters", "gpsSpeedMps", "gpsMaxMps")
-        private val FLAGS = listOf("gpsOn", "gpsFix", "gyro")
+        private val FLAGS = listOf("gpsOn", "gpsFix", "gyro", "found")
 
         /** Stopped rides set aside by a new ride before Dart saved them. */
         private const val FINISHED = "fitns_ride_finished"
@@ -449,6 +464,7 @@ class RideService : Service(), SensorEventListener, LocationListener {
                 .put("movingMs", movingMs)
                 .put("cadence", cadence)
                 .put("gyro", gyro)
+                .put("found", true)
             rides.put(json)
             f.edit().putString("rides", rides.toString()).commit()
             return true
@@ -505,6 +521,19 @@ class RideService : Service(), SensorEventListener, LocationListener {
                 p.edit().clear().apply()
                 routeFile(context).delete()
             }
+        }
+
+        /** "3 kilometres. 12 minutes. Pace 4 minutes 5 per kilometre." */
+        fun kilometreCue(km: Int, movingMs: Long): String {
+            val distance = if (km == 1) "1 kilometre" else "$km kilometres"
+            val minutes = movingMs / 60_000
+            val time = if (minutes == 1L) "1 minute" else "$minutes minutes"
+            val pace = movingMs / 1000 / km.coerceAtLeast(1)
+            val paceMin = pace / 60
+            val paceSec = pace % 60
+            val paceText = (if (paceMin == 1L) "1 minute" else "$paceMin minutes") +
+                if (paceSec == 0L) "" else " $paceSec"
+            return "$distance. $time. Pace $paceText per kilometre."
         }
 
         /** Where the running ride's GPS points are kept (see [RideRoute]). */

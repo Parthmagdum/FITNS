@@ -40,6 +40,8 @@ one rolling pre-release**. Nothing to tag.
   the same build with `--dart-define=FITNS_SEP=on`, which gives it its own
   app id, `com.trakvrs.fitns.beta`, and the name **FITNS Beta**, so it
   installs next to the stable app with its own data. Tagged `beta-sep`.
+  CONECTR only talks to `com.trakvrs.fitns`, so online backups, AI
+  suggestions and ExoMaps' routes don't work in this one.
 
 `<version>` is `pubspec.yaml`'s version without its `-beta.N` part. The
 build number is `pubspec.yaml`'s plus the workflow's run number, so every

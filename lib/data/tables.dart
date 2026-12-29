@@ -194,8 +194,9 @@ enum ActivityLevel {
 class Settings extends Table {
   IntColumn get id => integer().withDefault(const Constant(1))();
 
-  /// `system`, `light` or `dark` — a [ThemeMode] name — or `glass`, the
-  /// Liquid Glass look (always dark).
+  /// The look and its mode, as `StyleChoice.stored`: `classic:light`,
+  /// `noir:system`, `glass:dark`. Older values (`light`, `glass`, `forest`…)
+  /// are still read.
   TextColumn get themeMode => text().withDefault(const Constant('light'))();
 
   TextColumn get unitSystem =>
@@ -378,7 +379,8 @@ class Settings extends Table {
   /// Whether the hold menu also offers the pages (Go to).
   BoolColumn get holdTabs => boolean().withDefault(const Constant(true))();
 
-  /// What Glass sits on: a [GlassBackdrop] name.
+  /// What Glass sat on: a wallpaper's name. Unused since Glass is
+  /// always black, as in XPENC; kept so nobody's pick is lost.
   TextColumn get glassBackdrop =>
       text().withDefault(const Constant('aurora'))();
 
@@ -389,10 +391,39 @@ class Settings extends Table {
   /// The accent colour, an `AccentColor` name. Schema v20.
   TextColumn get accentColor => text().withDefault(const Constant('orange'))();
 
+  // ── Fasting & voice (schema v27) ───────────────────────────────────────────
+
+  /// When the fast running now began; null when not fasting.
+  DateTimeColumn get fastStartedAt => dateTime().nullable()();
+
+  /// How long a fast is meant to last: 16 for 16:8, and so on.
+  IntColumn get fastHours => integer().withDefault(const Constant(16))();
+
+  /// Spoken cues: the rest and the next set in a workout, each kilometre on
+  /// a ride. Uses the phone's own text-to-speech; no internet.
+  BoolColumn get voiceCues => boolean().withDefault(const Constant(false))();
+
   /// The songs imported for workouts, as JSON: `[{"uri": …, "title": …}]`.
   /// Links to files on this phone, so they're left out of backups.
   /// Schema v12.
   TextColumn get musicTracks => text().nullable()();
+
+  /// Hand CONECTR a summary for the user's AI apps, and show what they
+  /// suggest. Off until turned on: it leaves the phone through CONECTR.
+  /// Schema v26, like the rest of this group.
+  BoolColumn get conectrAi => boolean().withDefault(const Constant(false))();
+
+  /// What was said to AI suggestions (id → applied, rejected or failed), as
+  /// JSON: one already answered never comes back, even if CONECTR was away
+  /// when the answer was given. Only the latest are kept.
+  TextColumn get aiAnswers => text().withDefault(const Constant('{}'))();
+
+  /// Keep a backup in Download/BACKUP FITNS for CONECTR to sync.
+  BoolColumn get conectrBackup =>
+      boolean().withDefault(const Constant(false))();
+
+  /// Bring walks and rides recorded in ExoMaps over, through CONECTR.
+  BoolColumn get conectrTrips => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -452,6 +483,10 @@ class RoutineExercises extends Table {
 
   /// Null → [Settings.defaultRestSeconds].
   IntColumn get restSeconds => integer().nullable()();
+
+  /// Exercises sharing a group are a superset: done one after another, with
+  /// the rest only after the last of them. Null: on its own. Schema v27.
+  IntColumn get supersetGroup => integer().nullable()();
 }
 
 /// One session. [endedAt] null means it is still in progress — there is at
@@ -519,6 +554,10 @@ class WorkoutExercises extends Table {
   @ReferenceName('swappedInWorkoutExercises')
   IntColumn get swappedFromId =>
       integer().nullable().references(Exercises, #id)();
+
+  /// Exercises sharing a group are a superset: a set of each in turn, and
+  /// the rest only after the last of them. Null: on its own. Schema v27.
+  IntColumn get supersetGroup => integer().nullable()();
 }
 
 /// A logged set. Which of [reps]/[weightGrams]/[durationSeconds] are used
@@ -774,6 +813,10 @@ class BikeRides extends Table {
   /// `core/cycling/route.dart`). Null without GPS, and for rides saved before
   /// schema v25.
   TextColumn get route => text().nullable()();
+
+  /// Logged by itself: noticed from the pedalling, or recorded in ExoMaps.
+  /// Schema v26.
+  BoolColumn get auto => boolean().withDefault(const Constant(false))();
 }
 
 /// Kinds of activity logged by hand, with their typical effort in METs
@@ -844,4 +887,74 @@ class Moments extends Table {
     #id,
     onDelete: KeyAction.setNull,
   )();
+}
+
+/// A walk, run or ride recorded with GPS in ExoMaps and handed over by
+/// CONECTR: the way it went, and how fast at each point. Schema v26.
+@DataClassName('TripRow')
+@TableIndex(name: 'trips_time', columns: {#startedAt})
+class Trips extends Table {
+  /// ExoMaps' own id, so bringing trips over again changes nothing.
+  TextColumn get id => text()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime()();
+  TextColumn get kind => textEnum<ActivityKind>()();
+  IntColumn get distanceMeters => integer()();
+  IntColumn get movingSeconds => integer()();
+
+  /// Tenths of a km/h.
+  IntColumn get topSpeed => integer()();
+
+  /// `[[lat, lon, km/h, seconds from the start], …]` as JSON. The last two
+  /// are missing from a trip recorded before ExoMaps kept them.
+  TextColumn get track => text()();
+
+  /// The user's own places along the way, `[{name, lat, lon}, …]` as JSON,
+  /// to name the areas with.
+  TextColumn get places => text().withDefault(const Constant('[]'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A fast that's over: from [startedAt] to [endedAt], meant to last
+/// [goalHours]. The one running now lives in [Settings.fastStartedAt].
+/// Schema v27.
+@DataClassName('FastRow')
+@TableIndex(name: 'fasts_time', columns: {#startedAt})
+class Fasts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime()();
+  IntColumn get goalHours => integer()();
+}
+
+/// A food logged by itself on the days picked — the same chai every
+/// morning. Its numbers are copied from the log it was made from, like a
+/// log's own. Schema v27.
+@DataClassName('RepeatFoodRow')
+class RepeatFoods extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get meal => textEnum<Meal>()();
+
+  /// Days it goes in: bit 0 Monday … bit 6 Sunday.
+  IntColumn get weekdays => integer().withDefault(const Constant(0x7f))();
+
+  IntColumn get foodId => integer().nullable().references(
+    Foods,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get servingLabel => text().nullable()();
+  IntColumn get servingsHundredths => integer().nullable()();
+  IntColumn get kcal => integer()();
+  IntColumn get proteinTenths => integer().withDefault(const Constant(0))();
+  IntColumn get carbsTenths => integer().withDefault(const Constant(0))();
+  IntColumn get fatTenths => integer().withDefault(const Constant(0))();
+
+  /// The last day (a `dayKey`) it was logged on — so it goes in once a day,
+  /// and not again after being deleted that day.
+  TextColumn get lastDay => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }

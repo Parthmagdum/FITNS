@@ -30,6 +30,22 @@ void main() {
     expect(await db.watchExercises().first, hasLength(seedExercises.length));
   });
 
+  /// Every table with its columns, and every index with what it's on.
+  Future<List<String>> structure(AppDatabase db) => db
+      .customSelect(
+        "SELECT m.type || ' ' || m.name || ': ' || group_concat(c.name) AS it "
+        'FROM sqlite_master m JOIN ('
+        "SELECT m.name AS of, c.name FROM sqlite_master m, "
+        "pragma_table_info(m.name) c WHERE m.type = 'table' "
+        'UNION ALL '
+        'SELECT m.name AS of, c.name FROM sqlite_master m, '
+        "pragma_index_info(m.name) c WHERE m.type = 'index' "
+        'ORDER BY 1, 2) c ON c.of = m.name '
+        "WHERE m.name NOT LIKE 'sqlite_%' GROUP BY m.name ORDER BY m.name",
+      )
+      .map((r) => r.read<String>('it'))
+      .get();
+
   /// A database file as an older FITNS left it: made current, then each
   /// later version's changes undone, newest first.
   Future<File> oldDatabase(int schema) async {
@@ -38,6 +54,30 @@ void main() {
     final file = File('${dir.path}/fitns.db');
     final db = AppDatabase(NativeDatabase(file));
     await db.addBodyEntries(DateTime(2026, 10, 28), {BodyMetric.weight: 72500});
+    if (schema < 27) {
+      await db.customStatement('DROP TABLE fasts');
+      await db.customStatement('DROP TABLE repeat_foods');
+      for (final table in ['workout_exercises', 'routine_exercises']) {
+        await db.customStatement(
+          'ALTER TABLE $table DROP COLUMN superset_group',
+        );
+      }
+      for (final column in ['fast_started_at', 'fast_hours', 'voice_cues']) {
+        await db.customStatement('ALTER TABLE settings DROP COLUMN $column');
+      }
+    }
+    if (schema < 26) {
+      await db.customStatement('DROP TABLE trips');
+      await db.customStatement('ALTER TABLE bike_rides DROP COLUMN auto');
+      for (final column in [
+        'conectr_ai',
+        'ai_answers',
+        'conectr_backup',
+        'conectr_trips',
+      ]) {
+        await db.customStatement('ALTER TABLE settings DROP COLUMN $column');
+      }
+    }
     if (schema < 25) {
       await db.customStatement('DROP TABLE moments');
       await db.customStatement('ALTER TABLE bike_rides DROP COLUMN route');
@@ -236,6 +276,8 @@ void main() {
     (22, '0.1.35'),
     (23, '0.1.36'),
     (24, '1.0.0'),
+    (25, '1.1.0'),
+    (26, '1.2.0'),
   ]) {
     test(
       'a $release database (schema $schema) upgrades and keeps its data',
@@ -250,22 +292,8 @@ void main() {
         );
         final settings = await upgraded.getSettings();
         expect(settings.waterGoalMl, 2000);
-        // Every index exists, the v6 ones included.
-        final indexes = await upgraded
-            .customSelect(
-              "SELECT name FROM sqlite_master WHERE type = 'index' "
-              "AND name NOT LIKE 'sqlite_%'",
-            )
-            .map((r) => r.read<String>('name'))
-            .get();
-        expect(
-          indexes,
-          containsAll([
-            'workout_sets_item',
-            'workout_exercises_workout',
-            'food_logs_food',
-          ]),
-        );
+        // The same tables, columns and indexes as a new install.
+        expect(await structure(upgraded), await structure(db));
         await upgraded.recordStepCounter(counter: 10, bootTime: DateTime(2026));
         expect(settings.calorieGoal, isNull);
         // The new tables work.
@@ -351,6 +379,41 @@ void main() {
               .route,
           '_p~iF~ps|U_ulLnnqC',
         );
+        // Schema v26: rides say whether they logged themselves, and nothing
+        // is shared with CONECTR until its switches are turned on.
+        expect(
+          (await upgraded.watchBikeRidesSince(DateTime(2026)).first)
+              .single
+              .auto,
+          isFalse,
+        );
+        final s26 = await upgraded.getSettings();
+        expect(s26.conectrAi, isFalse);
+        expect(s26.conectrBackup, isFalse);
+        expect(s26.conectrTrips, isFalse);
+        await upgraded
+            .into(upgraded.trips)
+            .insert(
+              TripsCompanion.insert(
+                id: 't1',
+                startedAt: DateTime(2026, 12, 20, 7),
+                endedAt: DateTime(2026, 12, 20, 8),
+                kind: ActivityKind.cycling,
+                distanceMeters: 14000,
+                movingSeconds: 3000,
+                topSpeed: 312,
+                track: '[]',
+              ),
+            );
+        expect(await upgraded.select(upgraded.trips).get(), hasLength(1));
+        // Schema v27: fasting, repeating food, supersets and voice cues.
+        final s27 = await upgraded.getSettings();
+        expect(s27.fastHours, 16);
+        expect(s27.voiceCues, isFalse);
+        await upgraded.startFast(hours: 16, at: DateTime(2026, 12, 20, 20));
+        await upgraded.endFast(at: DateTime(2026, 12, 21, 12));
+        expect(await upgraded.watchFasts().first, hasLength(1));
+        expect(await upgraded.watchRepeatFoods().first, isEmpty);
       },
     );
   }

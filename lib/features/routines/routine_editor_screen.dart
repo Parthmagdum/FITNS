@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/training/supersets.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
@@ -12,12 +13,21 @@ import '../workouts/workout_art.dart';
 
 /// One exercise line while the routine is being edited.
 class _Item {
-  _Item(this.exercise, {this.sets = 3, this.reps, this.rest});
+  _Item(
+    this.exercise, {
+    this.sets = 3,
+    this.reps,
+    this.rest,
+    this.withNext = false,
+  });
 
   final ExerciseRow exercise;
   int sets;
   int? reps;
   int? rest;
+
+  /// In a superset with whatever exercise comes after it.
+  bool withNext;
 
   /// Survives reordering — the exercise alone can appear twice.
   final key = UniqueKey();
@@ -55,13 +65,17 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       _loading = false;
       if (detail == null) return;
       _name.text = detail.routine.name;
+      final links = supersetLinks([
+        for (final i in detail.items) i.item.supersetGroup,
+      ]);
       _items.addAll([
-        for (final i in detail.items)
+        for (final (n, i) in detail.items.indexed)
           _Item(
             i.exercise,
             sets: i.item.targetSets,
             reps: i.item.targetReps,
             rest: i.item.restSeconds,
+            withNext: n < links.length && links[n],
           ),
       ]);
     });
@@ -119,6 +133,10 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                 restSeconds: i.rest,
               ),
           ],
+          supersets: supersetGroups([
+            for (final (n, i) in _items.indexed)
+              if (n + 1 < _items.length) i.withNext,
+          ], _items.length),
         );
     if (mounted) context.pop();
   }
@@ -215,6 +233,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                   child: _ItemCard(
                     item: _items[i],
                     index: i,
+                    isLast: i == _items.length - 1,
                     defaultRest: defaultRest,
                     onChanged: _changed,
                     onRemove: () => setState(() {
@@ -233,6 +252,7 @@ class _ItemCard extends StatefulWidget {
   const _ItemCard({
     required this.item,
     required this.index,
+    required this.isLast,
     required this.defaultRest,
     required this.onChanged,
     required this.onRemove,
@@ -240,6 +260,10 @@ class _ItemCard extends StatefulWidget {
 
   final _Item item;
   final int index;
+
+  /// Nothing after it to pair with.
+  final bool isLast;
+
   final int defaultRest;
   final VoidCallback onChanged;
   final VoidCallback onRemove;
@@ -359,8 +383,11 @@ class _ItemCardState extends State<_ItemCard> {
                     child: DropdownButtonFormField<int?>(
                       initialValue: item.rest,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Rest',
+                      decoration: InputDecoration(
+                        // In a superset, rest only comes after the last.
+                        labelText: item.withNext && !widget.isLast
+                            ? 'Rest (after the superset)'
+                            : 'Rest',
                         isDense: true,
                       ),
                       items: [
@@ -385,6 +412,23 @@ class _ItemCardState extends State<_ItemCard> {
                 ],
               ),
             ),
+            if (!widget.isLast)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilterChip(
+                    key: Key('routine-superset-${widget.index}'),
+                    avatar: const Icon(Icons.link, size: 18),
+                    label: const Text('Superset with the next'),
+                    selected: item.withNext,
+                    onSelected: (on) {
+                      setState(() => item.withNext = on);
+                      widget.onChanged();
+                    },
+                  ),
+                ),
+              ),
           ],
         ),
       ),

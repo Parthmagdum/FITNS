@@ -247,8 +247,8 @@ class _BreathingScreenState extends ConsumerState<BreathingScreen>
                               shape: BoxShape.circle,
                               gradient: RadialGradient(
                                 colors: [
-                                  theme.accent.withValues(alpha: 0.85),
-                                  theme.accent.withValues(alpha: 0.35),
+                                  theme.accentOnWhite.withValues(alpha: 0.85),
+                                  theme.accentOnWhite.withValues(alpha: 0.35),
                                 ],
                               ),
                             ),

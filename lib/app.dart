@@ -12,8 +12,9 @@ import 'core/platform/home_widget.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/launch_reveal.dart';
 import 'core/theme/app_theme.dart';
-import 'core/theme/look.dart';
 import 'data/providers.dart';
+import 'features/coach/coach_data.dart';
+import 'features/coach/waiting_cards.dart' show addAccepted;
 import 'features/steps/steps_card.dart';
 
 class FitnsApp extends ConsumerStatefulWidget {
@@ -31,13 +32,17 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startSteps();
-      _bookRides();
       _syncHealth();
       final water = ref.read(waterBarProvider);
       water.listen(onLogged: _drainWater, onOpen: _openPage);
       _drainWater();
       _autoSleep();
-      _autoActivities();
+      ref
+          .read(conectrProvider)
+          .listen(() => ref.read(aiSuggestionsProvider.notifier).reload());
+      _catchUp();
+      _addAccepted();
+      _repeatFoods();
       water.takeOpen().then((page) {
         if (page != null) _openPage(page);
       });
@@ -84,6 +89,8 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Leaving FITNS: today's backup, for CONECTR to pick up.
+    if (state == AppLifecycleState.paused) _backUp();
     if (state != AppLifecycleState.resumed) return;
     // Opened on a new day: move "today" on so step counts follow.
     final today = startOfDay(DateTime.now());
@@ -92,15 +99,23 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     }
     // Permissions may have been granted or revoked in system settings.
     _startSteps();
-    _bookRides();
     ref.invalidate(restAlertStatusProvider);
     _syncHealth();
     _drainWater();
     _autoSleep();
-    _autoActivities();
+    _catchUp();
+    _addAccepted();
+    _repeatFoods();
     // Usage access may have just been allowed.
     ref.invalidate(sleepTrackingProvider);
     ref.invalidate(autoDetectProvider);
+  }
+
+  /// Logs today's repeating foods — the same chai every morning — once the
+  /// day has come.
+  Future<void> _repeatFoods() async {
+    if (!mounted) return;
+    await ref.read(dbProvider).applyRepeatFoods(ref.read(todayProvider));
   }
 
   var _sleeping = false;
@@ -121,45 +136,32 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     }
   }
 
-  var _detecting = false;
+  /// What happened while FITNS was closed: rides, walks and runs to log,
+  /// and what CONECTR has.
+  void _catchUp() {
+    _bookRides();
+    _autoActivities();
+    _syncConectr();
+  }
 
   /// Saves the walks and runs the phone found while FITNS was closed.
   Future<void> _autoActivities() async {
-    if (_detecting || !mounted) return;
-    _detecting = true;
+    if (!mounted) return;
     try {
-      final found = await ref.read(autoDetectBridgeProvider).drain();
-      if (found.isEmpty || !mounted) return;
       final db = ref.read(dbProvider);
-      final weights = ref.read(weightHistoryProvider);
-      final settings = await db.getSettings();
-      await bookDetected(
-        db,
-        found,
-        weightGrams: weights.isEmpty ? null : weights.first.value,
-        heightMm: settings.heightMm,
-      );
+      await bookDetected(db, await ref.read(autoDetectBridgeProvider).drain());
     } catch (_) {
       // Already taken from Android: lost only if saving failed, rare.
-    } finally {
-      _detecting = false;
     }
   }
 
   /// The look picked in Settings, for a phone in light or dark mode.
-  ThemeData _theme(WidgetRef ref, Brightness brightness) {
-    final accent = ref.watch(accentProvider);
-    final font = ref.watch(fontProvider);
-    if (ref.watch(glassThemeProvider)) {
-      return AppTheme.glass(ref.watch(glassBackdropProvider), accent, font);
-    }
-    if (ref.watch(lookProvider).style == ThemeStyle.noir) {
-      return AppTheme.noir(brightness, accent, font);
-    }
-    return brightness == Brightness.dark
-        ? AppTheme.darkWith(accent, font)
-        : AppTheme.lightWith(accent, font);
-  }
+  ThemeData _theme(WidgetRef ref, Brightness brightness) => AppTheme.styled(
+    ref.watch(styleProvider).style,
+    brightness,
+    accent: ref.watch(accentProvider),
+    font: ref.watch(fontProvider),
+  );
 
   /// Once connected, a quiet Health Connect sync each time FITNS opens.
   Future<void> _syncHealth() async {
@@ -175,6 +177,50 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
 
   Future<void> _startSteps() async {
     if (mounted) await syncStepTracking(ref);
+  }
+
+  var _syncing = false;
+
+  /// CONECTR, for whatever is switched on in Settings: ExoMaps' walks and
+  /// rides, AI suggestions, a backup from another phone.
+  Future<void> _syncConectr() async {
+    if (_syncing || !mounted) return;
+    _syncing = true;
+    try {
+      final conectr = ref.read(conectrSyncProvider);
+      final suggestions = ref.read(aiSuggestionsProvider.notifier);
+      await bringTrips(
+        ref.read(dbProvider),
+        conectr,
+        now: ref.read(clockProvider)(),
+      );
+      await suggestions.sync();
+      final backup = await conectr.pendingBackup();
+      if (mounted) ref.read(pendingBackupProvider.notifier).state = backup;
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  /// Accept was tapped on CONECTR's notification: that suggestion goes in
+  /// the log without asking again.
+  Future<void> _addAccepted() async {
+    if (!mounted) return;
+    final id = await ref.read(conectrProvider).takeAccepted();
+    if (id == null || !mounted) return;
+    await ref.read(aiSuggestionsProvider.notifier).reload();
+    if (!mounted) return;
+    final page = ref.read(routerProvider).routerDelegate.navigatorKey;
+    final context = page.currentContext;
+    if (context == null || !context.mounted) return;
+    for (final s in ref.read(aiSuggestionsProvider)) {
+      if (s.id == id) return addAccepted(context, ref, s);
+    }
+  }
+
+  Future<void> _backUp() async {
+    if (!mounted) return;
+    await ref.read(conectrSyncProvider).backup(ref.read(backupServiceProvider));
   }
 
   /// Saves rides stopped from the notification, the widget or the tile
@@ -221,6 +267,10 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       _offeredSetup = true;
       ref.read(routerProvider).push('/setup');
     });
+    ref.listen<bool>(
+      voiceCuesProvider,
+      (_, on) => ref.read(voiceProvider).setEnabled(on),
+    );
     ref.listen<bool>(
       restRingProvider,
       (_, on) => ref.read(restAlertsProvider).setRing(on),

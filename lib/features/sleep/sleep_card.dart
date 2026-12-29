@@ -46,7 +46,7 @@ class SleepCard extends ConsumerWidget {
           );
     const white = Colors.white;
     final soft = white.withValues(alpha: 0.72);
-    final radius = BorderRadius.circular(AppTheme.cardRadius);
+    final radius = BorderRadius.circular(AppLook.of(context).cardRadius);
 
     return DecoratedBox(
       decoration: BoxDecoration(

@@ -14,6 +14,8 @@ database on the phone. The main risks are therefore on the device:
 - the backup file you export (it holds everything you logged — keep it
   somewhere private),
 - data reaching other apps through widgets, notifications or shared files,
+- what's handed to CONECTR, ExoSynk's companion app: only what's switched on
+  in Settings → CONECTR, and only to the app with CONECTR's package name,
 - permissions used for more than they're declared for (step counter,
   location during a ride, usage access for sleep).
 

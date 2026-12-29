@@ -34,6 +34,9 @@ typedef RideStatus = ({
   /// Pedals are counted from the gyroscope (else the accelerometer).
   bool gyro,
 
+  /// Nobody started it: FITNS noticed the pedalling (`MotionWatch.kt`).
+  bool found,
+
   /// Once stopped, the way the ride went from GPS: latitude, longitude,
   /// latitude, … Empty while running, and without GPS.
   List<double> route,
@@ -162,6 +165,7 @@ RideStatus? parseRideStatus(Map<Object?, Object?> map) {
     speedKmh: d('gpsSpeedMps') * 3.6,
     maxKmh: d('gpsMaxMps') * 3.6,
     gyro: map['gyro'] == true,
+    found: map['found'] == true,
     route: switch (map['route']) {
       final List<Object?> points => [
         for (final p in points)

@@ -1,0 +1,110 @@
+{
+ "app": "FITNS",
+ "formatVersion": 3,
+ "appVersion": "0.0.5",
+ "schemaVersion": 6,
+ "exportedAt": "2026-12-25T02:43:34.850273Z",
+ "settings": {
+  "id": 1,
+  "themeMode": "system",
+  "unitSystem": "metric",
+  "heightMm": null,
+  "dailyStepGoal": 8000,
+  "allDaySteps": true,
+  "defaultRestSeconds": 90,
+  "waterGoalMl": 2000,
+  "waterPresetsMl": "250,500,750",
+  "calorieGoal": null,
+  "proteinGoalG": null,
+  "carbsGoalG": null,
+  "fatGoalG": null,
+  "birthYear": null,
+  "sex": null,
+  "activityLevel": null
+ },
+ "exercises": [
+  {
+   "id": 1,
+   "name": "Bench Press (Barbell)",
+   "muscle": "chest",
+   "equipment": "barbell",
+   "kind": "weightReps",
+   "icon": null,
+   "seedKey": "bench_press_bb",
+   "isCustom": false,
+   "isArchived": false,
+   "createdAt": 1798166614000
+  }
+ ],
+ "routines": [
+  {
+   "id": 1,
+   "name": "Push",
+   "notes": null,
+   "sort": 0,
+   "createdAt": 1798166614000
+  }
+ ],
+ "routineExercises": [
+  {
+   "id": 1,
+   "routineId": 1,
+   "exerciseId": 1,
+   "sort": 0,
+   "targetSets": 3,
+   "targetReps": 8,
+   "restSeconds": 90
+  }
+ ],
+ "workouts": [
+  {
+   "id": 1,
+   "routineId": 1,
+   "name": "Push",
+   "startedAt": 1793642400000,
+   "endedAt": 1793646000000,
+   "notes": null
+  }
+ ],
+ "workoutExercises": [
+  {
+   "id": 1,
+   "workoutId": 1,
+   "exerciseId": 1,
+   "sort": 0,
+   "targetReps": 8,
+   "restSeconds": 90
+  }
+ ],
+ "workoutSets": [
+  {
+   "id": 1,
+   "workoutExerciseId": 1,
+   "sort": 0,
+   "reps": 8,
+   "weightGrams": 40000,
+   "durationSeconds": null,
+   "done": true,
+   "completedAt": 1798166614000
+  }
+ ],
+ "bodyEntries": [
+  {
+   "id": 1,
+   "measuredAt": 1793689200000,
+   "metric": "weight",
+   "value": 72500
+  }
+ ],
+ "dailySteps": [],
+ "hourlySteps": [],
+ "waterLogs": [
+  {
+   "id": 1,
+   "loggedAt": 1793687400000,
+   "ml": 500
+  }
+ ],
+ "foods": [],
+ "foodLogs": []
+}

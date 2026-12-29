@@ -73,7 +73,7 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
       (0, _) => (
         'Swipe between pages',
         'Swipe left or right anywhere to move between Today, Workouts, '
-            'Food and Body. Settings is the gear at the top of Today.',
+            'Food, Body and Coach. Settings is the gear at the top of Today.',
       ),
       (1, true) => (
         'Or tap a tab',
@@ -290,7 +290,7 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
                   child: Icon(
                     _demoIcons[i],
                     size: 20,
-                    color: i < 7 ? Colors.white : const Color(0xFF1C1C1E),
+                    color: i < 7 ? theme.onAccent : const Color(0xFF1C1C1E),
                   ),
                 ),
               ),
@@ -328,6 +328,7 @@ class _FirstRunTipsState extends ConsumerState<FirstRunTips>
     Icons.fitness_center,
     Icons.restaurant,
     Icons.monitor_weight,
+    Icons.auto_awesome,
   ];
 
   Widget _ring(Offset at, double p, Color color) {

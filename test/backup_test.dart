@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -228,6 +229,29 @@ void main() {
     );
     expect(await target.watchBodyEntries().first, hasLength(1));
   });
+
+  // Real files those versions wrote, with most of the exercise library cut.
+  // Rows in them lack the columns added since.
+  for (final (version, nights, rides) in const [
+    ('0.0.5', 0, 0),
+    ('1.0.0', 1, 1),
+    ('0.1.41-beta.1', 1, 1),
+  ]) {
+    test('a backup made by $version still restores', () async {
+      final service = BackupService(target);
+      await service.restore(
+        service.parse(File('test/backups/$version.json').readAsStringSync()),
+      );
+      final workout = (await target.watchWorkoutHistory().first).single;
+      expect((workout.workout.name, workout.volumeGrams), ('Push', 320000));
+      expect(workout.workout.inSetup, isFalse);
+      expect(await target.watchBodyEntries().first, hasLength(1));
+      final slept = await target.select(target.sleepLogs).get();
+      expect(slept.map((n) => n.auto), List.filled(nights, false));
+      final ridden = await target.select(target.bikeRides).get();
+      expect(ridden.map((r) => r.auto), List.filled(rides, false));
+    });
+  }
 
   test('a 0.0.2 backup (format 1, no food) still restores', () async {
     await fill(source);

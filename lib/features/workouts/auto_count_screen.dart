@@ -14,6 +14,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import 'rep_profiles.dart';
 import 'rest_timer.dart';
+import 'workout_voice.dart';
 
 enum _Phase { setup, countdown, counting }
 
@@ -143,7 +144,12 @@ class _AutoCountScreenState extends ConsumerState<AutoCountScreen> {
     final db = ref.read(dbProvider);
     final defaultRest =
         ref.read(settingsProvider).valueOrNull?.defaultRestSeconds ?? 90;
-    final rest = Duration(seconds: entry.item.restSeconds ?? defaultRest);
+    final detail = await db.watchWorkoutDetail(widget.workoutId).first;
+    final own = Duration(seconds: entry.item.restSeconds ?? defaultRest);
+    // In a superset, only the last exercise of it rests.
+    final rest = detail == null
+        ? own
+        : restAfterSet(detail, widget.itemId, own);
     await db.completeNextSet(
       widget.itemId,
       reps: _reps == 0 ? null : _reps,
@@ -151,6 +157,12 @@ class _AutoCountScreenState extends ConsumerState<AutoCountScreen> {
       rest: rest,
     );
     ref.read(restTimerProvider.notifier).start(rest);
+    await speakAfterSet(
+      ref,
+      workoutId: widget.workoutId,
+      itemId: widget.itemId,
+      rest: rest,
+    );
     if (mounted) context.pop();
   }
 

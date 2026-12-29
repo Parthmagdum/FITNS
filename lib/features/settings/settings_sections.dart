@@ -268,8 +268,8 @@ class AutoDetectCard extends ConsumerWidget {
             dense: true,
             leading: Icon(Icons.notifications_none),
             title: Text(
-              'Each one shows a quiet notification when it\'s logged, and '
-              'appears under Calories burned on Today.',
+              'A quiet notification says when one is logged. It\'s on Today '
+              'for a day, where you can take it out if it wasn\'t a workout.',
             ),
           ),
         ],
@@ -359,6 +359,19 @@ class WorkoutSettingsScreen extends ConsumerWidget {
                 ),
                 value: settings.restRing,
                 onChanged: (on) => save(SettingsCompanion(restRing: Value(on))),
+              ),
+              SwitchListTile(
+                key: const Key('voice-cues'),
+                secondary: const Icon(Icons.record_voice_over_outlined),
+                title: const Text('Voice cues'),
+                subtitle: const Text(
+                  'Says the rest and your next set in workouts, and each '
+                  'kilometre with your pace on rides. Uses the phone’s own '
+                  'voice, offline; music goes quiet while it speaks.',
+                ),
+                value: settings.voiceCues,
+                onChanged: (on) =>
+                    save(SettingsCompanion(voiceCues: Value(on))),
               ),
               ListTile(
                 leading: const Icon(Icons.timer_outlined),
@@ -596,6 +609,17 @@ class DataSettingsScreen extends ConsumerWidget {
                 title: const Text('Restore'),
                 subtitle: const Text('Replace everything with a backup file.'),
                 onTap: () => restoreBackup(context, ref),
+              ),
+              ListTile(
+                leading: const Icon(Icons.cloud_outlined),
+                title: const Text('Back up online'),
+                subtitle: Text(
+                  settings.conectrBackup
+                      ? 'On, through CONECTR'
+                      : 'By itself, through the CONECTR app',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/settings/conectr'),
               ),
               ListTile(
                 leading: Icon(

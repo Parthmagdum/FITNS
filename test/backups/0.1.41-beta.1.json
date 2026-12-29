@@ -1,0 +1,205 @@
+{
+ "app": "FITNS",
+ "formatVersion": 9,
+ "appVersion": "0.1.41-beta.1",
+ "schemaVersion": 25,
+ "exportedAt": "2026-12-25T02:43:16.933832Z",
+ "settings": {
+  "id": 1,
+  "themeMode": "light",
+  "unitSystem": "metric",
+  "heightMm": null,
+  "dailyStepGoal": 8000,
+  "allDaySteps": true,
+  "defaultRestSeconds": 90,
+  "waterGoalMl": 2000,
+  "waterPresetsMl": "250,500,750",
+  "calorieGoal": null,
+  "proteinGoalG": null,
+  "carbsGoalG": null,
+  "fatGoalG": null,
+  "birthYear": null,
+  "sex": null,
+  "activityLevel": null,
+  "activePlaceId": null,
+  "lowImpactOnly": false,
+  "weightGoal": null,
+  "targetWeightGrams": null,
+  "weeklyChangeGrams": null,
+  "goalStartWeightGrams": null,
+  "goalSetAt": null,
+  "trainingDaysPerWeek": null,
+  "dietType": null,
+  "lastCheckInAt": null,
+  "workoutReminderMinute": null,
+  "workoutReminderDays": 127,
+  "waterReminders": false,
+  "waterIntervalMinutes": 120,
+  "waterStartMinute": 540,
+  "waterEndMinute": 1260,
+  "waterInNotificationBar": false,
+  "mealReminders": false,
+  "autoSleep": true,
+  "fontFamily": "inter",
+  "dreamBodyPath": null,
+  "bedtimeReminderMinute": null,
+  "weighInReminderMinute": null,
+  "weighInReminderWeekday": 1,
+  "cycleTracking": false,
+  "healthConnect": false,
+  "exerciseAnimations": true,
+  "setupDone": false,
+  "tipsSeen": false,
+  "swipeHintDone": false,
+  "holdHintDone": false,
+  "navStyle": "bar",
+  "tabBarStyle": "floating",
+  "tabLabels": true,
+  "navExtraInset": 0,
+  "holdShortcuts": null,
+  "holdTabs": true,
+  "glassBackdrop": "aurora",
+  "restRing": true,
+  "accentColor": "orange"
+ },
+ "exercises": [
+  {
+   "id": 1,
+   "name": "Bench Press (Barbell)",
+   "muscle": "chest",
+   "equipment": "barbell",
+   "kind": "weightReps",
+   "icon": null,
+   "seedKey": "bench_press_bb",
+   "isCustom": false,
+   "highImpact": false,
+   "isArchived": false,
+   "createdAt": 1798166596000
+  }
+ ],
+ "routines": [
+  {
+   "id": 6,
+   "name": "Push",
+   "notes": null,
+   "sort": 5,
+   "createdAt": 1798166596000
+  }
+ ],
+ "routineExercises": [
+  {
+   "id": 27,
+   "routineId": 6,
+   "exerciseId": 1,
+   "sort": 0,
+   "targetSets": 3,
+   "targetReps": 8,
+   "restSeconds": 90
+  }
+ ],
+ "workouts": [
+  {
+   "id": 1,
+   "routineId": 6,
+   "name": "Push",
+   "startedAt": 1793642400000,
+   "endedAt": 1793646000000,
+   "notes": null,
+   "inSetup": false,
+   "programDayId": null
+  }
+ ],
+ "workoutExercises": [
+  {
+   "id": 1,
+   "workoutId": 1,
+   "exerciseId": 1,
+   "sort": 0,
+   "targetReps": 8,
+   "restSeconds": 90,
+   "timedSeconds": 0,
+   "timerSince": null,
+   "swappedFromId": null
+  }
+ ],
+ "workoutSets": [
+  {
+   "id": 1,
+   "workoutExerciseId": 1,
+   "sort": 0,
+   "reps": 8,
+   "weightGrams": 40000,
+   "durationSeconds": null,
+   "done": true,
+   "completedAt": 1798166596000,
+   "rir": null
+  }
+ ],
+ "bodyEntries": [
+  {
+   "id": 1,
+   "measuredAt": 1793689200000,
+   "metric": "weight",
+   "value": 72500
+  }
+ ],
+ "dailySteps": [],
+ "hourlySteps": [],
+ "waterLogs": [
+  {
+   "id": 1,
+   "loggedAt": 1793687400000,
+   "ml": 500
+  }
+ ],
+ "foods": [],
+ "foodLogs": [],
+ "places": [
+  {
+   "id": 1,
+   "name": "Gym",
+   "equipment": "band,barbell,bodyweight,cable,dumbbell,kettlebell,machine",
+   "weights": null,
+   "sort": 0
+  },
+  {
+   "id": 2,
+   "name": "Home",
+   "equipment": "band,dumbbell",
+   "weights": null,
+   "sort": 1
+  },
+  {
+   "id": 3,
+   "name": "Park or hotel",
+   "equipment": "",
+   "weights": null,
+   "sort": 2
+  }
+ ],
+ "programs": [],
+ "programDays": [],
+ "sleepLogs": [
+  {
+   "id": 1,
+   "sleptAt": 1793658600000,
+   "wokeAt": 1793687400000,
+   "quality": null,
+   "auto": false
+  }
+ ],
+ "cycleStarts": [],
+ "bikeRides": [
+  {
+   "id": 1,
+   "startedAt": 1793687400000,
+   "endedAt": 1793689200000,
+   "movingSeconds": 1700,
+   "revolutions": 1900,
+   "distanceMeters": 8000,
+   "kcal": 200,
+   "route": null
+  }
+ ],
+ "activities": []
+}

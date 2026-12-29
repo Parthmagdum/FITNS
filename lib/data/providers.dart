@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/conectr/book_trips.dart' show clearFound;
 import '../core/cycling/ride_math.dart';
 import '../core/cycling/route.dart';
 import '../core/platform/share_text.dart';
@@ -27,11 +28,11 @@ import '../core/steps/step_stats.dart' show stepCalories;
 import '../core/training/burn.dart';
 import '../core/training/burn_target.dart';
 import '../core/training/programs.dart';
-import '../core/theme/app_theme.dart' show AccentColor, AppFont;
-import '../core/theme/look.dart';
-import '../core/theme/glass.dart' show GlassBackdrop;
+import '../core/theme/app_theme.dart'
+    show AccentColor, AppFont, AppStyle, StyleChoice;
 import '../core/training/swaps.dart';
 import '../core/units.dart';
+import '../core/voice/voice.dart';
 import 'backup.dart';
 import 'database.dart';
 import 'meal_combos.dart';
@@ -45,6 +46,9 @@ final dbProvider = Provider<AppDatabase>((ref) {
 final backupServiceProvider = Provider<BackupService>(
   (ref) => BackupService(ref.watch(dbProvider)),
 );
+
+/// The time now, for advice that goes by the clock. Tests set their own.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 final documentFilesProvider = Provider<DocumentFiles>(
   (ref) => const DocumentFiles(),
@@ -62,11 +66,11 @@ final unitsProvider = Provider<UnitSystem>(
       UnitSystem.metric,
 );
 
-/// The look picked in Settings, as stored (see [parseLook]).
-final appearanceProvider = Provider<String>(
-  (ref) =>
-      ref.watch(settingsProvider.select((s) => s.valueOrNull?.themeMode)) ??
-      'light',
+/// The look picked in Settings, and its light, dark or system mode.
+final styleProvider = Provider<StyleChoice>(
+  (ref) => StyleChoice.parse(
+    ref.watch(settingsProvider.select((s) => s.valueOrNull?.themeMode)),
+  ),
 );
 
 /// A tab bar along the bottom instead of the FITNS button.
@@ -147,13 +151,8 @@ final holdTabsProvider = Provider<bool>(
 );
 
 /// The Liquid Glass look (XPENC's).
-/// The look picked in Settings: Classic, Noir or Glass, and a brightness.
-final lookProvider = Provider<Look>(
-  (ref) => parseLook(ref.watch(appearanceProvider)),
-);
-
 final glassThemeProvider = Provider<bool>(
-  (ref) => ref.watch(lookProvider).style == ThemeStyle.glass,
+  (ref) => ref.watch(styleProvider).style == AppStyle.glass,
 );
 
 /// The accent colour picked in Settings → Appearance.
@@ -170,11 +169,31 @@ final restRingProvider = Provider<bool>(
       true,
 );
 
-/// What Glass sits on.
-final glassBackdropProvider = Provider<GlassBackdrop>(
-  (ref) => GlassBackdrop.byName(
-    ref.watch(settingsProvider.select((s) => s.valueOrNull?.glassBackdrop)),
-  ),
+/// Spoken cues in workouts and on rides.
+final voiceCuesProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(settingsProvider.select((s) => s.valueOrNull?.voiceCues)) ??
+      false,
+);
+
+final voiceProvider = Provider<Voice>((ref) => const Voice());
+
+/// The fast running now — when it began and how long it's meant to be —
+/// or null when not fasting.
+final activeFastProvider = Provider<({DateTime start, int hours})?>((ref) {
+  final s = ref.watch(settingsProvider).valueOrNull;
+  final start = s?.fastStartedAt;
+  return start == null ? null : (start: start, hours: s!.fastHours);
+});
+
+/// Finished fasts, newest first.
+final fastsProvider = StreamProvider<List<FastRow>>(
+  (ref) => ref.watch(dbProvider).watchFasts(),
+);
+
+/// Foods that log themselves on the days picked.
+final repeatFoodsProvider = StreamProvider<List<RepeatFoodRow>>(
+  (ref) => ref.watch(dbProvider).watchRepeatFoods(),
 );
 
 /// The typeface picked in Settings → Themes & appearance.
@@ -184,19 +203,9 @@ final fontProvider = Provider<AppFont>(
   ),
 );
 
-final themeModeProvider = Provider<ThemeMode>((ref) {
-  final look = ref.watch(lookProvider);
-  if (look.style == ThemeStyle.glass) {
-    return ref.watch(glassBackdropProvider).isDark
-        ? ThemeMode.dark
-        : ThemeMode.light;
-  }
-  return switch (look.mode) {
-    LookMode.light => ThemeMode.light,
-    LookMode.dark => ThemeMode.dark,
-    LookMode.system => ThemeMode.system,
-  };
-});
+final themeModeProvider = Provider<ThemeMode>(
+  (ref) => ref.watch(styleProvider).effectiveMode,
+);
 
 // ── Exercises & routines ────────────────────────────────────────────────────
 
@@ -820,7 +829,7 @@ Future<void> bookRide(
   AppDatabase db,
   RideStatus ride,
   List<BodyEntryRow> weighIns,
-) async {
+) => db.transaction(() async {
   final seconds = rideMoving(ride).inSeconds;
   // Under a minute on the move, with neither pedal turns nor 100 m of GPS
   // track: it never got going.
@@ -831,17 +840,27 @@ Future<void> bookRide(
     db.bikeRides,
   )..where((r) => r.startedAt.equals(ride.startedAt))).get();
   if (existing.isNotEmpty) return;
+  final started = ride.startedAt;
+  final ended = switch (ride.stoppedAt) {
+    final stopped? when !stopped.isBefore(started) => stopped,
+    _ => started.add(rideMoving(ride)),
+  };
+  // One FITNS noticed gives way to whatever is logged for that time. One the
+  // user started is always kept, and what logged itself meanwhile gives way.
+  if (!ride.found) {
+    await clearFound(db, started, ended);
+  } else if ((await db.loggedBetween(started, ended)).isNotEmpty) {
+    return;
+  }
   final cadence = averageCadence(ride.revolutions, ride.moving.inSeconds);
   final meters = rideMeters(ride);
   final gpsKmh = ride.gpsMeters >= 50 && ride.gpsMoving.inSeconds > 0
       ? ride.gpsMeters / ride.gpsMoving.inSeconds * 3.6
       : null;
-  final started = ride.startedAt;
-  final ended = ride.stoppedAt ?? started.add(rideMoving(ride));
   await db.addBikeRide(
     BikeRidesCompanion.insert(
       startedAt: started,
-      endedAt: ended.isBefore(started) ? started.add(rideMoving(ride)) : ended,
+      endedAt: ended,
       movingSeconds: seconds,
       revolutions: ride.revolutions,
       distanceMeters: meters,
@@ -854,9 +873,10 @@ Future<void> bookRide(
       route: Value(
         ride.route.length >= 4 ? encodeRoute(pairsOf(ride.route)) : null,
       ),
+      auto: Value(ride.found),
     ),
   );
-}
+});
 
 /// Rides from the last five weeks, newest first — enough for this month
 /// and this week.
@@ -875,6 +895,15 @@ typedef TodayBurn = ({int workouts, int steps, int cycling, int activities});
 /// Activities logged by hand today.
 final todayActivitiesProvider = StreamProvider<List<ActivityRow>>(
   (ref) => ref.watch(dbProvider).watchActivitiesOn(ref.watch(todayProvider)),
+);
+
+/// Activities logged by hand over the last two weeks, newest first.
+final recentActivitiesProvider = StreamProvider<List<ActivityRow>>(
+  (ref) => ref
+      .watch(dbProvider)
+      .watchActivitiesSince(
+        ref.watch(todayProvider).subtract(const Duration(days: 13)),
+      ),
 );
 
 /// Today's finished workouts, steps and bike rides, burned.

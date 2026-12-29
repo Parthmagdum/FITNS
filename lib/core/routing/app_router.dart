@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/breathing/breathing_screen.dart';
+import '../../features/fasting/fasting_screen.dart';
 import '../../features/freestyle/freestyle_screen.dart';
 import '../../features/moments/moments_screen.dart';
 import '../../features/about/about_screen.dart';
 import '../../features/body/body_screen.dart';
 import '../../data/database.dart' show Meal;
+import '../../features/coach/coach_screen.dart';
 import '../../features/cycling/cycling_screen.dart';
 import '../../features/exercises/exercise_picker_screen.dart';
 import '../../features/food/ai_food_screen.dart';
@@ -20,12 +22,15 @@ import '../../features/plan/weight_guide_screen.dart';
 import '../../features/progress/progress_screen.dart';
 import '../../features/programs/program_editor_screen.dart';
 import '../../features/routines/routine_editor_screen.dart';
+import '../../features/settings/conectr_settings_screen.dart';
 import '../../features/settings/navigation_settings_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/settings/settings_sections.dart';
 import '../../features/setup/setup_screen.dart';
 import '../../features/steps/steps_screen.dart';
 import '../../features/today/today_screen.dart';
+import '../../features/trips/trip_screen.dart';
+import '../../features/trips/trips_screen.dart';
 import '../../features/workouts/active_workout_screen.dart';
 import '../../features/workouts/auto_count_screen.dart';
 import '../../features/workouts/workout_detail_screen.dart';
@@ -64,6 +69,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(path: '/body', builder: (_, _) => const BodyScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(path: '/coach', builder: (_, _) => const CoachScreen()),
             ],
           ),
         ],
@@ -161,6 +171,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const DataSettingsScreen(),
       ),
       GoRoute(
+        path: '/settings/conectr',
+        builder: (_, _) => const ConectrSettingsScreen(),
+      ),
+      GoRoute(
         path: '/settings/appearance',
         builder: (_, _) => const AppearanceScreen(),
       ),
@@ -174,9 +188,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/cycling/start',
         builder: (_, _) => const CyclingScreen(autoStart: true),
       ),
+      // Where ExoMaps' walks and rides went, and how fast.
+      GoRoute(path: '/trips', builder: (_, _) => const TripsScreen()),
+      GoRoute(
+        path: '/trip/:id',
+        builder: (_, state) => TripScreen(tripId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/water', builder: (_, _) => const WaterScreen()),
       GoRoute(path: '/moments', builder: (_, _) => const MomentsScreen()),
       GoRoute(path: '/breathing', builder: (_, _) => const BreathingScreen()),
+      GoRoute(path: '/fasting', builder: (_, _) => const FastingScreen()),
       GoRoute(path: '/freestyle', builder: (_, _) => const FreestyleScreen()),
       GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupScreen()),

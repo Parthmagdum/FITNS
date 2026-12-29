@@ -75,7 +75,7 @@ class _MomentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+    borderRadius: BorderRadius.circular(AppLook.of(context).cardRadius),
     child: Material(
       child: InkWell(
         key: Key('moment-${moment.id}'),

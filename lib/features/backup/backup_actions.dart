@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/backup.dart';
 import '../../data/providers.dart';
+import '../coach/coach_data.dart';
 import '../steps/steps_card.dart';
 import '../workouts/rest_timer.dart';
 
@@ -35,7 +36,6 @@ Future<void> exportBackup(BuildContext context, WidgetRef ref) async {
 
 /// Picks a backup, shows what's in it, and only then replaces everything.
 Future<void> restoreBackup(BuildContext context, WidgetRef ref) async {
-  final service = ref.read(backupServiceProvider);
   final String? text;
   try {
     text = await ref.read(documentFilesProvider).openText();
@@ -44,13 +44,23 @@ Future<void> restoreBackup(BuildContext context, WidgetRef ref) async {
     return;
   }
   if (text == null || !context.mounted) return;
+  await restoreFromText(context, ref, text);
+}
 
+/// Shows what's in the backup [text] and, on a yes, replaces everything with
+/// it. True if it was restored.
+Future<bool> restoreFromText(
+  BuildContext context,
+  WidgetRef ref,
+  String text,
+) async {
+  final service = ref.read(backupServiceProvider);
   final BackupPreview backup;
   try {
     backup = service.parse(text);
   } on BackupException catch (e) {
     _say(context, e.message);
-    return;
+    return false;
   }
 
   final ok = await confirm(
@@ -65,18 +75,19 @@ Future<void> restoreBackup(BuildContext context, WidgetRef ref) async {
     action: 'Restore',
     destructive: true,
   );
-  if (!ok || !context.mounted) return;
+  if (!ok || !context.mounted) return false;
 
   try {
     await service.restore(backup);
   } on BackupException catch (e) {
     if (context.mounted) _say(context, e.message);
-    return;
+    return false;
   }
   ref.read(restTimerProvider.notifier).stop();
   // The backup brings its own all-day-steps setting.
   await syncStepTracking(ref);
   if (context.mounted) _say(context, 'Backup restored');
+  return true;
 }
 
 /// Erases everything after two confirmations — the second names what's
@@ -103,7 +114,17 @@ Future<void> deleteAllData(BuildContext context, WidgetRef ref) async {
   if (!really || !context.mounted) return;
 
   ref.read(restTimerProvider.notifier).stop();
-  final photos = await ref.read(dbProvider).deleteAllData();
+  final db = ref.read(dbProvider);
+  final waiting = ref.read(aiSuggestionsProvider.notifier);
+  final pending = ref.read(pendingBackupProvider.notifier);
+  // The summary for AI apps is with CONECTR, and online: that goes too.
+  if ((await db.getSettings()).conectrAi) {
+    await ref.read(conectrSyncProvider).stopAi();
+  }
+  final photos = await db.deleteAllData();
+  // Off now, like every setting: what CONECTR brought isn't shown either.
+  await waiting.reload();
+  pending.state = null;
   for (final path in photos) {
     try {
       await File(path).delete();

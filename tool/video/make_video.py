@@ -1,8 +1,13 @@
 """Turns the shots from capture_test.dart into the FITNS walkthrough MP4.
 
+    flutter test --dart-define=NAV=button tool/video/capture_test.dart
+    flutter test --dart-define=LOOK=noir --dart-define=MODE=dark \\
+      --dart-define=OUT=build/video_shots/noir tool/video/capture_test.dart
+    flutter test --dart-define=LOOK=glass \\
+      --dart-define=OUT=build/video_shots/glass tool/video/capture_test.dart
     python tool/video/make_video.py [version]
 
-Reads build/video_shots/*.png and writes build/fitns-walkthrough.mp4
+Reads build/video_shots/ and writes build/fitns-walkthrough.mp4
 (1920x1080, 30 fps) through ffmpeg, which must be on PATH. With a Piper
 voice at build/voices/en_US-lessac-high.onnx (pip install piper-tts;
 python -m piper.download_voices en_US-lessac-high) each scene is narrated,
@@ -39,27 +44,30 @@ STEP = font(26, 'SemiBold')
 
 # (shot, title, line) — the order of the walkthrough.
 SCENES = [
-    ('01_today', 'Today, at a glance', 'Steps, food, water, sleep, weight and workouts. Tap any card to open it.'),
-    ('02_today_more', 'Everything adds up', 'Your last workout, your goal and plan, and your steps through the week.'),
-    ('03_menu', 'Tap the FITNS button', 'Every page and Quick add in one sheet, with Settings right there too.'),
-    ('04_hold', 'Or hold it and slide', 'Let go on a bubble to start a workout, log food, add water and more.'),
-    ('05_workouts', 'Workouts', 'Calories burned today, what to burn for your goal, and where it came from.'),
-    ('22_workout_live', 'Train with a guide', "Photos and how-to for every exercise, last time's numbers and a rest timer."),
-    ('06_workout_detail', 'Every workout saved', 'Time, sets, volume lifted and the muscles you worked.'),
-    ('07_food', 'Food', 'Calories, protein, carbs and fat against your daily goal.'),
-    ('08_food_add', 'Log a meal in seconds', 'Search, scan a barcode, or pick a combo you eat often.'),
-    ('09_water', 'Water', 'One-tap glasses, your pace through the day, and reminders.'),
-    ('10_body', 'Body', 'Weight, BMI and the trend line, not the day-to-day noise.'),
-    ('14_plan', 'A plan made for you', 'Lose, keep or gain: calories and protein worked out from your body.'),
-    ('11_steps', 'Steps', 'Counted all day in the background, by the hour, week and month.'),
-    ('12_cycling', 'Cycling', 'GPS distance and pedal turns. Start from the notification bar, a tile or a widget.'),
-    ('13_progress', 'Progress', 'Streaks, monthly totals and how evenly you train each muscle.'),
-    ('17_reminders', 'Daily reminders, one switch', "Train, drink water, log meals. Each one stays quiet once it's done."),
-    ('15_settings', 'Settings, sorted', 'Open it from the FITNS button or the gear on Today.'),
-    ('16_search', 'Find any setting', 'Type a word and tap the result.'),
-    ('19_appearance', 'Make it yours', 'Light, Dark, System or Glass, and seven accent colours.'),
-    ('20_glass_today', 'Liquid Glass', 'Frosted cards that glow with the wallpaper you pick.'),
-    ('21_glass_menu', 'Same app, new look', 'Every page and button follows the theme.'),
+    ('01_today', 'Today, at a glance', "What's waiting for you, what to do now, and a box to log anything."),
+    ('06_coach', 'Your coach', 'Train, eat, walk or rest, and why: from your sleep, training, food and steps.'),
+    ('07_coach_more', 'Ideas that fit your day', "Food for what's left of your calories and protein, in your diet."),
+    ('09_quick_log', 'Log anything', 'Type "2 roti, dal, 500 ml water, slept 7h" and check it before it goes in.'),
+    ('04_menu', 'Tap the FITNS button', 'Every page and Quick add in one sheet, with Settings right there too.'),
+    ('05_hold', 'Or hold it and slide', 'Let go on a bubble to start a workout, log food, add water and more.'),
+    ('14_workouts', 'Workouts', 'Calories burned today, what to burn for your goal, and where it came from.'),
+    ('31_workout_live', 'Train with a guide', "Photos and how-to for every exercise, last time's numbers and a rest timer."),
+    ('15_workout_detail', 'Every workout saved', 'Time, sets, volume lifted and the muscles you worked.'),
+    ('16_food', 'Food', 'Calories, protein, carbs and fat against your daily goal.'),
+    ('17_food_add', 'Log a meal in seconds', 'Search, scan a barcode, or pick a combo you eat often.'),
+    ('18_water', 'Water', 'One-tap glasses, your pace through the day, and reminders.'),
+    ('19_body', 'Body', 'Weight, BMI and the trend line, not the day-to-day noise.'),
+    ('23_plan', 'A plan made for you', 'Lose, keep or gain: calories and protein worked out from your body.'),
+    ('20_steps', 'Steps', 'Counted all day in the background. Brisk walks and runs get noticed.'),
+    ('21_cycling', 'Cycling', 'GPS distance and pedal turns. Start from the notification bar, a tile or a widget.'),
+    ('10_trip', 'How fast, area by area', 'Walks and rides from ExoMaps, coloured by speed.'),
+    ('22_progress', 'Progress', 'Streaks, monthly totals and how evenly you train each muscle.'),
+    ('26_reminders', 'Daily reminders, one switch', "Train, drink water, log meals. Each one stays quiet once it's done."),
+    ('13_conectr', 'Your AI apps can help', 'Through CONECTR, a separate app. Off until you turn it on.'),
+    ('24_settings', 'Settings, sorted', 'Open it from the FITNS button or the gear on Today.'),
+    ('29_appearance', 'Three looks', 'Classic, Noir and Glass, with fonts and seven accent colours.'),
+    ('noir/01_today', 'Noir', 'Bold headings, ink outlines, sharp icons.'),
+    ('glass/01_today', 'Glass', 'Frosted cards on black.'),
 ]
 
 
@@ -72,27 +80,30 @@ INTRO_SAY = ("Meet Fitness. Your training, food, water, steps and body, all in "
 OUTRO_SAY = ("Fitness is free and open source, and your data stays on your "
              "phone. Get it from the GitHub releases page.")
 SAY = {
-    '01_today': 'Today shows your whole day at a glance: steps, food, water, sleep, weight and workouts. Tap any card to open it.',
-    '02_today_more': 'Scroll down for your last workout, your goal and plan, and your steps through the week.',
-    '03_menu': 'Tap the Fitness button in the corner. Every page and every quick action is right here, and so is Settings.',
-    '04_hold': 'Or hold the button and slide. Let go on a bubble to start a workout, log food, or add water, in one move.',
-    '05_workouts': "Workouts shows the calories you've burned today, what's left to burn for your goal, and where it all came from.",
-    '22_workout_live': "Start a workout, and the app guides you, with photos and instructions for every exercise, last time's numbers, and a rest timer.",
-    '06_workout_detail': 'Every workout is saved: your time, sets, volume lifted, and the muscles you worked.',
-    '07_food': 'In Food, you see your calories, protein, carbs and fat against your daily goal.',
-    '08_food_add': 'Logging a meal takes seconds. Search, scan a barcode, or pick a combo you eat often.',
-    '09_water': 'Water is one tap per glass. The app keeps track of your pace through the day, and can remind you to drink.',
-    '10_body': 'Body tracks your weight and B M I, with a trend line that ignores the day to day noise.',
-    '14_plan': 'Your plan is made for you. Whether you want to lose, keep, or gain weight, it works out your calories and protein from your body.',
-    '11_steps': 'Steps are counted all day in the background, and shown by the hour, the week, and the month.',
-    '12_cycling': 'For cycling, it measures distance with GPS and counts your pedal turns. Start a ride from the notification bar, a quick settings tile, or a home screen widget.',
-    '13_progress': 'Progress shows your streaks, your monthly totals, and how evenly you train each muscle.',
-    '17_reminders': 'Turn on daily reminders with a single switch. You will be reminded to train, drink water, and log your meals, and each reminder stays quiet once it is done.',
-    '15_settings': 'Settings is sorted by topic. Open it from the Fitness button, or the gear on Today.',
-    '16_search': 'Looking for something? Just type a word, and tap the result.',
-    '19_appearance': 'Make it yours, with light, dark, or glass themes, and seven accent colours.',
-    '20_glass_today': 'Liquid Glass gives you frosted cards that glow with the wallpaper you choose.',
-    '21_glass_menu': 'And every page and button follows your theme.',
+    '01_today': "Today starts with what's waiting for you, then the one thing worth doing now, and a box to log anything.",
+    '06_coach': 'The coach looks at your sleep, your training, your food and your steps, and tells you whether to train, eat, walk or rest. It all runs on your phone.',
+    '07_coach_more': "It picks food that fits what's left of your calories and protein, and your diet.",
+    '09_quick_log': 'In a hurry? Type what you ate, drank and did in one line. Check it, and it is all logged.',
+    '04_menu': 'Tap the Fitness button in the corner. Every page and every quick action is right here, and so is Settings.',
+    '05_hold': 'Or hold the button and slide. Let go on a bubble to start a workout, log food, or add water, in one move.',
+    '14_workouts': "Workouts shows the calories you've burned today, what's left to burn for your goal, and where it all came from.",
+    '31_workout_live': "Start a workout, and the app guides you, with photos and instructions for every exercise, last time's numbers, and a rest timer.",
+    '15_workout_detail': 'Every workout is saved: your time, sets, volume lifted, and the muscles you worked.',
+    '16_food': 'In Food, you see your calories, protein, carbs and fat against your daily goal.',
+    '17_food_add': 'Logging a meal takes seconds. Search, scan a barcode, or pick a combo you eat often.',
+    '18_water': 'Water is one tap per glass. The app keeps track of your pace through the day, and can remind you to drink.',
+    '19_body': 'Body tracks your weight and B M I, with a trend line that ignores the day to day noise.',
+    '23_plan': 'Your plan is made for you. Whether you want to lose, keep, or gain weight, it works out your calories and protein from your body.',
+    '20_steps': 'Steps are counted all day in the background, and a brisk walk or a run is noticed by itself. One tap adds it.',
+    '21_cycling': 'For cycling, it measures distance with GPS and counts your pedal turns. Start a ride from the notification bar, a quick settings tile, or a home screen widget.',
+    '10_trip': 'If you record a walk or a ride in Exo Maps, you can see how fast you were in each area.',
+    '22_progress': 'Progress shows your streaks, your monthly totals, and how evenly you train each muscle.',
+    '26_reminders': 'Turn on daily reminders with a single switch. You will be reminded to train, drink water, and log your meals, and each reminder stays quiet once it is done.',
+    '13_conectr': 'Fitness has no internet access. A separate app, Connector, can back it up online, and let your A I apps suggest things to log. Everything is off until you turn it on.',
+    '24_settings': 'Settings is sorted by topic. Open it from the Fitness button, or the gear on Today.',
+    '29_appearance': 'Make it yours, with three looks, your choice of font, and seven accent colours.',
+    'noir/01_today': 'Noir is bold, with ink outlines.',
+    'glass/01_today': 'And Glass gives you frosted cards on black.',
 }
 LEAD = 0.45  # seconds of quiet before each line
 TAIL = 0.9   # and after it, before the next clip fades in

@@ -362,7 +362,7 @@ class _Summary extends ConsumerWidget {
                             'EEE, d MMM yyyy · h:mm a',
                           ).format(w.startedAt),
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.white70,
+                            color: Colors.white,
                           ),
                         ),
                         if (burn != null) ...[

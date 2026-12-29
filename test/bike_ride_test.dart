@@ -76,6 +76,7 @@ void main() {
         speedKmh: 0.0,
         maxKmh: 0.0,
         gyro: true,
+        found: false,
         route: const <double>[],
       );
       await bookRide(db, ride, const []);
@@ -103,6 +104,7 @@ void main() {
         speedKmh: 0.0,
         maxKmh: 0.0,
         gyro: true,
+        found: false,
         route: const <double>[],
       ), const []);
       expect(await db.watchBikeRidesSince(DateTime(2026)).first, hasLength(1));
@@ -128,6 +130,7 @@ void main() {
       speedKmh: 0.0,
       maxKmh: 24.0,
       gyro: true,
+      found: false,
       route: const <double>[],
     );
     expect(rideMeters(ride), 6000);
@@ -138,6 +141,41 @@ void main() {
     expect(r.movingSeconds, 1200);
     // 18 km/h: 6.8 MET × 70 kg × 1/3 h.
     expect(r.kcal, 159);
+  });
+
+  group('a ride FITNS noticed by itself', () {
+    late AppDatabase db;
+    final start = DateTime(2026, 12, 23, 18);
+    // As `RideService.keepDetected` hands it over.
+    final noticed = parseRideStatus({
+      'running': false,
+      'startedAt': start.millisecondsSinceEpoch,
+      'revolutions': 1500,
+      'movingMs': 20 * 60 * 1000,
+      'stoppedAt': start
+          .add(const Duration(minutes: 22))
+          .millisecondsSinceEpoch,
+      'gyro': true,
+      'found': true,
+      'route': <double>[],
+    })!;
+
+    setUp(() => db = AppDatabase(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    test('is saved, marked as such', () async {
+      await bookRide(db, noticed, const []);
+      final r = (await db.watchBikeRidesSince(start).first).single;
+      expect((r.auto, r.distanceMeters), (true, 7500));
+    });
+
+    test('gives way to a workout logged for that time', () async {
+      // An exercise bike, say.
+      final id = await db.startWorkout(now: start);
+      await db.finishWorkout(id, now: start.add(const Duration(minutes: 40)));
+      await bookRide(db, noticed, const []);
+      expect(await db.watchBikeRidesSince(start).first, isEmpty);
+    });
   });
 
   test('speed sets the effort when GPS gave one', () {

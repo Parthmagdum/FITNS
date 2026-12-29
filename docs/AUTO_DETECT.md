@@ -4,6 +4,10 @@ FITNS notices walks, runs, bike rides and sleep on its own and logs them
 without a tap. Everything happens on the phone: no internet, no Google
 services, nothing leaves the device.
 
+Walks, runs and rides that logged themselves are on Today for a day, under
+*Logged by itself*. There's nothing to confirm; the cross takes out one that
+wasn't a workout.
+
 ## Turning it on (once)
 
 1. **Allow Physical activity.** Today → Steps card → *Turn on*, or
@@ -30,9 +34,9 @@ services, nothing leaves the device.
 
 | Activity | Logged when | Where it shows |
 |---|---|---|
-| Walk | 10+ minutes at a walking pace (60+ steps a minute); pauses up to 2 minutes are fine | Today → Calories burned, marked *auto* |
-| Run | 5+ minutes at a running pace (140+ steps a minute), at least half the bout | Today → Calories burned, marked *auto* |
-| Bike ride | Steady pedalling found in a 45-second check, then counted until you've stopped for 5 minutes; kept if you pedalled 5+ minutes | Cycling, like any ride |
+| Walk | 10+ minutes at a walking pace (60+ steps a minute); pauses up to 2 minutes are fine | Today, and in Calories burned, marked *auto* |
+| Run | 5+ minutes at a running pace (140+ steps a minute), at least half the bout | Today, and in Calories burned, marked *auto* |
+| Bike ride | Steady pedalling found in a 45-second check, then counted until you've stopped for 5 minutes; kept if you pedalled 5+ minutes | Today, and on the Cycling page like any ride |
 | Sleep | The phone left locked overnight for 3–14 hours | Sleep card |
 
 - A walk or run is logged a few minutes after it ends (the step counter
@@ -40,10 +44,14 @@ services, nothing leaves the device.
   phone brings it in sooner.
 - **Bike rides** work best with the phone in a trouser pocket, as with a
   ride started by hand. Distance comes from pedal turns (no GPS). For the
-  route on a map, start the ride by hand as before; a hand-started ride
+  way you went, start the ride by hand as before; a hand-started ride
   always takes over.
-- **Nothing counts twice**: a found walk is skipped if a workout, a ride
-  or an activity you logged is already at that time. A found walk's
+- **ExoMaps**: with *Routes from ExoMaps* on (Settings → CONECTR), a walk or
+  ride recorded there logs itself too, from its GPS. If FITNS found the same
+  one, that one takes the GPS distance and, for a ride, the way.
+- **Nothing counts twice**: one that logs itself is skipped if a workout, a
+  ride or an activity is already logged at that time, and makes way when you
+  stop a ride or a freestyle session you started yourself. A found walk's
   steps already count toward the day's burn, so it only adds what it
   burned beyond them.
 - **Battery**: walks and runs cost nothing extra (the step counter was
@@ -57,6 +65,6 @@ services, nothing leaves the device.
 - **A walk wasn't logged**: check Count all day is on and the battery
   saver isn't stopping FITNS (step 3). Walks under 10 minutes aren't
   logged on purpose.
-- **Something was logged that wasn't**: delete it with the delete button
-  next to it in Today → Calories burned (a ride: on the Cycling page), and
-  turn that kind off if it keeps happening.
+- **Something was logged that wasn't**: tap the cross next to it on Today,
+  under *Logged by itself* (an older ride: on the Cycling page), and turn
+  that kind off if it keeps happening.

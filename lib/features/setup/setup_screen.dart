@@ -546,7 +546,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: d <= _days ? Colors.white : theme.muted,
+                      color: d <= _days ? theme.onAccent : theme.muted,
                     ),
                   ),
                 ),
@@ -656,14 +656,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
                           height: 148,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                theme.accent,
-                                Color.lerp(theme.accent, Colors.black, 0.35)!,
-                              ],
-                            ),
+                            gradient: theme.accentGradient,
                             boxShadow: [
                               BoxShadow(
                                 color: theme.accent.withValues(alpha: 0.35),
@@ -921,7 +914,8 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent = theme.accent;
-    final radius = BorderRadius.circular(18);
+    final look = AppLook.of(context);
+    final radius = BorderRadius.circular(look.controlRadius);
     final badge = AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       width: tall ? 64 : 44,
@@ -933,7 +927,7 @@ class _Choice extends StatelessWidget {
       child: Icon(
         icon,
         size: tall ? 34 : 24,
-        color: selected ? Colors.white : accent,
+        color: selected ? theme.onAccent : accent,
       ),
     );
     final text = Column(
@@ -978,7 +972,11 @@ class _Choice extends StatelessWidget {
                         alpha: 0.5,
                       ),
                 border: Border.all(
-                  color: selected ? accent : Colors.transparent,
+                  color: selected
+                      ? accent
+                      : look.outlined
+                      ? theme.colorScheme.outlineVariant
+                      : Colors.transparent,
                   width: 2,
                 ),
               ),
@@ -1145,7 +1143,7 @@ class _CountUp extends StatelessWidget {
     final theme = Theme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppLook.of(context).controlRadius),
         color: theme.accent.withValues(alpha: 0.1),
       ),
       child: Padding(

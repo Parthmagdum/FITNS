@@ -25,6 +25,10 @@ The database code is generated: after changing `lib/data/tables.dart`, run
 `lib/data/database.dart`, add a migration, and extend
 `test/database_test.dart`.
 
+The website is in [`website/`](website/README.md). Its exercises, foods and
+privacy pages are written from the app: after changing those, run
+`dart run website/src/build.dart`.
+
 ## Before you open a pull request
 
 - [ ] `flutter analyze` shows no new issues (CI fails on infos too).

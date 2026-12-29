@@ -1,0 +1,7 @@
+Beta:
+- Fasting timer with a notification when it's done, streaks and history
+- Voice cues: rest, next set, and each km on rides
+- Supersets in workouts and routines
+- Last session's sets above each exercise
+- Weight forecast: when you'll reach your goal
+- Plan food up to 14 days ahead; repeat a food on chosen days
