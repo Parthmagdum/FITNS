@@ -15,6 +15,7 @@ import '../coach/quick_log_sheet.dart';
 import '../coach/todays_workout.dart';
 import '../coach/waiting_cards.dart';
 import '../cycling/cycling_screen.dart';
+import '../fasting/fasting_card.dart';
 import '../food/calories_card.dart';
 import '../food/water_card.dart';
 import '../plan/check_in_card.dart';
@@ -96,6 +97,8 @@ class TodayScreen extends ConsumerWidget {
         const FoundCard(),
         const _WorkoutSection(),
         const SizedBox(height: 12),
+        const FastingCard(onlyWhileFasting: true),
+        if (ref.watch(activeFastProvider) != null) const SizedBox(height: 12),
         const CheckInCard(),
         const CycleCard(),
         const GoalCard(),

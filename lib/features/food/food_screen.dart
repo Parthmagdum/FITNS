@@ -14,6 +14,8 @@ import 'calories_card.dart';
 import 'food_picker_screen.dart' show FoodPicture;
 import 'food_sheets.dart';
 import 'nutrition.dart';
+import 'repeat_foods.dart';
+import '../fasting/fasting_card.dart';
 import 'water_card.dart';
 
 class FoodScreen extends ConsumerWidget {
@@ -53,12 +55,19 @@ class FoodScreen extends ConsumerWidget {
       ),
       children: [
         _DaySwitcher(day: day),
+        if (day.isAfter(ref.watch(todayProvider))) const _PlannedNote(),
         const SizedBox(height: 8),
         _AiCard(day: day),
+        const RepeatFoodsCard(),
         const SizedBox(height: 12),
         CaloriesCard(day: day),
+        // Water is drunk, not planned.
+        if (!day.isAfter(ref.watch(todayProvider))) ...[
+          const SizedBox(height: 12),
+          WaterCard(day: day, showWeek: true),
+        ],
         const SizedBox(height: 12),
-        WaterCard(day: day, showWeek: true),
+        const FastingCard(),
         for (final meal in Meal.values)
           _MealSection(
             day: day,
@@ -108,6 +117,36 @@ class _AiCard extends StatelessWidget {
   }
 }
 
+/// How far ahead food can be planned.
+const planAheadDays = 14;
+
+/// Above a day still to come: what's on it is a plan.
+class _PlannedNote extends StatelessWidget {
+  const _PlannedNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.event_note_outlined, size: 16, color: theme.accent),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              'Planning ahead · it counts once the day comes',
+              key: const Key('food-planned-note'),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.accent),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DaySwitcher extends ConsumerWidget {
   const _DaySwitcher({required this.day});
 
@@ -136,7 +175,11 @@ class _DaySwitcher extends ConsumerWidget {
                 final picked = await pickDay(
                   context,
                   initial: day,
-                  last: today,
+                  last: DateTime(
+                    today.year,
+                    today.month,
+                    today.day + planAheadDays,
+                  ),
                 );
                 if (picked != null) {
                   ref.read(foodDayProvider.notifier).state = picked;
@@ -147,8 +190,13 @@ class _DaySwitcher extends ConsumerWidget {
         ),
         IconButton(
           tooltip: 'Next day',
-          // Nothing to log for tomorrow yet.
-          onPressed: isSameDay(day, today) ? null : () => go(1),
+          // Meals can be planned up to two weeks ahead.
+          onPressed:
+              day.isBefore(
+                DateTime(today.year, today.month, today.day + planAheadDays),
+              )
+              ? () => go(1)
+              : null,
           icon: const Icon(Icons.chevron_right),
         ),
       ],

@@ -391,6 +391,18 @@ class Settings extends Table {
   /// The accent colour, an `AccentColor` name. Schema v20.
   TextColumn get accentColor => text().withDefault(const Constant('orange'))();
 
+  // ── Fasting & voice (schema v27) ───────────────────────────────────────────
+
+  /// When the fast running now began; null when not fasting.
+  DateTimeColumn get fastStartedAt => dateTime().nullable()();
+
+  /// How long a fast is meant to last: 16 for 16:8, and so on.
+  IntColumn get fastHours => integer().withDefault(const Constant(16))();
+
+  /// Spoken cues: the rest and the next set in a workout, each kilometre on
+  /// a ride. Uses the phone's own text-to-speech; no internet.
+  BoolColumn get voiceCues => boolean().withDefault(const Constant(false))();
+
   /// The songs imported for workouts, as JSON: `[{"uri": …, "title": …}]`.
   /// Links to files on this phone, so they're left out of backups.
   /// Schema v12.
@@ -471,6 +483,10 @@ class RoutineExercises extends Table {
 
   /// Null → [Settings.defaultRestSeconds].
   IntColumn get restSeconds => integer().nullable()();
+
+  /// Exercises sharing a group are a superset: done one after another, with
+  /// the rest only after the last of them. Null: on its own. Schema v27.
+  IntColumn get supersetGroup => integer().nullable()();
 }
 
 /// One session. [endedAt] null means it is still in progress — there is at
@@ -538,6 +554,10 @@ class WorkoutExercises extends Table {
   @ReferenceName('swappedInWorkoutExercises')
   IntColumn get swappedFromId =>
       integer().nullable().references(Exercises, #id)();
+
+  /// Exercises sharing a group are a superset: a set of each in turn, and
+  /// the rest only after the last of them. Null: on its own. Schema v27.
+  IntColumn get supersetGroup => integer().nullable()();
 }
 
 /// A logged set. Which of [reps]/[weightGrams]/[durationSeconds] are used
@@ -895,4 +915,46 @@ class Trips extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// A fast that's over: from [startedAt] to [endedAt], meant to last
+/// [goalHours]. The one running now lives in [Settings.fastStartedAt].
+/// Schema v27.
+@DataClassName('FastRow')
+@TableIndex(name: 'fasts_time', columns: {#startedAt})
+class Fasts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get startedAt => dateTime()();
+  DateTimeColumn get endedAt => dateTime()();
+  IntColumn get goalHours => integer()();
+}
+
+/// A food logged by itself on the days picked — the same chai every
+/// morning. Its numbers are copied from the log it was made from, like a
+/// log's own. Schema v27.
+@DataClassName('RepeatFoodRow')
+class RepeatFoods extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get meal => textEnum<Meal>()();
+
+  /// Days it goes in: bit 0 Monday … bit 6 Sunday.
+  IntColumn get weekdays => integer().withDefault(const Constant(0x7f))();
+
+  IntColumn get foodId => integer().nullable().references(
+    Foods,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get servingLabel => text().nullable()();
+  IntColumn get servingsHundredths => integer().nullable()();
+  IntColumn get kcal => integer()();
+  IntColumn get proteinTenths => integer().withDefault(const Constant(0))();
+  IntColumn get carbsTenths => integer().withDefault(const Constant(0))();
+  IntColumn get fatTenths => integer().withDefault(const Constant(0))();
+
+  /// The last day (a `dayKey`) it was logged on — so it goes in once a day,
+  /// and not again after being deleted that day.
+  TextColumn get lastDay => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }

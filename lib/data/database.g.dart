@@ -686,6 +686,45 @@ class $SettingsTable extends Settings
     requiredDuringInsert: false,
     defaultValue: const Constant('orange'),
   );
+  static const VerificationMeta _fastStartedAtMeta = const VerificationMeta(
+    'fastStartedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fastStartedAt =
+      GeneratedColumn<DateTime>(
+        'fast_started_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _fastHoursMeta = const VerificationMeta(
+    'fastHours',
+  );
+  @override
+  late final GeneratedColumn<int> fastHours = GeneratedColumn<int>(
+    'fast_hours',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(16),
+  );
+  static const VerificationMeta _voiceCuesMeta = const VerificationMeta(
+    'voiceCues',
+  );
+  @override
+  late final GeneratedColumn<bool> voiceCues = GeneratedColumn<bool>(
+    'voice_cues',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("voice_cues" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _musicTracksMeta = const VerificationMeta(
     'musicTracks',
   );
@@ -812,6 +851,9 @@ class $SettingsTable extends Settings
     glassBackdrop,
     restRing,
     accentColor,
+    fastStartedAt,
+    fastHours,
+    voiceCues,
     musicTracks,
     conectrAi,
     aiAnswers,
@@ -1244,6 +1286,27 @@ class $SettingsTable extends Settings
         ),
       );
     }
+    if (data.containsKey('fast_started_at')) {
+      context.handle(
+        _fastStartedAtMeta,
+        fastStartedAt.isAcceptableOrUnknown(
+          data['fast_started_at']!,
+          _fastStartedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fast_hours')) {
+      context.handle(
+        _fastHoursMeta,
+        fastHours.isAcceptableOrUnknown(data['fast_hours']!, _fastHoursMeta),
+      );
+    }
+    if (data.containsKey('voice_cues')) {
+      context.handle(
+        _voiceCuesMeta,
+        voiceCues.isAcceptableOrUnknown(data['voice_cues']!, _voiceCuesMeta),
+      );
+    }
     if (data.containsKey('music_tracks')) {
       context.handle(
         _musicTracksMeta,
@@ -1526,6 +1589,18 @@ class $SettingsTable extends Settings
         DriftSqlType.string,
         data['${effectivePrefix}accent_color'],
       )!,
+      fastStartedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fast_started_at'],
+      ),
+      fastHours: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fast_hours'],
+      )!,
+      voiceCues: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}voice_cues'],
+      )!,
       musicTracks: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}music_tracks'],
@@ -1748,6 +1823,16 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   /// The accent colour, an `AccentColor` name. Schema v20.
   final String accentColor;
 
+  /// When the fast running now began; null when not fasting.
+  final DateTime? fastStartedAt;
+
+  /// How long a fast is meant to last: 16 for 16:8, and so on.
+  final int fastHours;
+
+  /// Spoken cues: the rest and the next set in a workout, each kilometre on
+  /// a ride. Uses the phone's own text-to-speech; no internet.
+  final bool voiceCues;
+
   /// The songs imported for workouts, as JSON: `[{"uri": …, "title": …}]`.
   /// Links to files on this phone, so they're left out of backups.
   /// Schema v12.
@@ -1825,6 +1910,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     required this.glassBackdrop,
     required this.restRing,
     required this.accentColor,
+    this.fastStartedAt,
+    required this.fastHours,
+    required this.voiceCues,
     this.musicTracks,
     required this.conectrAi,
     required this.aiAnswers,
@@ -1944,6 +2032,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     map['glass_backdrop'] = Variable<String>(glassBackdrop);
     map['rest_ring'] = Variable<bool>(restRing);
     map['accent_color'] = Variable<String>(accentColor);
+    if (!nullToAbsent || fastStartedAt != null) {
+      map['fast_started_at'] = Variable<DateTime>(fastStartedAt);
+    }
+    map['fast_hours'] = Variable<int>(fastHours);
+    map['voice_cues'] = Variable<bool>(voiceCues);
     if (!nullToAbsent || musicTracks != null) {
       map['music_tracks'] = Variable<String>(musicTracks);
     }
@@ -2054,6 +2147,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       glassBackdrop: Value(glassBackdrop),
       restRing: Value(restRing),
       accentColor: Value(accentColor),
+      fastStartedAt: fastStartedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fastStartedAt),
+      fastHours: Value(fastHours),
+      voiceCues: Value(voiceCues),
       musicTracks: musicTracks == null && nullToAbsent
           ? const Value.absent()
           : Value(musicTracks),
@@ -2154,6 +2252,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       glassBackdrop: serializer.fromJson<String>(json['glassBackdrop']),
       restRing: serializer.fromJson<bool>(json['restRing']),
       accentColor: serializer.fromJson<String>(json['accentColor']),
+      fastStartedAt: serializer.fromJson<DateTime?>(json['fastStartedAt']),
+      fastHours: serializer.fromJson<int>(json['fastHours']),
+      voiceCues: serializer.fromJson<bool>(json['voiceCues']),
       musicTracks: serializer.fromJson<String?>(json['musicTracks']),
       conectrAi: serializer.fromJson<bool>(json['conectrAi']),
       aiAnswers: serializer.fromJson<String>(json['aiAnswers']),
@@ -2231,6 +2332,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       'glassBackdrop': serializer.toJson<String>(glassBackdrop),
       'restRing': serializer.toJson<bool>(restRing),
       'accentColor': serializer.toJson<String>(accentColor),
+      'fastStartedAt': serializer.toJson<DateTime?>(fastStartedAt),
+      'fastHours': serializer.toJson<int>(fastHours),
+      'voiceCues': serializer.toJson<bool>(voiceCues),
       'musicTracks': serializer.toJson<String?>(musicTracks),
       'conectrAi': serializer.toJson<bool>(conectrAi),
       'aiAnswers': serializer.toJson<String>(aiAnswers),
@@ -2296,6 +2400,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     String? glassBackdrop,
     bool? restRing,
     String? accentColor,
+    Value<DateTime?> fastStartedAt = const Value.absent(),
+    int? fastHours,
+    bool? voiceCues,
     Value<String?> musicTracks = const Value.absent(),
     bool? conectrAi,
     String? aiAnswers,
@@ -2384,6 +2491,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     glassBackdrop: glassBackdrop ?? this.glassBackdrop,
     restRing: restRing ?? this.restRing,
     accentColor: accentColor ?? this.accentColor,
+    fastStartedAt: fastStartedAt.present
+        ? fastStartedAt.value
+        : this.fastStartedAt,
+    fastHours: fastHours ?? this.fastHours,
+    voiceCues: voiceCues ?? this.voiceCues,
     musicTracks: musicTracks.present ? musicTracks.value : this.musicTracks,
     conectrAi: conectrAi ?? this.conectrAi,
     aiAnswers: aiAnswers ?? this.aiAnswers,
@@ -2530,6 +2642,11 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       accentColor: data.accentColor.present
           ? data.accentColor.value
           : this.accentColor,
+      fastStartedAt: data.fastStartedAt.present
+          ? data.fastStartedAt.value
+          : this.fastStartedAt,
+      fastHours: data.fastHours.present ? data.fastHours.value : this.fastHours,
+      voiceCues: data.voiceCues.present ? data.voiceCues.value : this.voiceCues,
       musicTracks: data.musicTracks.present
           ? data.musicTracks.value
           : this.musicTracks,
@@ -2603,6 +2720,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ..write('glassBackdrop: $glassBackdrop, ')
           ..write('restRing: $restRing, ')
           ..write('accentColor: $accentColor, ')
+          ..write('fastStartedAt: $fastStartedAt, ')
+          ..write('fastHours: $fastHours, ')
+          ..write('voiceCues: $voiceCues, ')
           ..write('musicTracks: $musicTracks, ')
           ..write('conectrAi: $conectrAi, ')
           ..write('aiAnswers: $aiAnswers, ')
@@ -2670,6 +2790,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     glassBackdrop,
     restRing,
     accentColor,
+    fastStartedAt,
+    fastHours,
+    voiceCues,
     musicTracks,
     conectrAi,
     aiAnswers,
@@ -2736,6 +2859,9 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           other.glassBackdrop == this.glassBackdrop &&
           other.restRing == this.restRing &&
           other.accentColor == this.accentColor &&
+          other.fastStartedAt == this.fastStartedAt &&
+          other.fastHours == this.fastHours &&
+          other.voiceCues == this.voiceCues &&
           other.musicTracks == this.musicTracks &&
           other.conectrAi == this.conectrAi &&
           other.aiAnswers == this.aiAnswers &&
@@ -2800,6 +2926,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   final Value<String> glassBackdrop;
   final Value<bool> restRing;
   final Value<String> accentColor;
+  final Value<DateTime?> fastStartedAt;
+  final Value<int> fastHours;
+  final Value<bool> voiceCues;
   final Value<String?> musicTracks;
   final Value<bool> conectrAi;
   final Value<String> aiAnswers;
@@ -2862,6 +2991,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.glassBackdrop = const Value.absent(),
     this.restRing = const Value.absent(),
     this.accentColor = const Value.absent(),
+    this.fastStartedAt = const Value.absent(),
+    this.fastHours = const Value.absent(),
+    this.voiceCues = const Value.absent(),
     this.musicTracks = const Value.absent(),
     this.conectrAi = const Value.absent(),
     this.aiAnswers = const Value.absent(),
@@ -2925,6 +3057,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.glassBackdrop = const Value.absent(),
     this.restRing = const Value.absent(),
     this.accentColor = const Value.absent(),
+    this.fastStartedAt = const Value.absent(),
+    this.fastHours = const Value.absent(),
+    this.voiceCues = const Value.absent(),
     this.musicTracks = const Value.absent(),
     this.conectrAi = const Value.absent(),
     this.aiAnswers = const Value.absent(),
@@ -2988,6 +3123,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Expression<String>? glassBackdrop,
     Expression<bool>? restRing,
     Expression<String>? accentColor,
+    Expression<DateTime>? fastStartedAt,
+    Expression<int>? fastHours,
+    Expression<bool>? voiceCues,
     Expression<String>? musicTracks,
     Expression<bool>? conectrAi,
     Expression<String>? aiAnswers,
@@ -3061,6 +3199,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       if (glassBackdrop != null) 'glass_backdrop': glassBackdrop,
       if (restRing != null) 'rest_ring': restRing,
       if (accentColor != null) 'accent_color': accentColor,
+      if (fastStartedAt != null) 'fast_started_at': fastStartedAt,
+      if (fastHours != null) 'fast_hours': fastHours,
+      if (voiceCues != null) 'voice_cues': voiceCues,
       if (musicTracks != null) 'music_tracks': musicTracks,
       if (conectrAi != null) 'conectr_ai': conectrAi,
       if (aiAnswers != null) 'ai_answers': aiAnswers,
@@ -3126,6 +3267,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Value<String>? glassBackdrop,
     Value<bool>? restRing,
     Value<String>? accentColor,
+    Value<DateTime?>? fastStartedAt,
+    Value<int>? fastHours,
+    Value<bool>? voiceCues,
     Value<String?>? musicTracks,
     Value<bool>? conectrAi,
     Value<String>? aiAnswers,
@@ -3194,6 +3338,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       glassBackdrop: glassBackdrop ?? this.glassBackdrop,
       restRing: restRing ?? this.restRing,
       accentColor: accentColor ?? this.accentColor,
+      fastStartedAt: fastStartedAt ?? this.fastStartedAt,
+      fastHours: fastHours ?? this.fastHours,
+      voiceCues: voiceCues ?? this.voiceCues,
       musicTracks: musicTracks ?? this.musicTracks,
       conectrAi: conectrAi ?? this.conectrAi,
       aiAnswers: aiAnswers ?? this.aiAnswers,
@@ -3395,6 +3542,15 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     if (accentColor.present) {
       map['accent_color'] = Variable<String>(accentColor.value);
     }
+    if (fastStartedAt.present) {
+      map['fast_started_at'] = Variable<DateTime>(fastStartedAt.value);
+    }
+    if (fastHours.present) {
+      map['fast_hours'] = Variable<int>(fastHours.value);
+    }
+    if (voiceCues.present) {
+      map['voice_cues'] = Variable<bool>(voiceCues.value);
+    }
     if (musicTracks.present) {
       map['music_tracks'] = Variable<String>(musicTracks.value);
     }
@@ -3472,6 +3628,9 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           ..write('glassBackdrop: $glassBackdrop, ')
           ..write('restRing: $restRing, ')
           ..write('accentColor: $accentColor, ')
+          ..write('fastStartedAt: $fastStartedAt, ')
+          ..write('fastHours: $fastHours, ')
+          ..write('voiceCues: $voiceCues, ')
           ..write('musicTracks: $musicTracks, ')
           ..write('conectrAi: $conectrAi, ')
           ..write('aiAnswers: $aiAnswers, ')
@@ -4600,6 +4759,17 @@ class $RoutineExercisesTable extends RoutineExercises
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _supersetGroupMeta = const VerificationMeta(
+    'supersetGroup',
+  );
+  @override
+  late final GeneratedColumn<int> supersetGroup = GeneratedColumn<int>(
+    'superset_group',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4609,6 +4779,7 @@ class $RoutineExercisesTable extends RoutineExercises
     targetSets,
     targetReps,
     restSeconds,
+    supersetGroup,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4670,6 +4841,15 @@ class $RoutineExercisesTable extends RoutineExercises
         ),
       );
     }
+    if (data.containsKey('superset_group')) {
+      context.handle(
+        _supersetGroupMeta,
+        supersetGroup.isAcceptableOrUnknown(
+          data['superset_group']!,
+          _supersetGroupMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4707,6 +4887,10 @@ class $RoutineExercisesTable extends RoutineExercises
         DriftSqlType.int,
         data['${effectivePrefix}rest_seconds'],
       ),
+      supersetGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}superset_group'],
+      ),
     );
   }
 
@@ -4727,6 +4911,10 @@ class RoutineExerciseRow extends DataClass
 
   /// Null → [Settings.defaultRestSeconds].
   final int? restSeconds;
+
+  /// Exercises sharing a group are a superset: done one after another, with
+  /// the rest only after the last of them. Null: on its own. Schema v27.
+  final int? supersetGroup;
   const RoutineExerciseRow({
     required this.id,
     required this.routineId,
@@ -4735,6 +4923,7 @@ class RoutineExerciseRow extends DataClass
     required this.targetSets,
     this.targetReps,
     this.restSeconds,
+    this.supersetGroup,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4749,6 +4938,9 @@ class RoutineExerciseRow extends DataClass
     }
     if (!nullToAbsent || restSeconds != null) {
       map['rest_seconds'] = Variable<int>(restSeconds);
+    }
+    if (!nullToAbsent || supersetGroup != null) {
+      map['superset_group'] = Variable<int>(supersetGroup);
     }
     return map;
   }
@@ -4766,6 +4958,9 @@ class RoutineExerciseRow extends DataClass
       restSeconds: restSeconds == null && nullToAbsent
           ? const Value.absent()
           : Value(restSeconds),
+      supersetGroup: supersetGroup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supersetGroup),
     );
   }
 
@@ -4782,6 +4977,7 @@ class RoutineExerciseRow extends DataClass
       targetSets: serializer.fromJson<int>(json['targetSets']),
       targetReps: serializer.fromJson<int?>(json['targetReps']),
       restSeconds: serializer.fromJson<int?>(json['restSeconds']),
+      supersetGroup: serializer.fromJson<int?>(json['supersetGroup']),
     );
   }
   @override
@@ -4795,6 +4991,7 @@ class RoutineExerciseRow extends DataClass
       'targetSets': serializer.toJson<int>(targetSets),
       'targetReps': serializer.toJson<int?>(targetReps),
       'restSeconds': serializer.toJson<int?>(restSeconds),
+      'supersetGroup': serializer.toJson<int?>(supersetGroup),
     };
   }
 
@@ -4806,6 +5003,7 @@ class RoutineExerciseRow extends DataClass
     int? targetSets,
     Value<int?> targetReps = const Value.absent(),
     Value<int?> restSeconds = const Value.absent(),
+    Value<int?> supersetGroup = const Value.absent(),
   }) => RoutineExerciseRow(
     id: id ?? this.id,
     routineId: routineId ?? this.routineId,
@@ -4814,6 +5012,9 @@ class RoutineExerciseRow extends DataClass
     targetSets: targetSets ?? this.targetSets,
     targetReps: targetReps.present ? targetReps.value : this.targetReps,
     restSeconds: restSeconds.present ? restSeconds.value : this.restSeconds,
+    supersetGroup: supersetGroup.present
+        ? supersetGroup.value
+        : this.supersetGroup,
   );
   RoutineExerciseRow copyWithCompanion(RoutineExercisesCompanion data) {
     return RoutineExerciseRow(
@@ -4832,6 +5033,9 @@ class RoutineExerciseRow extends DataClass
       restSeconds: data.restSeconds.present
           ? data.restSeconds.value
           : this.restSeconds,
+      supersetGroup: data.supersetGroup.present
+          ? data.supersetGroup.value
+          : this.supersetGroup,
     );
   }
 
@@ -4844,7 +5048,8 @@ class RoutineExerciseRow extends DataClass
           ..write('sort: $sort, ')
           ..write('targetSets: $targetSets, ')
           ..write('targetReps: $targetReps, ')
-          ..write('restSeconds: $restSeconds')
+          ..write('restSeconds: $restSeconds, ')
+          ..write('supersetGroup: $supersetGroup')
           ..write(')'))
         .toString();
   }
@@ -4858,6 +5063,7 @@ class RoutineExerciseRow extends DataClass
     targetSets,
     targetReps,
     restSeconds,
+    supersetGroup,
   );
   @override
   bool operator ==(Object other) =>
@@ -4869,7 +5075,8 @@ class RoutineExerciseRow extends DataClass
           other.sort == this.sort &&
           other.targetSets == this.targetSets &&
           other.targetReps == this.targetReps &&
-          other.restSeconds == this.restSeconds);
+          other.restSeconds == this.restSeconds &&
+          other.supersetGroup == this.supersetGroup);
 }
 
 class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
@@ -4880,6 +5087,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
   final Value<int> targetSets;
   final Value<int?> targetReps;
   final Value<int?> restSeconds;
+  final Value<int?> supersetGroup;
   const RoutineExercisesCompanion({
     this.id = const Value.absent(),
     this.routineId = const Value.absent(),
@@ -4888,6 +5096,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
     this.targetSets = const Value.absent(),
     this.targetReps = const Value.absent(),
     this.restSeconds = const Value.absent(),
+    this.supersetGroup = const Value.absent(),
   });
   RoutineExercisesCompanion.insert({
     this.id = const Value.absent(),
@@ -4897,6 +5106,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
     this.targetSets = const Value.absent(),
     this.targetReps = const Value.absent(),
     this.restSeconds = const Value.absent(),
+    this.supersetGroup = const Value.absent(),
   }) : routineId = Value(routineId),
        exerciseId = Value(exerciseId),
        sort = Value(sort);
@@ -4908,6 +5118,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
     Expression<int>? targetSets,
     Expression<int>? targetReps,
     Expression<int>? restSeconds,
+    Expression<int>? supersetGroup,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4917,6 +5128,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
       if (targetSets != null) 'target_sets': targetSets,
       if (targetReps != null) 'target_reps': targetReps,
       if (restSeconds != null) 'rest_seconds': restSeconds,
+      if (supersetGroup != null) 'superset_group': supersetGroup,
     });
   }
 
@@ -4928,6 +5140,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
     Value<int>? targetSets,
     Value<int?>? targetReps,
     Value<int?>? restSeconds,
+    Value<int?>? supersetGroup,
   }) {
     return RoutineExercisesCompanion(
       id: id ?? this.id,
@@ -4937,6 +5150,7 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
       targetSets: targetSets ?? this.targetSets,
       targetReps: targetReps ?? this.targetReps,
       restSeconds: restSeconds ?? this.restSeconds,
+      supersetGroup: supersetGroup ?? this.supersetGroup,
     );
   }
 
@@ -4964,6 +5178,9 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
     if (restSeconds.present) {
       map['rest_seconds'] = Variable<int>(restSeconds.value);
     }
+    if (supersetGroup.present) {
+      map['superset_group'] = Variable<int>(supersetGroup.value);
+    }
     return map;
   }
 
@@ -4976,7 +5193,8 @@ class RoutineExercisesCompanion extends UpdateCompanion<RoutineExerciseRow> {
           ..write('sort: $sort, ')
           ..write('targetSets: $targetSets, ')
           ..write('targetReps: $targetReps, ')
-          ..write('restSeconds: $restSeconds')
+          ..write('restSeconds: $restSeconds, ')
+          ..write('supersetGroup: $supersetGroup')
           ..write(')'))
         .toString();
   }
@@ -6226,6 +6444,17 @@ class $WorkoutExercisesTable extends WorkoutExercises
       'REFERENCES exercises (id)',
     ),
   );
+  static const VerificationMeta _supersetGroupMeta = const VerificationMeta(
+    'supersetGroup',
+  );
+  @override
+  late final GeneratedColumn<int> supersetGroup = GeneratedColumn<int>(
+    'superset_group',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6237,6 +6466,7 @@ class $WorkoutExercisesTable extends WorkoutExercises
     timedSeconds,
     timerSince,
     swappedFromId,
+    supersetGroup,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6316,6 +6546,15 @@ class $WorkoutExercisesTable extends WorkoutExercises
         ),
       );
     }
+    if (data.containsKey('superset_group')) {
+      context.handle(
+        _supersetGroupMeta,
+        supersetGroup.isAcceptableOrUnknown(
+          data['superset_group']!,
+          _supersetGroupMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6361,6 +6600,10 @@ class $WorkoutExercisesTable extends WorkoutExercises
         DriftSqlType.int,
         data['${effectivePrefix}swapped_from_id'],
       ),
+      supersetGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}superset_group'],
+      ),
     );
   }
 
@@ -6394,6 +6637,10 @@ class WorkoutExerciseRow extends DataClass
   /// one exercise of a workout runs at a time. Schema v8.
   final DateTime? timerSince;
   final int? swappedFromId;
+
+  /// Exercises sharing a group are a superset: a set of each in turn, and
+  /// the rest only after the last of them. Null: on its own. Schema v27.
+  final int? supersetGroup;
   const WorkoutExerciseRow({
     required this.id,
     required this.workoutId,
@@ -6404,6 +6651,7 @@ class WorkoutExerciseRow extends DataClass
     required this.timedSeconds,
     this.timerSince,
     this.swappedFromId,
+    this.supersetGroup,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6424,6 +6672,9 @@ class WorkoutExerciseRow extends DataClass
     }
     if (!nullToAbsent || swappedFromId != null) {
       map['swapped_from_id'] = Variable<int>(swappedFromId);
+    }
+    if (!nullToAbsent || supersetGroup != null) {
+      map['superset_group'] = Variable<int>(supersetGroup);
     }
     return map;
   }
@@ -6447,6 +6698,9 @@ class WorkoutExerciseRow extends DataClass
       swappedFromId: swappedFromId == null && nullToAbsent
           ? const Value.absent()
           : Value(swappedFromId),
+      supersetGroup: supersetGroup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supersetGroup),
     );
   }
 
@@ -6465,6 +6719,7 @@ class WorkoutExerciseRow extends DataClass
       timedSeconds: serializer.fromJson<int>(json['timedSeconds']),
       timerSince: serializer.fromJson<DateTime?>(json['timerSince']),
       swappedFromId: serializer.fromJson<int?>(json['swappedFromId']),
+      supersetGroup: serializer.fromJson<int?>(json['supersetGroup']),
     );
   }
   @override
@@ -6480,6 +6735,7 @@ class WorkoutExerciseRow extends DataClass
       'timedSeconds': serializer.toJson<int>(timedSeconds),
       'timerSince': serializer.toJson<DateTime?>(timerSince),
       'swappedFromId': serializer.toJson<int?>(swappedFromId),
+      'supersetGroup': serializer.toJson<int?>(supersetGroup),
     };
   }
 
@@ -6493,6 +6749,7 @@ class WorkoutExerciseRow extends DataClass
     int? timedSeconds,
     Value<DateTime?> timerSince = const Value.absent(),
     Value<int?> swappedFromId = const Value.absent(),
+    Value<int?> supersetGroup = const Value.absent(),
   }) => WorkoutExerciseRow(
     id: id ?? this.id,
     workoutId: workoutId ?? this.workoutId,
@@ -6505,6 +6762,9 @@ class WorkoutExerciseRow extends DataClass
     swappedFromId: swappedFromId.present
         ? swappedFromId.value
         : this.swappedFromId,
+    supersetGroup: supersetGroup.present
+        ? supersetGroup.value
+        : this.supersetGroup,
   );
   WorkoutExerciseRow copyWithCompanion(WorkoutExercisesCompanion data) {
     return WorkoutExerciseRow(
@@ -6529,6 +6789,9 @@ class WorkoutExerciseRow extends DataClass
       swappedFromId: data.swappedFromId.present
           ? data.swappedFromId.value
           : this.swappedFromId,
+      supersetGroup: data.supersetGroup.present
+          ? data.supersetGroup.value
+          : this.supersetGroup,
     );
   }
 
@@ -6543,7 +6806,8 @@ class WorkoutExerciseRow extends DataClass
           ..write('restSeconds: $restSeconds, ')
           ..write('timedSeconds: $timedSeconds, ')
           ..write('timerSince: $timerSince, ')
-          ..write('swappedFromId: $swappedFromId')
+          ..write('swappedFromId: $swappedFromId, ')
+          ..write('supersetGroup: $supersetGroup')
           ..write(')'))
         .toString();
   }
@@ -6559,6 +6823,7 @@ class WorkoutExerciseRow extends DataClass
     timedSeconds,
     timerSince,
     swappedFromId,
+    supersetGroup,
   );
   @override
   bool operator ==(Object other) =>
@@ -6572,7 +6837,8 @@ class WorkoutExerciseRow extends DataClass
           other.restSeconds == this.restSeconds &&
           other.timedSeconds == this.timedSeconds &&
           other.timerSince == this.timerSince &&
-          other.swappedFromId == this.swappedFromId);
+          other.swappedFromId == this.swappedFromId &&
+          other.supersetGroup == this.supersetGroup);
 }
 
 class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
@@ -6585,6 +6851,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
   final Value<int> timedSeconds;
   final Value<DateTime?> timerSince;
   final Value<int?> swappedFromId;
+  final Value<int?> supersetGroup;
   const WorkoutExercisesCompanion({
     this.id = const Value.absent(),
     this.workoutId = const Value.absent(),
@@ -6595,6 +6862,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     this.timedSeconds = const Value.absent(),
     this.timerSince = const Value.absent(),
     this.swappedFromId = const Value.absent(),
+    this.supersetGroup = const Value.absent(),
   });
   WorkoutExercisesCompanion.insert({
     this.id = const Value.absent(),
@@ -6606,6 +6874,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     this.timedSeconds = const Value.absent(),
     this.timerSince = const Value.absent(),
     this.swappedFromId = const Value.absent(),
+    this.supersetGroup = const Value.absent(),
   }) : workoutId = Value(workoutId),
        exerciseId = Value(exerciseId),
        sort = Value(sort);
@@ -6619,6 +6888,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     Expression<int>? timedSeconds,
     Expression<DateTime>? timerSince,
     Expression<int>? swappedFromId,
+    Expression<int>? supersetGroup,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -6630,6 +6900,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
       if (timedSeconds != null) 'timed_seconds': timedSeconds,
       if (timerSince != null) 'timer_since': timerSince,
       if (swappedFromId != null) 'swapped_from_id': swappedFromId,
+      if (supersetGroup != null) 'superset_group': supersetGroup,
     });
   }
 
@@ -6643,6 +6914,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     Value<int>? timedSeconds,
     Value<DateTime?>? timerSince,
     Value<int?>? swappedFromId,
+    Value<int?>? supersetGroup,
   }) {
     return WorkoutExercisesCompanion(
       id: id ?? this.id,
@@ -6654,6 +6926,7 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
       timedSeconds: timedSeconds ?? this.timedSeconds,
       timerSince: timerSince ?? this.timerSince,
       swappedFromId: swappedFromId ?? this.swappedFromId,
+      supersetGroup: supersetGroup ?? this.supersetGroup,
     );
   }
 
@@ -6687,6 +6960,9 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
     if (swappedFromId.present) {
       map['swapped_from_id'] = Variable<int>(swappedFromId.value);
     }
+    if (supersetGroup.present) {
+      map['superset_group'] = Variable<int>(supersetGroup.value);
+    }
     return map;
   }
 
@@ -6701,7 +6977,8 @@ class WorkoutExercisesCompanion extends UpdateCompanion<WorkoutExerciseRow> {
           ..write('restSeconds: $restSeconds, ')
           ..write('timedSeconds: $timedSeconds, ')
           ..write('timerSince: $timerSince, ')
-          ..write('swappedFromId: $swappedFromId')
+          ..write('swappedFromId: $swappedFromId, ')
+          ..write('supersetGroup: $supersetGroup')
           ..write(')'))
         .toString();
   }
@@ -13010,6 +13287,1073 @@ class TripsCompanion extends UpdateCompanion<TripRow> {
   }
 }
 
+class $FastsTable extends Fasts with TableInfo<$FastsTable, FastRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FastsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goalHoursMeta = const VerificationMeta(
+    'goalHours',
+  );
+  @override
+  late final GeneratedColumn<int> goalHours = GeneratedColumn<int>(
+    'goal_hours',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, startedAt, endedAt, goalHours];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fasts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FastRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endedAtMeta);
+    }
+    if (data.containsKey('goal_hours')) {
+      context.handle(
+        _goalHoursMeta,
+        goalHours.isAcceptableOrUnknown(data['goal_hours']!, _goalHoursMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalHoursMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FastRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FastRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      )!,
+      goalHours: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_hours'],
+      )!,
+    );
+  }
+
+  @override
+  $FastsTable createAlias(String alias) {
+    return $FastsTable(attachedDatabase, alias);
+  }
+}
+
+class FastRow extends DataClass implements Insertable<FastRow> {
+  final int id;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final int goalHours;
+  const FastRow({
+    required this.id,
+    required this.startedAt,
+    required this.endedAt,
+    required this.goalHours,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['ended_at'] = Variable<DateTime>(endedAt);
+    map['goal_hours'] = Variable<int>(goalHours);
+    return map;
+  }
+
+  FastsCompanion toCompanion(bool nullToAbsent) {
+    return FastsCompanion(
+      id: Value(id),
+      startedAt: Value(startedAt),
+      endedAt: Value(endedAt),
+      goalHours: Value(goalHours),
+    );
+  }
+
+  factory FastRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FastRow(
+      id: serializer.fromJson<int>(json['id']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime>(json['endedAt']),
+      goalHours: serializer.fromJson<int>(json['goalHours']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime>(endedAt),
+      'goalHours': serializer.toJson<int>(goalHours),
+    };
+  }
+
+  FastRow copyWith({
+    int? id,
+    DateTime? startedAt,
+    DateTime? endedAt,
+    int? goalHours,
+  }) => FastRow(
+    id: id ?? this.id,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    goalHours: goalHours ?? this.goalHours,
+  );
+  FastRow copyWithCompanion(FastsCompanion data) {
+    return FastRow(
+      id: data.id.present ? data.id.value : this.id,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      goalHours: data.goalHours.present ? data.goalHours.value : this.goalHours,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FastRow(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('goalHours: $goalHours')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, startedAt, endedAt, goalHours);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FastRow &&
+          other.id == this.id &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.goalHours == this.goalHours);
+}
+
+class FastsCompanion extends UpdateCompanion<FastRow> {
+  final Value<int> id;
+  final Value<DateTime> startedAt;
+  final Value<DateTime> endedAt;
+  final Value<int> goalHours;
+  const FastsCompanion({
+    this.id = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.goalHours = const Value.absent(),
+  });
+  FastsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required int goalHours,
+  }) : startedAt = Value(startedAt),
+       endedAt = Value(endedAt),
+       goalHours = Value(goalHours);
+  static Insertable<FastRow> custom({
+    Expression<int>? id,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<int>? goalHours,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (goalHours != null) 'goal_hours': goalHours,
+    });
+  }
+
+  FastsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? startedAt,
+    Value<DateTime>? endedAt,
+    Value<int>? goalHours,
+  }) {
+    return FastsCompanion(
+      id: id ?? this.id,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      goalHours: goalHours ?? this.goalHours,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (goalHours.present) {
+      map['goal_hours'] = Variable<int>(goalHours.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FastsCompanion(')
+          ..write('id: $id, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('goalHours: $goalHours')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RepeatFoodsTable extends RepeatFoods
+    with TableInfo<$RepeatFoodsTable, RepeatFoodRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RepeatFoodsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Meal, String> meal =
+      GeneratedColumn<String>(
+        'meal',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Meal>($RepeatFoodsTable.$convertermeal);
+  static const VerificationMeta _weekdaysMeta = const VerificationMeta(
+    'weekdays',
+  );
+  @override
+  late final GeneratedColumn<int> weekdays = GeneratedColumn<int>(
+    'weekdays',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0x7f),
+  );
+  static const VerificationMeta _foodIdMeta = const VerificationMeta('foodId');
+  @override
+  late final GeneratedColumn<int> foodId = GeneratedColumn<int>(
+    'food_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES foods (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _servingLabelMeta = const VerificationMeta(
+    'servingLabel',
+  );
+  @override
+  late final GeneratedColumn<String> servingLabel = GeneratedColumn<String>(
+    'serving_label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _servingsHundredthsMeta =
+      const VerificationMeta('servingsHundredths');
+  @override
+  late final GeneratedColumn<int> servingsHundredths = GeneratedColumn<int>(
+    'servings_hundredths',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kcalMeta = const VerificationMeta('kcal');
+  @override
+  late final GeneratedColumn<int> kcal = GeneratedColumn<int>(
+    'kcal',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _proteinTenthsMeta = const VerificationMeta(
+    'proteinTenths',
+  );
+  @override
+  late final GeneratedColumn<int> proteinTenths = GeneratedColumn<int>(
+    'protein_tenths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _carbsTenthsMeta = const VerificationMeta(
+    'carbsTenths',
+  );
+  @override
+  late final GeneratedColumn<int> carbsTenths = GeneratedColumn<int>(
+    'carbs_tenths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _fatTenthsMeta = const VerificationMeta(
+    'fatTenths',
+  );
+  @override
+  late final GeneratedColumn<int> fatTenths = GeneratedColumn<int>(
+    'fat_tenths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastDayMeta = const VerificationMeta(
+    'lastDay',
+  );
+  @override
+  late final GeneratedColumn<String> lastDay = GeneratedColumn<String>(
+    'last_day',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    meal,
+    weekdays,
+    foodId,
+    servingLabel,
+    servingsHundredths,
+    kcal,
+    proteinTenths,
+    carbsTenths,
+    fatTenths,
+    lastDay,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'repeat_foods';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RepeatFoodRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('weekdays')) {
+      context.handle(
+        _weekdaysMeta,
+        weekdays.isAcceptableOrUnknown(data['weekdays']!, _weekdaysMeta),
+      );
+    }
+    if (data.containsKey('food_id')) {
+      context.handle(
+        _foodIdMeta,
+        foodId.isAcceptableOrUnknown(data['food_id']!, _foodIdMeta),
+      );
+    }
+    if (data.containsKey('serving_label')) {
+      context.handle(
+        _servingLabelMeta,
+        servingLabel.isAcceptableOrUnknown(
+          data['serving_label']!,
+          _servingLabelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('servings_hundredths')) {
+      context.handle(
+        _servingsHundredthsMeta,
+        servingsHundredths.isAcceptableOrUnknown(
+          data['servings_hundredths']!,
+          _servingsHundredthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kcal')) {
+      context.handle(
+        _kcalMeta,
+        kcal.isAcceptableOrUnknown(data['kcal']!, _kcalMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kcalMeta);
+    }
+    if (data.containsKey('protein_tenths')) {
+      context.handle(
+        _proteinTenthsMeta,
+        proteinTenths.isAcceptableOrUnknown(
+          data['protein_tenths']!,
+          _proteinTenthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('carbs_tenths')) {
+      context.handle(
+        _carbsTenthsMeta,
+        carbsTenths.isAcceptableOrUnknown(
+          data['carbs_tenths']!,
+          _carbsTenthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fat_tenths')) {
+      context.handle(
+        _fatTenthsMeta,
+        fatTenths.isAcceptableOrUnknown(data['fat_tenths']!, _fatTenthsMeta),
+      );
+    }
+    if (data.containsKey('last_day')) {
+      context.handle(
+        _lastDayMeta,
+        lastDay.isAcceptableOrUnknown(data['last_day']!, _lastDayMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RepeatFoodRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RepeatFoodRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      meal: $RepeatFoodsTable.$convertermeal.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}meal'],
+        )!,
+      ),
+      weekdays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weekdays'],
+      )!,
+      foodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}food_id'],
+      ),
+      servingLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}serving_label'],
+      ),
+      servingsHundredths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}servings_hundredths'],
+      ),
+      kcal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kcal'],
+      )!,
+      proteinTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}protein_tenths'],
+      )!,
+      carbsTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}carbs_tenths'],
+      )!,
+      fatTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fat_tenths'],
+      )!,
+      lastDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_day'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RepeatFoodsTable createAlias(String alias) {
+    return $RepeatFoodsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<Meal, String, String> $convertermeal =
+      const EnumNameConverter<Meal>(Meal.values);
+}
+
+class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
+  final int id;
+  final String name;
+  final Meal meal;
+
+  /// Days it goes in: bit 0 Monday … bit 6 Sunday.
+  final int weekdays;
+  final int? foodId;
+  final String? servingLabel;
+  final int? servingsHundredths;
+  final int kcal;
+  final int proteinTenths;
+  final int carbsTenths;
+  final int fatTenths;
+
+  /// The last day (a `dayKey`) it was logged on — so it goes in once a day,
+  /// and not again after being deleted that day.
+  final String? lastDay;
+  final DateTime createdAt;
+  const RepeatFoodRow({
+    required this.id,
+    required this.name,
+    required this.meal,
+    required this.weekdays,
+    this.foodId,
+    this.servingLabel,
+    this.servingsHundredths,
+    required this.kcal,
+    required this.proteinTenths,
+    required this.carbsTenths,
+    required this.fatTenths,
+    this.lastDay,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    {
+      map['meal'] = Variable<String>(
+        $RepeatFoodsTable.$convertermeal.toSql(meal),
+      );
+    }
+    map['weekdays'] = Variable<int>(weekdays);
+    if (!nullToAbsent || foodId != null) {
+      map['food_id'] = Variable<int>(foodId);
+    }
+    if (!nullToAbsent || servingLabel != null) {
+      map['serving_label'] = Variable<String>(servingLabel);
+    }
+    if (!nullToAbsent || servingsHundredths != null) {
+      map['servings_hundredths'] = Variable<int>(servingsHundredths);
+    }
+    map['kcal'] = Variable<int>(kcal);
+    map['protein_tenths'] = Variable<int>(proteinTenths);
+    map['carbs_tenths'] = Variable<int>(carbsTenths);
+    map['fat_tenths'] = Variable<int>(fatTenths);
+    if (!nullToAbsent || lastDay != null) {
+      map['last_day'] = Variable<String>(lastDay);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  RepeatFoodsCompanion toCompanion(bool nullToAbsent) {
+    return RepeatFoodsCompanion(
+      id: Value(id),
+      name: Value(name),
+      meal: Value(meal),
+      weekdays: Value(weekdays),
+      foodId: foodId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(foodId),
+      servingLabel: servingLabel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(servingLabel),
+      servingsHundredths: servingsHundredths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(servingsHundredths),
+      kcal: Value(kcal),
+      proteinTenths: Value(proteinTenths),
+      carbsTenths: Value(carbsTenths),
+      fatTenths: Value(fatTenths),
+      lastDay: lastDay == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastDay),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory RepeatFoodRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RepeatFoodRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      meal: $RepeatFoodsTable.$convertermeal.fromJson(
+        serializer.fromJson<String>(json['meal']),
+      ),
+      weekdays: serializer.fromJson<int>(json['weekdays']),
+      foodId: serializer.fromJson<int?>(json['foodId']),
+      servingLabel: serializer.fromJson<String?>(json['servingLabel']),
+      servingsHundredths: serializer.fromJson<int?>(json['servingsHundredths']),
+      kcal: serializer.fromJson<int>(json['kcal']),
+      proteinTenths: serializer.fromJson<int>(json['proteinTenths']),
+      carbsTenths: serializer.fromJson<int>(json['carbsTenths']),
+      fatTenths: serializer.fromJson<int>(json['fatTenths']),
+      lastDay: serializer.fromJson<String?>(json['lastDay']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'meal': serializer.toJson<String>(
+        $RepeatFoodsTable.$convertermeal.toJson(meal),
+      ),
+      'weekdays': serializer.toJson<int>(weekdays),
+      'foodId': serializer.toJson<int?>(foodId),
+      'servingLabel': serializer.toJson<String?>(servingLabel),
+      'servingsHundredths': serializer.toJson<int?>(servingsHundredths),
+      'kcal': serializer.toJson<int>(kcal),
+      'proteinTenths': serializer.toJson<int>(proteinTenths),
+      'carbsTenths': serializer.toJson<int>(carbsTenths),
+      'fatTenths': serializer.toJson<int>(fatTenths),
+      'lastDay': serializer.toJson<String?>(lastDay),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  RepeatFoodRow copyWith({
+    int? id,
+    String? name,
+    Meal? meal,
+    int? weekdays,
+    Value<int?> foodId = const Value.absent(),
+    Value<String?> servingLabel = const Value.absent(),
+    Value<int?> servingsHundredths = const Value.absent(),
+    int? kcal,
+    int? proteinTenths,
+    int? carbsTenths,
+    int? fatTenths,
+    Value<String?> lastDay = const Value.absent(),
+    DateTime? createdAt,
+  }) => RepeatFoodRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    meal: meal ?? this.meal,
+    weekdays: weekdays ?? this.weekdays,
+    foodId: foodId.present ? foodId.value : this.foodId,
+    servingLabel: servingLabel.present ? servingLabel.value : this.servingLabel,
+    servingsHundredths: servingsHundredths.present
+        ? servingsHundredths.value
+        : this.servingsHundredths,
+    kcal: kcal ?? this.kcal,
+    proteinTenths: proteinTenths ?? this.proteinTenths,
+    carbsTenths: carbsTenths ?? this.carbsTenths,
+    fatTenths: fatTenths ?? this.fatTenths,
+    lastDay: lastDay.present ? lastDay.value : this.lastDay,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  RepeatFoodRow copyWithCompanion(RepeatFoodsCompanion data) {
+    return RepeatFoodRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      meal: data.meal.present ? data.meal.value : this.meal,
+      weekdays: data.weekdays.present ? data.weekdays.value : this.weekdays,
+      foodId: data.foodId.present ? data.foodId.value : this.foodId,
+      servingLabel: data.servingLabel.present
+          ? data.servingLabel.value
+          : this.servingLabel,
+      servingsHundredths: data.servingsHundredths.present
+          ? data.servingsHundredths.value
+          : this.servingsHundredths,
+      kcal: data.kcal.present ? data.kcal.value : this.kcal,
+      proteinTenths: data.proteinTenths.present
+          ? data.proteinTenths.value
+          : this.proteinTenths,
+      carbsTenths: data.carbsTenths.present
+          ? data.carbsTenths.value
+          : this.carbsTenths,
+      fatTenths: data.fatTenths.present ? data.fatTenths.value : this.fatTenths,
+      lastDay: data.lastDay.present ? data.lastDay.value : this.lastDay,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RepeatFoodRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('meal: $meal, ')
+          ..write('weekdays: $weekdays, ')
+          ..write('foodId: $foodId, ')
+          ..write('servingLabel: $servingLabel, ')
+          ..write('servingsHundredths: $servingsHundredths, ')
+          ..write('kcal: $kcal, ')
+          ..write('proteinTenths: $proteinTenths, ')
+          ..write('carbsTenths: $carbsTenths, ')
+          ..write('fatTenths: $fatTenths, ')
+          ..write('lastDay: $lastDay, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    meal,
+    weekdays,
+    foodId,
+    servingLabel,
+    servingsHundredths,
+    kcal,
+    proteinTenths,
+    carbsTenths,
+    fatTenths,
+    lastDay,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RepeatFoodRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.meal == this.meal &&
+          other.weekdays == this.weekdays &&
+          other.foodId == this.foodId &&
+          other.servingLabel == this.servingLabel &&
+          other.servingsHundredths == this.servingsHundredths &&
+          other.kcal == this.kcal &&
+          other.proteinTenths == this.proteinTenths &&
+          other.carbsTenths == this.carbsTenths &&
+          other.fatTenths == this.fatTenths &&
+          other.lastDay == this.lastDay &&
+          other.createdAt == this.createdAt);
+}
+
+class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<Meal> meal;
+  final Value<int> weekdays;
+  final Value<int?> foodId;
+  final Value<String?> servingLabel;
+  final Value<int?> servingsHundredths;
+  final Value<int> kcal;
+  final Value<int> proteinTenths;
+  final Value<int> carbsTenths;
+  final Value<int> fatTenths;
+  final Value<String?> lastDay;
+  final Value<DateTime> createdAt;
+  const RepeatFoodsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.meal = const Value.absent(),
+    this.weekdays = const Value.absent(),
+    this.foodId = const Value.absent(),
+    this.servingLabel = const Value.absent(),
+    this.servingsHundredths = const Value.absent(),
+    this.kcal = const Value.absent(),
+    this.proteinTenths = const Value.absent(),
+    this.carbsTenths = const Value.absent(),
+    this.fatTenths = const Value.absent(),
+    this.lastDay = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  RepeatFoodsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required Meal meal,
+    this.weekdays = const Value.absent(),
+    this.foodId = const Value.absent(),
+    this.servingLabel = const Value.absent(),
+    this.servingsHundredths = const Value.absent(),
+    required int kcal,
+    this.proteinTenths = const Value.absent(),
+    this.carbsTenths = const Value.absent(),
+    this.fatTenths = const Value.absent(),
+    this.lastDay = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : name = Value(name),
+       meal = Value(meal),
+       kcal = Value(kcal);
+  static Insertable<RepeatFoodRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? meal,
+    Expression<int>? weekdays,
+    Expression<int>? foodId,
+    Expression<String>? servingLabel,
+    Expression<int>? servingsHundredths,
+    Expression<int>? kcal,
+    Expression<int>? proteinTenths,
+    Expression<int>? carbsTenths,
+    Expression<int>? fatTenths,
+    Expression<String>? lastDay,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (meal != null) 'meal': meal,
+      if (weekdays != null) 'weekdays': weekdays,
+      if (foodId != null) 'food_id': foodId,
+      if (servingLabel != null) 'serving_label': servingLabel,
+      if (servingsHundredths != null) 'servings_hundredths': servingsHundredths,
+      if (kcal != null) 'kcal': kcal,
+      if (proteinTenths != null) 'protein_tenths': proteinTenths,
+      if (carbsTenths != null) 'carbs_tenths': carbsTenths,
+      if (fatTenths != null) 'fat_tenths': fatTenths,
+      if (lastDay != null) 'last_day': lastDay,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  RepeatFoodsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<Meal>? meal,
+    Value<int>? weekdays,
+    Value<int?>? foodId,
+    Value<String?>? servingLabel,
+    Value<int?>? servingsHundredths,
+    Value<int>? kcal,
+    Value<int>? proteinTenths,
+    Value<int>? carbsTenths,
+    Value<int>? fatTenths,
+    Value<String?>? lastDay,
+    Value<DateTime>? createdAt,
+  }) {
+    return RepeatFoodsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      meal: meal ?? this.meal,
+      weekdays: weekdays ?? this.weekdays,
+      foodId: foodId ?? this.foodId,
+      servingLabel: servingLabel ?? this.servingLabel,
+      servingsHundredths: servingsHundredths ?? this.servingsHundredths,
+      kcal: kcal ?? this.kcal,
+      proteinTenths: proteinTenths ?? this.proteinTenths,
+      carbsTenths: carbsTenths ?? this.carbsTenths,
+      fatTenths: fatTenths ?? this.fatTenths,
+      lastDay: lastDay ?? this.lastDay,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (meal.present) {
+      map['meal'] = Variable<String>(
+        $RepeatFoodsTable.$convertermeal.toSql(meal.value),
+      );
+    }
+    if (weekdays.present) {
+      map['weekdays'] = Variable<int>(weekdays.value);
+    }
+    if (foodId.present) {
+      map['food_id'] = Variable<int>(foodId.value);
+    }
+    if (servingLabel.present) {
+      map['serving_label'] = Variable<String>(servingLabel.value);
+    }
+    if (servingsHundredths.present) {
+      map['servings_hundredths'] = Variable<int>(servingsHundredths.value);
+    }
+    if (kcal.present) {
+      map['kcal'] = Variable<int>(kcal.value);
+    }
+    if (proteinTenths.present) {
+      map['protein_tenths'] = Variable<int>(proteinTenths.value);
+    }
+    if (carbsTenths.present) {
+      map['carbs_tenths'] = Variable<int>(carbsTenths.value);
+    }
+    if (fatTenths.present) {
+      map['fat_tenths'] = Variable<int>(fatTenths.value);
+    }
+    if (lastDay.present) {
+      map['last_day'] = Variable<String>(lastDay.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RepeatFoodsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('meal: $meal, ')
+          ..write('weekdays: $weekdays, ')
+          ..write('foodId: $foodId, ')
+          ..write('servingLabel: $servingLabel, ')
+          ..write('servingsHundredths: $servingsHundredths, ')
+          ..write('kcal: $kcal, ')
+          ..write('proteinTenths: $proteinTenths, ')
+          ..write('carbsTenths: $carbsTenths, ')
+          ..write('fatTenths: $fatTenths, ')
+          ..write('lastDay: $lastDay, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -13041,6 +14385,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ActivitiesTable activities = $ActivitiesTable(this);
   late final $MomentsTable moments = $MomentsTable(this);
   late final $TripsTable trips = $TripsTable(this);
+  late final $FastsTable fasts = $FastsTable(this);
+  late final $RepeatFoodsTable repeatFoods = $RepeatFoodsTable(this);
   late final Index routineExercisesRoutine = Index(
     'routine_exercises_routine',
     'CREATE INDEX routine_exercises_routine ON routine_exercises (routine_id)',
@@ -13101,6 +14447,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'trips_time',
     'CREATE INDEX trips_time ON trips (started_at)',
   );
+  late final Index fastsTime = Index(
+    'fasts_time',
+    'CREATE INDEX fasts_time ON fasts (started_at)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -13130,6 +14480,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     activities,
     moments,
     trips,
+    fasts,
+    repeatFoods,
     routineExercisesRoutine,
     workoutsEndedStarted,
     workoutExercisesWorkout,
@@ -13145,6 +14497,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     activitiesTime,
     momentsTime,
     tripsTime,
+    fastsTime,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -13211,6 +14564,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ),
       result: [TableUpdate('moments', kind: UpdateKind.update)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'foods',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('repeat_foods', kind: UpdateKind.update)],
+    ),
   ]);
 }
 
@@ -13272,6 +14632,9 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<String> glassBackdrop,
       Value<bool> restRing,
       Value<String> accentColor,
+      Value<DateTime?> fastStartedAt,
+      Value<int> fastHours,
+      Value<bool> voiceCues,
       Value<String?> musicTracks,
       Value<bool> conectrAi,
       Value<String> aiAnswers,
@@ -13336,6 +14699,9 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<String> glassBackdrop,
       Value<bool> restRing,
       Value<String> accentColor,
+      Value<DateTime?> fastStartedAt,
+      Value<int> fastHours,
+      Value<bool> voiceCues,
       Value<String?> musicTracks,
       Value<bool> conectrAi,
       Value<String> aiAnswers,
@@ -13634,6 +15000,21 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<String> get accentColor => $composableBuilder(
     column: $table.accentColor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fastStartedAt => $composableBuilder(
+    column: $table.fastStartedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fastHours => $composableBuilder(
+    column: $table.fastHours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get voiceCues => $composableBuilder(
+    column: $table.voiceCues,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13952,6 +15333,21 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get fastStartedAt => $composableBuilder(
+    column: $table.fastStartedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fastHours => $composableBuilder(
+    column: $table.fastHours,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get voiceCues => $composableBuilder(
+    column: $table.voiceCues,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get musicTracks => $composableBuilder(
     column: $table.musicTracks,
     builder: (column) => ColumnOrderings(column),
@@ -14240,6 +15636,17 @@ class $$SettingsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<DateTime> get fastStartedAt => $composableBuilder(
+    column: $table.fastStartedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fastHours =>
+      $composableBuilder(column: $table.fastHours, builder: (column) => column);
+
+  GeneratedColumn<bool> get voiceCues =>
+      $composableBuilder(column: $table.voiceCues, builder: (column) => column);
+
   GeneratedColumn<String> get musicTracks => $composableBuilder(
     column: $table.musicTracks,
     builder: (column) => column,
@@ -14349,6 +15756,9 @@ class $$SettingsTableTableManager
                 Value<String> glassBackdrop = const Value.absent(),
                 Value<bool> restRing = const Value.absent(),
                 Value<String> accentColor = const Value.absent(),
+                Value<DateTime?> fastStartedAt = const Value.absent(),
+                Value<int> fastHours = const Value.absent(),
+                Value<bool> voiceCues = const Value.absent(),
                 Value<String?> musicTracks = const Value.absent(),
                 Value<bool> conectrAi = const Value.absent(),
                 Value<String> aiAnswers = const Value.absent(),
@@ -14411,6 +15821,9 @@ class $$SettingsTableTableManager
                 glassBackdrop: glassBackdrop,
                 restRing: restRing,
                 accentColor: accentColor,
+                fastStartedAt: fastStartedAt,
+                fastHours: fastHours,
+                voiceCues: voiceCues,
                 musicTracks: musicTracks,
                 conectrAi: conectrAi,
                 aiAnswers: aiAnswers,
@@ -14475,6 +15888,9 @@ class $$SettingsTableTableManager
                 Value<String> glassBackdrop = const Value.absent(),
                 Value<bool> restRing = const Value.absent(),
                 Value<String> accentColor = const Value.absent(),
+                Value<DateTime?> fastStartedAt = const Value.absent(),
+                Value<int> fastHours = const Value.absent(),
+                Value<bool> voiceCues = const Value.absent(),
                 Value<String?> musicTracks = const Value.absent(),
                 Value<bool> conectrAi = const Value.absent(),
                 Value<String> aiAnswers = const Value.absent(),
@@ -14537,6 +15953,9 @@ class $$SettingsTableTableManager
                 glassBackdrop: glassBackdrop,
                 restRing: restRing,
                 accentColor: accentColor,
+                fastStartedAt: fastStartedAt,
+                fastHours: fastHours,
+                voiceCues: voiceCues,
                 musicTracks: musicTracks,
                 conectrAi: conectrAi,
                 aiAnswers: aiAnswers,
@@ -15701,6 +17120,7 @@ typedef $$RoutineExercisesTableCreateCompanionBuilder =
       Value<int> targetSets,
       Value<int?> targetReps,
       Value<int?> restSeconds,
+      Value<int?> supersetGroup,
     });
 typedef $$RoutineExercisesTableUpdateCompanionBuilder =
     RoutineExercisesCompanion Function({
@@ -15711,6 +17131,7 @@ typedef $$RoutineExercisesTableUpdateCompanionBuilder =
       Value<int> targetSets,
       Value<int?> targetReps,
       Value<int?> restSeconds,
+      Value<int?> supersetGroup,
     });
 
 final class $$RoutineExercisesTableReferences
@@ -15799,6 +17220,11 @@ class $$RoutineExercisesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get supersetGroup => $composableBuilder(
+    column: $table.supersetGroup,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$RoutinesTableFilterComposer get routineId {
     final $$RoutinesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -15880,6 +17306,11 @@ class $$RoutineExercisesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get supersetGroup => $composableBuilder(
+    column: $table.supersetGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RoutinesTableOrderingComposer get routineId {
     final $$RoutinesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15954,6 +17385,11 @@ class $$RoutineExercisesTableAnnotationComposer
 
   GeneratedColumn<int> get restSeconds => $composableBuilder(
     column: $table.restSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get supersetGroup => $composableBuilder(
+    column: $table.supersetGroup,
     builder: (column) => column,
   );
 
@@ -16041,6 +17477,7 @@ class $$RoutineExercisesTableTableManager
                 Value<int> targetSets = const Value.absent(),
                 Value<int?> targetReps = const Value.absent(),
                 Value<int?> restSeconds = const Value.absent(),
+                Value<int?> supersetGroup = const Value.absent(),
               }) => RoutineExercisesCompanion(
                 id: id,
                 routineId: routineId,
@@ -16049,6 +17486,7 @@ class $$RoutineExercisesTableTableManager
                 targetSets: targetSets,
                 targetReps: targetReps,
                 restSeconds: restSeconds,
+                supersetGroup: supersetGroup,
               ),
           createCompanionCallback:
               ({
@@ -16059,6 +17497,7 @@ class $$RoutineExercisesTableTableManager
                 Value<int> targetSets = const Value.absent(),
                 Value<int?> targetReps = const Value.absent(),
                 Value<int?> restSeconds = const Value.absent(),
+                Value<int?> supersetGroup = const Value.absent(),
               }) => RoutineExercisesCompanion.insert(
                 id: id,
                 routineId: routineId,
@@ -16067,6 +17506,7 @@ class $$RoutineExercisesTableTableManager
                 targetSets: targetSets,
                 targetReps: targetReps,
                 restSeconds: restSeconds,
+                supersetGroup: supersetGroup,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -17586,6 +19026,7 @@ typedef $$WorkoutExercisesTableCreateCompanionBuilder =
       Value<int> timedSeconds,
       Value<DateTime?> timerSince,
       Value<int?> swappedFromId,
+      Value<int?> supersetGroup,
     });
 typedef $$WorkoutExercisesTableUpdateCompanionBuilder =
     WorkoutExercisesCompanion Function({
@@ -17598,6 +19039,7 @@ typedef $$WorkoutExercisesTableUpdateCompanionBuilder =
       Value<int> timedSeconds,
       Value<DateTime?> timerSince,
       Value<int?> swappedFromId,
+      Value<int?> supersetGroup,
     });
 
 final class $$WorkoutExercisesTableReferences
@@ -17731,6 +19173,11 @@ class $$WorkoutExercisesTableFilterComposer
 
   ColumnFilters<DateTime> get timerSince => $composableBuilder(
     column: $table.timerSince,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get supersetGroup => $composableBuilder(
+    column: $table.supersetGroup,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17868,6 +19315,11 @@ class $$WorkoutExercisesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get supersetGroup => $composableBuilder(
+    column: $table.supersetGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$WorkoutsTableOrderingComposer get workoutId {
     final $$WorkoutsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -17970,6 +19422,11 @@ class $$WorkoutExercisesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get timerSince => $composableBuilder(
     column: $table.timerSince,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get supersetGroup => $composableBuilder(
+    column: $table.supersetGroup,
     builder: (column) => column,
   );
 
@@ -18112,6 +19569,7 @@ class $$WorkoutExercisesTableTableManager
                 Value<int> timedSeconds = const Value.absent(),
                 Value<DateTime?> timerSince = const Value.absent(),
                 Value<int?> swappedFromId = const Value.absent(),
+                Value<int?> supersetGroup = const Value.absent(),
               }) => WorkoutExercisesCompanion(
                 id: id,
                 workoutId: workoutId,
@@ -18122,6 +19580,7 @@ class $$WorkoutExercisesTableTableManager
                 timedSeconds: timedSeconds,
                 timerSince: timerSince,
                 swappedFromId: swappedFromId,
+                supersetGroup: supersetGroup,
               ),
           createCompanionCallback:
               ({
@@ -18134,6 +19593,7 @@ class $$WorkoutExercisesTableTableManager
                 Value<int> timedSeconds = const Value.absent(),
                 Value<DateTime?> timerSince = const Value.absent(),
                 Value<int?> swappedFromId = const Value.absent(),
+                Value<int?> supersetGroup = const Value.absent(),
               }) => WorkoutExercisesCompanion.insert(
                 id: id,
                 workoutId: workoutId,
@@ -18144,6 +19604,7 @@ class $$WorkoutExercisesTableTableManager
                 timedSeconds: timedSeconds,
                 timerSince: timerSince,
                 swappedFromId: swappedFromId,
+                supersetGroup: supersetGroup,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -19513,6 +20974,24 @@ final class $$FoodsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$RepeatFoodsTable, List<RepeatFoodRow>>
+  _repeatFoodsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.repeatFoods,
+    aliasName: $_aliasNameGenerator(db.foods.id, db.repeatFoods.foodId),
+  );
+
+  $$RepeatFoodsTableProcessedTableManager get repeatFoodsRefs {
+    final manager = $$RepeatFoodsTableTableManager(
+      $_db,
+      $_db.repeatFoods,
+    ).filter((f) => f.foodId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_repeatFoodsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
@@ -19584,6 +21063,31 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
           }) => $$FoodLogsTableFilterComposer(
             $db: $db,
             $table: $db.foodLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> repeatFoodsRefs(
+    Expression<bool> Function($$RepeatFoodsTableFilterComposer f) f,
+  ) {
+    final $$RepeatFoodsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.repeatFoods,
+      getReferencedColumn: (t) => t.foodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RepeatFoodsTableFilterComposer(
+            $db: $db,
+            $table: $db.repeatFoods,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -19715,6 +21219,31 @@ class $$FoodsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> repeatFoodsRefs<T extends Object>(
+    Expression<T> Function($$RepeatFoodsTableAnnotationComposer a) f,
+  ) {
+    final $$RepeatFoodsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.repeatFoods,
+      getReferencedColumn: (t) => t.foodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RepeatFoodsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.repeatFoods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FoodsTableTableManager
@@ -19730,7 +21259,7 @@ class $$FoodsTableTableManager
           $$FoodsTableUpdateCompanionBuilder,
           (FoodRow, $$FoodsTableReferences),
           FoodRow,
-          PrefetchHooks Function({bool foodLogsRefs})
+          PrefetchHooks Function({bool foodLogsRefs, bool repeatFoodsRefs})
         > {
   $$FoodsTableTableManager(_$AppDatabase db, $FoodsTable table)
     : super(
@@ -19793,28 +21322,63 @@ class $$FoodsTableTableManager
                     (e.readTable(table), $$FoodsTableReferences(db, table, e)),
               )
               .toList(),
-          prefetchHooksCallback: ({foodLogsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (foodLogsRefs) db.foodLogs],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (foodLogsRefs)
-                    await $_getPrefetchedData<FoodRow, $FoodsTable, FoodLogRow>(
-                      currentTable: table,
-                      referencedTable: $$FoodsTableReferences
-                          ._foodLogsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$FoodsTableReferences(db, table, p0).foodLogsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.foodId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({foodLogsRefs = false, repeatFoodsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (foodLogsRefs) db.foodLogs,
+                    if (repeatFoodsRefs) db.repeatFoods,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (foodLogsRefs)
+                        await $_getPrefetchedData<
+                          FoodRow,
+                          $FoodsTable,
+                          FoodLogRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FoodsTableReferences
+                              ._foodLogsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FoodsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).foodLogsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.foodId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (repeatFoodsRefs)
+                        await $_getPrefetchedData<
+                          FoodRow,
+                          $FoodsTable,
+                          RepeatFoodRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FoodsTableReferences
+                              ._repeatFoodsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FoodsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).repeatFoodsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.foodId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -19831,7 +21395,7 @@ typedef $$FoodsTableProcessedTableManager =
       $$FoodsTableUpdateCompanionBuilder,
       (FoodRow, $$FoodsTableReferences),
       FoodRow,
-      PrefetchHooks Function({bool foodLogsRefs})
+      PrefetchHooks Function({bool foodLogsRefs, bool repeatFoodsRefs})
     >;
 typedef $$FoodLogsTableCreateCompanionBuilder =
     FoodLogsCompanion Function({
@@ -22077,6 +23641,647 @@ typedef $$TripsTableProcessedTableManager =
       TripRow,
       PrefetchHooks Function()
     >;
+typedef $$FastsTableCreateCompanionBuilder =
+    FastsCompanion Function({
+      Value<int> id,
+      required DateTime startedAt,
+      required DateTime endedAt,
+      required int goalHours,
+    });
+typedef $$FastsTableUpdateCompanionBuilder =
+    FastsCompanion Function({
+      Value<int> id,
+      Value<DateTime> startedAt,
+      Value<DateTime> endedAt,
+      Value<int> goalHours,
+    });
+
+class $$FastsTableFilterComposer extends Composer<_$AppDatabase, $FastsTable> {
+  $$FastsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalHours => $composableBuilder(
+    column: $table.goalHours,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FastsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FastsTable> {
+  $$FastsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goalHours => $composableBuilder(
+    column: $table.goalHours,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FastsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FastsTable> {
+  $$FastsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get goalHours =>
+      $composableBuilder(column: $table.goalHours, builder: (column) => column);
+}
+
+class $$FastsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FastsTable,
+          FastRow,
+          $$FastsTableFilterComposer,
+          $$FastsTableOrderingComposer,
+          $$FastsTableAnnotationComposer,
+          $$FastsTableCreateCompanionBuilder,
+          $$FastsTableUpdateCompanionBuilder,
+          (FastRow, BaseReferences<_$AppDatabase, $FastsTable, FastRow>),
+          FastRow,
+          PrefetchHooks Function()
+        > {
+  $$FastsTableTableManager(_$AppDatabase db, $FastsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FastsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FastsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FastsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime> endedAt = const Value.absent(),
+                Value<int> goalHours = const Value.absent(),
+              }) => FastsCompanion(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                goalHours: goalHours,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime startedAt,
+                required DateTime endedAt,
+                required int goalHours,
+              }) => FastsCompanion.insert(
+                id: id,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                goalHours: goalHours,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FastsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FastsTable,
+      FastRow,
+      $$FastsTableFilterComposer,
+      $$FastsTableOrderingComposer,
+      $$FastsTableAnnotationComposer,
+      $$FastsTableCreateCompanionBuilder,
+      $$FastsTableUpdateCompanionBuilder,
+      (FastRow, BaseReferences<_$AppDatabase, $FastsTable, FastRow>),
+      FastRow,
+      PrefetchHooks Function()
+    >;
+typedef $$RepeatFoodsTableCreateCompanionBuilder =
+    RepeatFoodsCompanion Function({
+      Value<int> id,
+      required String name,
+      required Meal meal,
+      Value<int> weekdays,
+      Value<int?> foodId,
+      Value<String?> servingLabel,
+      Value<int?> servingsHundredths,
+      required int kcal,
+      Value<int> proteinTenths,
+      Value<int> carbsTenths,
+      Value<int> fatTenths,
+      Value<String?> lastDay,
+      Value<DateTime> createdAt,
+    });
+typedef $$RepeatFoodsTableUpdateCompanionBuilder =
+    RepeatFoodsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<Meal> meal,
+      Value<int> weekdays,
+      Value<int?> foodId,
+      Value<String?> servingLabel,
+      Value<int?> servingsHundredths,
+      Value<int> kcal,
+      Value<int> proteinTenths,
+      Value<int> carbsTenths,
+      Value<int> fatTenths,
+      Value<String?> lastDay,
+      Value<DateTime> createdAt,
+    });
+
+final class $$RepeatFoodsTableReferences
+    extends BaseReferences<_$AppDatabase, $RepeatFoodsTable, RepeatFoodRow> {
+  $$RepeatFoodsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FoodsTable _foodIdTable(_$AppDatabase db) => db.foods.createAlias(
+    $_aliasNameGenerator(db.repeatFoods.foodId, db.foods.id),
+  );
+
+  $$FoodsTableProcessedTableManager? get foodId {
+    final $_column = $_itemColumn<int>('food_id');
+    if ($_column == null) return null;
+    final manager = $$FoodsTableTableManager(
+      $_db,
+      $_db.foods,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_foodIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RepeatFoodsTableFilterComposer
+    extends Composer<_$AppDatabase, $RepeatFoodsTable> {
+  $$RepeatFoodsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Meal, Meal, String> get meal =>
+      $composableBuilder(
+        column: $table.meal,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get weekdays => $composableBuilder(
+    column: $table.weekdays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get servingLabel => $composableBuilder(
+    column: $table.servingLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get servingsHundredths => $composableBuilder(
+    column: $table.servingsHundredths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get kcal => $composableBuilder(
+    column: $table.kcal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get proteinTenths => $composableBuilder(
+    column: $table.proteinTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get carbsTenths => $composableBuilder(
+    column: $table.carbsTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fatTenths => $composableBuilder(
+    column: $table.fatTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastDay => $composableBuilder(
+    column: $table.lastDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FoodsTableFilterComposer get foodId {
+    final $$FoodsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableFilterComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RepeatFoodsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RepeatFoodsTable> {
+  $$RepeatFoodsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meal => $composableBuilder(
+    column: $table.meal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weekdays => $composableBuilder(
+    column: $table.weekdays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get servingLabel => $composableBuilder(
+    column: $table.servingLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get servingsHundredths => $composableBuilder(
+    column: $table.servingsHundredths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kcal => $composableBuilder(
+    column: $table.kcal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get proteinTenths => $composableBuilder(
+    column: $table.proteinTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get carbsTenths => $composableBuilder(
+    column: $table.carbsTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fatTenths => $composableBuilder(
+    column: $table.fatTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastDay => $composableBuilder(
+    column: $table.lastDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FoodsTableOrderingComposer get foodId {
+    final $$FoodsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableOrderingComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RepeatFoodsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RepeatFoodsTable> {
+  $$RepeatFoodsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Meal, String> get meal =>
+      $composableBuilder(column: $table.meal, builder: (column) => column);
+
+  GeneratedColumn<int> get weekdays =>
+      $composableBuilder(column: $table.weekdays, builder: (column) => column);
+
+  GeneratedColumn<String> get servingLabel => $composableBuilder(
+    column: $table.servingLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get servingsHundredths => $composableBuilder(
+    column: $table.servingsHundredths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get kcal =>
+      $composableBuilder(column: $table.kcal, builder: (column) => column);
+
+  GeneratedColumn<int> get proteinTenths => $composableBuilder(
+    column: $table.proteinTenths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get carbsTenths => $composableBuilder(
+    column: $table.carbsTenths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fatTenths =>
+      $composableBuilder(column: $table.fatTenths, builder: (column) => column);
+
+  GeneratedColumn<String> get lastDay =>
+      $composableBuilder(column: $table.lastDay, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$FoodsTableAnnotationComposer get foodId {
+    final $$FoodsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RepeatFoodsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RepeatFoodsTable,
+          RepeatFoodRow,
+          $$RepeatFoodsTableFilterComposer,
+          $$RepeatFoodsTableOrderingComposer,
+          $$RepeatFoodsTableAnnotationComposer,
+          $$RepeatFoodsTableCreateCompanionBuilder,
+          $$RepeatFoodsTableUpdateCompanionBuilder,
+          (RepeatFoodRow, $$RepeatFoodsTableReferences),
+          RepeatFoodRow,
+          PrefetchHooks Function({bool foodId})
+        > {
+  $$RepeatFoodsTableTableManager(_$AppDatabase db, $RepeatFoodsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RepeatFoodsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RepeatFoodsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RepeatFoodsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<Meal> meal = const Value.absent(),
+                Value<int> weekdays = const Value.absent(),
+                Value<int?> foodId = const Value.absent(),
+                Value<String?> servingLabel = const Value.absent(),
+                Value<int?> servingsHundredths = const Value.absent(),
+                Value<int> kcal = const Value.absent(),
+                Value<int> proteinTenths = const Value.absent(),
+                Value<int> carbsTenths = const Value.absent(),
+                Value<int> fatTenths = const Value.absent(),
+                Value<String?> lastDay = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => RepeatFoodsCompanion(
+                id: id,
+                name: name,
+                meal: meal,
+                weekdays: weekdays,
+                foodId: foodId,
+                servingLabel: servingLabel,
+                servingsHundredths: servingsHundredths,
+                kcal: kcal,
+                proteinTenths: proteinTenths,
+                carbsTenths: carbsTenths,
+                fatTenths: fatTenths,
+                lastDay: lastDay,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required Meal meal,
+                Value<int> weekdays = const Value.absent(),
+                Value<int?> foodId = const Value.absent(),
+                Value<String?> servingLabel = const Value.absent(),
+                Value<int?> servingsHundredths = const Value.absent(),
+                required int kcal,
+                Value<int> proteinTenths = const Value.absent(),
+                Value<int> carbsTenths = const Value.absent(),
+                Value<int> fatTenths = const Value.absent(),
+                Value<String?> lastDay = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => RepeatFoodsCompanion.insert(
+                id: id,
+                name: name,
+                meal: meal,
+                weekdays: weekdays,
+                foodId: foodId,
+                servingLabel: servingLabel,
+                servingsHundredths: servingsHundredths,
+                kcal: kcal,
+                proteinTenths: proteinTenths,
+                carbsTenths: carbsTenths,
+                fatTenths: fatTenths,
+                lastDay: lastDay,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$RepeatFoodsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({foodId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (foodId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.foodId,
+                                referencedTable: $$RepeatFoodsTableReferences
+                                    ._foodIdTable(db),
+                                referencedColumn: $$RepeatFoodsTableReferences
+                                    ._foodIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RepeatFoodsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RepeatFoodsTable,
+      RepeatFoodRow,
+      $$RepeatFoodsTableFilterComposer,
+      $$RepeatFoodsTableOrderingComposer,
+      $$RepeatFoodsTableAnnotationComposer,
+      $$RepeatFoodsTableCreateCompanionBuilder,
+      $$RepeatFoodsTableUpdateCompanionBuilder,
+      (RepeatFoodRow, $$RepeatFoodsTableReferences),
+      RepeatFoodRow,
+      PrefetchHooks Function({bool foodId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -22129,4 +24334,8 @@ class $AppDatabaseManager {
       $$MomentsTableTableManager(_db, _db.moments);
   $$TripsTableTableManager get trips =>
       $$TripsTableTableManager(_db, _db.trips);
+  $$FastsTableTableManager get fasts =>
+      $$FastsTableTableManager(_db, _db.fasts);
+  $$RepeatFoodsTableTableManager get repeatFoods =>
+      $$RepeatFoodsTableTableManager(_db, _db.repeatFoods);
 }

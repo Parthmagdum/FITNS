@@ -62,7 +62,8 @@ class BackupService {
   /// 8 (0.1.11): adds bikeRides.
   /// 9 (0.1.22): adds activities.
   /// 10 (1.2.0): adds trips.
-  static const formatVersion = 10;
+  /// 11 (1.3.0): adds fasts, repeatFoods and supersets.
+  static const formatVersion = 11;
 
   static String fileName(DateTime now) =>
       'fitns-backup-${now.year}-${_two(now.month)}-${_two(now.day)}.json';
@@ -104,6 +105,8 @@ class BackupService {
       'bikeRides': await all(db.bikeRides),
       'activities': await all(db.activities),
       'trips': await all(db.trips),
+      'fasts': await all(db.fasts),
+      'repeatFoods': await all(db.repeatFoods),
     };
     return const JsonEncoder.withIndent(' ').convert(data);
   }
@@ -134,6 +137,8 @@ class BackupService {
     'bikeRides',
     'activities',
     'trips',
+    'fasts',
+    'repeatFoods',
   ];
 
   /// Checks [text] is a FITNS backup this version can read.
@@ -209,6 +214,8 @@ class BackupService {
         };
         // Children before parents, for the foreign keys.
         for (final table in <TableInfo>[
+          db.repeatFoods,
+          db.fasts,
           db.foodLogs,
           db.foods,
           db.waterLogs,
@@ -320,6 +327,11 @@ class BackupService {
             rows('activities', db.activities).map(ActivityRow.fromJson),
           );
           b.insertAll(db.trips, rows('trips', db.trips).map(TripRow.fromJson));
+          b.insertAll(db.fasts, rows('fasts', db.fasts).map(FastRow.fromJson));
+          b.insertAll(
+            db.repeatFoods,
+            rows('repeatFoods', db.repeatFoods).map(RepeatFoodRow.fromJson),
+          );
         });
         // A backup from an older FITNS lacks any built-ins added since.
         await db.seedExerciseLibrary();

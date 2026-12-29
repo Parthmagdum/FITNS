@@ -453,6 +453,24 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        MethodChannel(messenger, VOICE_METHODS).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "say" -> {
+                    Voice.say(this, call.arguments as? String ?: "")
+                    result.success(null)
+                }
+                "stop" -> {
+                    Voice.stop()
+                    result.success(null)
+                }
+                "setEnabled" -> {
+                    Voice.setEnabled(this, call.arguments == true)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         MethodChannel(messenger, REMINDER_METHODS).setMethodCallHandler { call, result ->
             when (call.method) {
                 "sync" -> {
@@ -810,6 +828,7 @@ class MainActivity : FlutterActivity() {
         private const val FILE_METHODS = "fitns/files"
         private const val REST_METHODS = "fitns/rest"
         private const val REMINDER_METHODS = "fitns/reminders"
+        private const val VOICE_METHODS = "fitns/voice"
         private const val PHOTO_METHODS = "fitns/photos"
         private const val WIDGET_METHODS = "fitns/widget"
         private const val SHARE_METHODS = "fitns/share"

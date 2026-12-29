@@ -61,6 +61,12 @@ const _searchable = <_Found>[
     words: 'notification buzz',
   ),
   (
+    title: 'Voice cues',
+    page: 'Workouts',
+    route: '/settings/workouts',
+    words: 'speak talk audio announce coach kilometre ride tts',
+  ),
+  (
     title: 'Ring when rest is over',
     page: 'Workouts',
     route: '/settings/workouts',

@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/notifications/rest_alerts.dart';
+import '../../core/voice/cues.dart';
 import '../../data/providers.dart';
+import 'workout_voice.dart';
 
 @immutable
 class RestTimerState {
@@ -36,16 +38,26 @@ class RestTimerController extends StateNotifier<RestTimerState?> {
     DateTime Function()? clock,
     RestAlerts? alerts,
     VoidCallback? onFinished,
+    VoidCallback? onWarning,
     void Function(DateTime endsAt)? onEndChanged,
   }) : _clock = clock ?? DateTime.now,
        _alerts = alerts,
        _onFinished = onFinished,
+       _onWarning = onWarning,
        _onEndChanged = onEndChanged,
        super(null);
+
+  /// How long before the end [onWarning] goes — for rests longer than
+  /// twice that.
+  static const warnBefore = Duration(seconds: 10);
 
   final DateTime Function() _clock;
   final RestAlerts? _alerts;
   final VoidCallback? _onFinished;
+
+  /// Rest is nearly over: [warnBefore] left.
+  final VoidCallback? _onWarning;
+  Timer? _warnTimer;
 
   /// When the rest will now end: on start, ±15 s, and on a skip (now).
   final void Function(DateTime endsAt)? _onEndChanged;
@@ -75,6 +87,8 @@ class RestTimerController extends StateNotifier<RestTimerState?> {
     final wasRunning = state != null;
     _timer?.cancel();
     _timer = null;
+    _warnTimer?.cancel();
+    _warnTimer = null;
     state = null;
     _alerts?.cancel();
     if (wasRunning) _onEndChanged?.call(_clock());
@@ -83,7 +97,12 @@ class RestTimerController extends StateNotifier<RestTimerState?> {
   void _run(RestTimerState next) {
     _timer?.cancel();
     state = next;
-    _timer = Timer(next.endsAt.difference(_clock()), _finish);
+    final left = next.endsAt.difference(_clock());
+    _timer = Timer(left, _finish);
+    _warnTimer?.cancel();
+    _warnTimer = left > warnBefore * 2 && _onWarning != null
+        ? Timer(left - warnBefore, _onWarning)
+        : null;
     _alerts?.schedule(next.endsAt);
     _onEndChanged?.call(next.endsAt);
   }
@@ -92,6 +111,8 @@ class RestTimerController extends StateNotifier<RestTimerState?> {
   /// shows nothing anyway, and if it isn't, it is the one that has to buzz.
   void _finish() {
     _timer = null;
+    _warnTimer?.cancel();
+    _warnTimer = null;
     state = null;
     _onFinished?.call();
   }
@@ -99,6 +120,7 @@ class RestTimerController extends StateNotifier<RestTimerState?> {
   @override
   void dispose() {
     _timer?.cancel();
+    _warnTimer?.cancel();
     super.dispose();
   }
 }
@@ -108,7 +130,18 @@ final restTimerProvider =
       (ref) => RestTimerController(
         alerts: ref.watch(restAlertsProvider),
         // The phone's alarm sound and a buzz: a silent timer goes unnoticed.
-        onFinished: () => ref.read(restAlertsProvider).ring(),
+        onFinished: () {
+          ref.read(restAlertsProvider).ring();
+          if (ref.read(voiceCuesProvider)) {
+            final next = ref.read(pendingRestCueProvider);
+            ref.read(voiceProvider).say(restOverCue(next));
+          }
+        },
+        onWarning: () {
+          if (ref.read(voiceCuesProvider)) {
+            ref.read(voiceProvider).say(tenSecondsCue);
+          }
+        },
         // The next exercise's clock waits for the rest, wherever it ends.
         onEndChanged: (endsAt) =>
             ref.read(dbProvider).movePendingExerciseTimers(endsAt),

@@ -360,6 +360,19 @@ class WorkoutSettingsScreen extends ConsumerWidget {
                 value: settings.restRing,
                 onChanged: (on) => save(SettingsCompanion(restRing: Value(on))),
               ),
+              SwitchListTile(
+                key: const Key('voice-cues'),
+                secondary: const Icon(Icons.record_voice_over_outlined),
+                title: const Text('Voice cues'),
+                subtitle: const Text(
+                  'Says the rest and your next set in workouts, and each '
+                  'kilometre with your pace on rides. Uses the phone’s own '
+                  'voice, offline; music goes quiet while it speaks.',
+                ),
+                value: settings.voiceCues,
+                onChanged: (on) =>
+                    save(SettingsCompanion(voiceCues: Value(on))),
+              ),
               ListTile(
                 leading: const Icon(Icons.timer_outlined),
                 title: const Text('Rest between sets'),

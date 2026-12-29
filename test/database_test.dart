@@ -54,6 +54,18 @@ void main() {
     final file = File('${dir.path}/fitns.db');
     final db = AppDatabase(NativeDatabase(file));
     await db.addBodyEntries(DateTime(2026, 10, 28), {BodyMetric.weight: 72500});
+    if (schema < 27) {
+      await db.customStatement('DROP TABLE fasts');
+      await db.customStatement('DROP TABLE repeat_foods');
+      for (final table in ['workout_exercises', 'routine_exercises']) {
+        await db.customStatement(
+          'ALTER TABLE $table DROP COLUMN superset_group',
+        );
+      }
+      for (final column in ['fast_started_at', 'fast_hours', 'voice_cues']) {
+        await db.customStatement('ALTER TABLE settings DROP COLUMN $column');
+      }
+    }
     if (schema < 26) {
       await db.customStatement('DROP TABLE trips');
       await db.customStatement('ALTER TABLE bike_rides DROP COLUMN auto');
@@ -265,6 +277,7 @@ void main() {
     (23, '0.1.36'),
     (24, '1.0.0'),
     (25, '1.1.0'),
+    (26, '1.2.0'),
   ]) {
     test(
       'a $release database (schema $schema) upgrades and keeps its data',
@@ -393,6 +406,14 @@ void main() {
               ),
             );
         expect(await upgraded.select(upgraded.trips).get(), hasLength(1));
+        // Schema v27: fasting, repeating food, supersets and voice cues.
+        final s27 = await upgraded.getSettings();
+        expect(s27.fastHours, 16);
+        expect(s27.voiceCues, isFalse);
+        await upgraded.startFast(hours: 16, at: DateTime(2026, 12, 20, 20));
+        await upgraded.endFast(at: DateTime(2026, 12, 21, 12));
+        expect(await upgraded.watchFasts().first, hasLength(1));
+        expect(await upgraded.watchRepeatFoods().first, isEmpty);
       },
     );
   }

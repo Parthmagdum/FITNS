@@ -42,6 +42,7 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
           .listen(() => ref.read(aiSuggestionsProvider.notifier).reload());
       _catchUp();
       _addAccepted();
+      _repeatFoods();
       water.takeOpen().then((page) {
         if (page != null) _openPage(page);
       });
@@ -104,9 +105,17 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
     _autoSleep();
     _catchUp();
     _addAccepted();
+    _repeatFoods();
     // Usage access may have just been allowed.
     ref.invalidate(sleepTrackingProvider);
     ref.invalidate(autoDetectProvider);
+  }
+
+  /// Logs today's repeating foods — the same chai every morning — once the
+  /// day has come.
+  Future<void> _repeatFoods() async {
+    if (!mounted) return;
+    await ref.read(dbProvider).applyRepeatFoods(ref.read(todayProvider));
   }
 
   var _sleeping = false;
@@ -254,6 +263,10 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       _offeredSetup = true;
       ref.read(routerProvider).push('/setup');
     });
+    ref.listen<bool>(
+      voiceCuesProvider,
+      (_, on) => ref.read(voiceProvider).setEnabled(on),
+    );
     ref.listen<bool>(
       restRingProvider,
       (_, on) => ref.read(restAlertsProvider).setRing(on),

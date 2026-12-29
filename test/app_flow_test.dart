@@ -2583,4 +2583,164 @@ void main() {
     expect(tester.takeException(), isNull);
     await unmount(tester);
   });
+
+  testWidgets('a fast starts from the Food page, shows on Today, and ends', (
+    tester,
+  ) async {
+    final db = await pumpApp(tester);
+    await goToTab(tester, 'Food');
+    await settle(tester);
+    await scrollToMiddle(tester, find.byKey(const Key('fast-start')));
+    await tester.tap(find.byKey(const Key('fast-start')));
+    await settle(tester);
+    // The first time, a word of care before fasting.
+    expect(find.textContaining('Skip fasting if'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fast-18')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('fast-go')));
+    await settle(tester);
+    final s = (await tester.runAsync(db.getSettings))!;
+    expect(s.fastStartedAt, isNotNull);
+    expect(s.fastHours, 18);
+    expect(find.byKey(const Key('fast-elapsed')), findsOneWidget);
+
+    await goToTab(tester, 'Today');
+    await settle(tester);
+    await scrollToMiddle(tester, find.byKey(const Key('fast-end')));
+    expect(find.text('18:6'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fast-end')));
+    await settle(tester);
+    // Ended within a minute: a mistake, not a fast to keep.
+    expect(find.text('Fast cancelled'), findsOneWidget);
+    expect((await tester.runAsync(db.getSettings))!.fastStartedAt, isNull);
+    expect(find.byKey(const Key('fast-end')), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('food is planned ahead, and a logged food repeats by itself', (
+    tester,
+  ) async {
+    final db = await pumpApp(
+      tester,
+      seed: (db) => db.quickAddFood(
+        day: DateTime.now(),
+        meal: Meal.breakfast,
+        kcal: 120,
+        name: 'Masala chai',
+      ),
+    );
+    await goToTab(tester, 'Food');
+    await settle(tester);
+
+    // Repeat today's chai on every day.
+    await scrollToMiddle(tester, find.text('Masala chai'));
+    await tester.tap(find.text('Masala chai'));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('food-log-repeat')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('weekdays-ok')));
+    await settle(tester);
+    expect(
+      find.textContaining('Masala chai repeats · Every day'),
+      findsOneWidget,
+    );
+    final repeats = (await tester.runAsync(() => db.watchRepeatFoods().first))!;
+    expect(repeats.single.name, 'Masala chai');
+    // Already in today: not logged twice.
+    final today = (await tester.runAsync(
+      () => db.watchFoodLogs(DateTime.now()).first,
+    ))!;
+    expect(today, hasLength(1));
+
+    // Tomorrow: a plan, with no water to log.
+    await scrollToMiddle(tester, find.byTooltip('Next day'), up: true);
+    await tester.tap(find.byTooltip('Next day'));
+    await settle(tester);
+    expect(find.text('Tomorrow'), findsOneWidget);
+    expect(find.byKey(const Key('food-planned-note')), findsOneWidget);
+    expect(find.byKey(const Key('repeat-foods-card')), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, '250 ml'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('a superset shows A1 and A2, and only the last one rests', (
+    tester,
+  ) async {
+    late int workoutId;
+    await pumpApp(
+      tester,
+      seed: (db) async {
+        final ids = [
+          for (final key in ['bench_press_bb', 'bent_over_row_bb'])
+            (await (db.select(
+              db.exercises,
+            )..where((e) => e.seedKey.equals(key))).getSingle()).id,
+        ];
+        final routine = await db.saveRoutine(
+          name: 'Push pull',
+          items: [
+            for (final id in ids)
+              (exerciseId: id, targetSets: 2, targetReps: 8, restSeconds: 90),
+          ],
+          supersets: [0, 0],
+        );
+        workoutId = await db.startWorkout(routineId: routine);
+        await db.beginWorkout(workoutId);
+      },
+    );
+    unawaited(
+      GoRouter.of(
+        tester.element(find.byType(PageView)),
+      ).push<void>('/workout/$workoutId/log'),
+    );
+    await settle(tester);
+    expect(find.text('SUPERSET A1'), findsOneWidget);
+    expect(
+      find.textContaining('straight to the next, no rest'),
+      findsOneWidget,
+    );
+    await scrollToMiddle(tester, find.text('SUPERSET A2'));
+    expect(find.text('SUPERSET A2'), findsOneWidget);
+    expect(find.textContaining('rest 1 min 30 s'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
+  testWidgets('the weight trend says when the goal is reached, and calms a '
+      'sudden jump', (tester) async {
+    final today = startOfDay(DateTime.now());
+    await pumpApp(
+      tester,
+      seed: (db) async {
+        await db.updateSettings(
+          const SettingsCompanion(
+            weightGoal: Value(WeightGoal.lose),
+            targetWeightGrams: Value(75000),
+            weeklyChangeGrams: Value(500),
+          ),
+        );
+        for (var d = 28; d >= 2; d -= 2) {
+          await db.addBodyEntries(today.subtract(Duration(days: d)), {
+            BodyMetric.weight: 80000 - (28 - d) * 70,
+          });
+        }
+        // Yesterday's dinner was salty.
+        await db.addBodyEntries(today, {BodyMetric.weight: 79400});
+      },
+    );
+    await goToTab(tester, 'Body');
+    await settle(tester);
+    await scrollToMiddle(tester, find.byKey(const Key('weight-forecast')));
+    expect(
+      find.textContaining('At this pace you reach 75 kg around'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('On your plan (0.5 kg a week)'), findsOneWidget);
+    expect(find.byKey(const Key('weight-water-note')), findsOneWidget);
+    expect(find.textContaining('too fast to be fat'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
 }

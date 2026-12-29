@@ -43,6 +43,8 @@ object Reminders {
         val minute: Int,
         /** 1 = Monday … 7 = Sunday; null = every day. */
         val weekday: Int?,
+        /** Just once, at this time (epoch ms) — the end of a fast. */
+        val at: Long? = null,
     )
 
     fun sync(context: Context, json: String) {
@@ -79,7 +81,8 @@ object Reminders {
         // A reminder to open the app while it's open is just noise, and so
         // is one for something already done today.
         if (!MainActivity.inForeground && !doneToday(context, id)) show(context, reminder)
-        schedule(context, reminder)
+        // A one-off doesn't come round again.
+        if (reminder.at == null) schedule(context, reminder)
         if (isWater(id)) WaterBar.refresh(context)
     }
 
@@ -143,6 +146,8 @@ object Reminders {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun schedule(context: Context, r: Reminder) {
+        // A one-off already past (the phone was off) is skipped.
+        if (r.at != null && r.at <= System.currentTimeMillis()) return
         alarms(context).setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
             nextTime(r, System.currentTimeMillis()),
@@ -152,6 +157,7 @@ object Reminders {
 
     /** The next moment after [now] that [r] is due. */
     private fun nextTime(r: Reminder, now: Long): Long {
+        if (r.at != null) return r.at
         val c = Calendar.getInstance().apply {
             timeInMillis = now
             set(Calendar.HOUR_OF_DAY, r.hour)
@@ -246,6 +252,7 @@ object Reminders {
                     hour = o.getInt("hour"),
                     minute = o.getInt("minute"),
                     weekday = if (o.isNull("weekday")) null else o.getInt("weekday"),
+                    at = if (!o.has("at") || o.isNull("at")) null else o.getLong("at"),
                 )
             }
         } catch (e: Exception) {

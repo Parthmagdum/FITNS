@@ -32,6 +32,40 @@ class WeightTrendCard extends ConsumerWidget {
         if (newest.difference(w.at).inDays < _days) w,
     ].reversed.toList();
     final weekly = weeklyWeightChange(all);
+    final settings = ref.watch(settingsProvider).valueOrNull;
+    final target = settings?.targetWeightGrams;
+    // Forecasts start from the smoothed weight, not the last dot.
+    final current = movingAverage(all).last.grams;
+    final now = DateTime.now();
+    final atPace = target == null || weekly == null
+        ? null
+        : reachDate(
+            from: current,
+            target: target,
+            gramsPerWeek: weekly,
+            now: now,
+          );
+    final planned = settings?.weeklyChangeGrams;
+    final atPlan = target == null || planned == null || planned == 0
+        ? null
+        : reachDate(
+            from: current,
+            target: target,
+            // The plan's pace is a size; its direction is towards the goal.
+            gramsPerWeek:
+                (target < current ? -1 : 1) * planned.abs().toDouble(),
+            now: now,
+          );
+    final milestones = target == null || weekly == null
+        ? const <({int grams, DateTime at})>[]
+        : weightMilestones(
+            from: current,
+            target: target,
+            gramsPerWeek: weekly,
+            now: now,
+            step: units == UnitSystem.imperial ? 454 : 1000,
+          );
+    final jump = waterJump(all);
 
     final String headline;
     if (weekly == null) {
@@ -77,6 +111,32 @@ class WeightTrendCard extends ConsumerWidget {
                   ),
                 ),
               ),
+            if (jump != null)
+              _Note(
+                key: const Key('weight-water-note'),
+                icon: Icons.water_drop_outlined,
+                text:
+                    '${jump > 0 ? 'Up' : 'Down'} '
+                    '${formatMass(jump.abs(), units)} since your last '
+                    'weigh-in — too fast to be fat. It’s most likely water, '
+                    'salt or a big meal, and it settles in a few days.',
+              ),
+            if (atPace != null || atPlan != null)
+              _Note(
+                key: const Key('weight-forecast'),
+                icon: Icons.flag_outlined,
+                text: [
+                  if (atPace != null)
+                    'At this pace you reach ${formatMass(target!, units)} '
+                        'around ${_date(atPace)}.',
+                  if (atPlan != null)
+                    'On your plan '
+                        '(${formatMass(planned!.abs(), units)} a week): '
+                        '${_date(atPlan)}.',
+                  if (milestones.isNotEmpty)
+                    'Next: ${milestones.map((m) => '${formatMass(m.grams, units)} ~${DateFormat('d MMM').format(m.at)}').join(' · ')}',
+                ].join(' '),
+              ),
             if (shown.length >= 2) ...[
               const SizedBox(height: 16),
               SizedBox(
@@ -113,6 +173,35 @@ class WeightTrendCard extends ConsumerWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "4 Feb", or "4 Feb 2028" when not this year.
+String _date(DateTime d) => DateFormat(
+  d.year == DateTime.now().year ? 'd MMM' : 'd MMM yyyy',
+).format(d);
+
+/// A line with an icon under the headline.
+class _Note extends StatelessWidget {
+  const _Note({super.key, required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: theme.accent),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: theme.textTheme.bodySmall)),
+        ],
       ),
     );
   }

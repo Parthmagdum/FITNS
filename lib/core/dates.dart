@@ -26,6 +26,7 @@ String relativeDay(DateTime date, {DateTime? now}) {
   final diff = today.difference(day).inDays;
   if (diff == 0) return 'Today';
   if (diff == 1) return 'Yesterday';
+  if (diff == -1) return 'Tomorrow';
   if (day.year == today.year) return DateFormat('EEE, d MMM').format(day);
   return DateFormat('d MMM yyyy').format(day);
 }

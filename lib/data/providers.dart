@@ -32,6 +32,7 @@ import '../core/theme/app_theme.dart'
     show AccentColor, AppFont, AppStyle, StyleChoice;
 import '../core/training/swaps.dart';
 import '../core/units.dart';
+import '../core/voice/voice.dart';
 import 'backup.dart';
 import 'database.dart';
 import 'meal_combos.dart';
@@ -166,6 +167,33 @@ final restRingProvider = Provider<bool>(
   (ref) =>
       ref.watch(settingsProvider.select((s) => s.valueOrNull?.restRing)) ??
       true,
+);
+
+/// Spoken cues in workouts and on rides.
+final voiceCuesProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(settingsProvider.select((s) => s.valueOrNull?.voiceCues)) ??
+      false,
+);
+
+final voiceProvider = Provider<Voice>((ref) => const Voice());
+
+/// The fast running now — when it began and how long it's meant to be —
+/// or null when not fasting.
+final activeFastProvider = Provider<({DateTime start, int hours})?>((ref) {
+  final s = ref.watch(settingsProvider).valueOrNull;
+  final start = s?.fastStartedAt;
+  return start == null ? null : (start: start, hours: s!.fastHours);
+});
+
+/// Finished fasts, newest first.
+final fastsProvider = StreamProvider<List<FastRow>>(
+  (ref) => ref.watch(dbProvider).watchFasts(),
+);
+
+/// Foods that log themselves on the days picked.
+final repeatFoodsProvider = StreamProvider<List<RepeatFoodRow>>(
+  (ref) => ref.watch(dbProvider).watchRepeatFoods(),
 );
 
 /// The typeface picked in Settings → Themes & appearance.
