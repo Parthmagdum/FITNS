@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.3.0-beta.1 — 2026-12-29 (beta)
+
+**Fasting, voice cues, supersets, weight forecast and repeating food**
+
+- **Fasting timer**: start a 12:12 to 24-hour fast from the Food page.
+  A ring shows the time gone and left, Today shows it while you fast,
+  and a notification says when the hours are done. The Fasting page
+  moves the start ("I last ate at 8"), keeps every fast, and counts
+  your streak, average and longest.
+- **Voice cues**: turn on in Settings → Workouts, or from a workout's
+  ⋮ menu. FITNS says the rest and your next set, "10 seconds" before
+  the rest ends, and each kilometre with your time and pace on a ride.
+  It uses the phone's own voice, offline, and music goes quiet while it
+  speaks.
+- **Supersets**: in a workout's ⋮ menu, "Superset with the next" pairs
+  exercises as A1, A2. You do a set of each in turn and rest only after
+  the last. Routines keep supersets too.
+- **Last time**: each exercise shows your whole previous session and
+  its date above the sets.
+- **Weight forecast**: the Body trend says when you'll reach your goal
+  at your recent pace and on your plan, with the next few kilos and
+  their dates. A sudden jump gets a calm note that it's water, not fat.
+- **Plan ahead and repeat food**: the Food page goes up to 14 days ahead,
+  and planned food counts once the day comes. Any logged food can repeat
+  by itself every day, on weekdays, or on the days you pick.
+
 ## 1.2.0 — 2026-12-25
 
 **A coach, three looks, and your AI apps can log for you**
