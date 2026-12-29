@@ -95,6 +95,7 @@ class _ConectrSettingsScreenState extends ConsumerState<ConectrSettingsScreen>
     final came = await bringTrips(
       ref.read(dbProvider),
       ref.read(conectrSyncProvider),
+      now: ref.read(clockProvider)(),
     );
     if (!mounted) return;
     _say(

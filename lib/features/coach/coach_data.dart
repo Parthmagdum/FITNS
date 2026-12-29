@@ -312,11 +312,15 @@ final conectrSyncProvider = Provider<ConectrSync>(
   (ref) => ConectrSync(ref.watch(dbProvider), ref.watch(conectrProvider)),
 );
 
-/// Brings new walks and rides over from ExoMaps, and logs the recent ones.
-/// How many came.
-Future<int> bringTrips(AppDatabase db, ConectrSync conectr) async {
+/// Brings new walks and rides over from ExoMaps, and logs the recent ones
+/// — recent as of [now], the app's clock. How many came.
+Future<int> bringTrips(
+  AppDatabase db,
+  ConectrSync conectr, {
+  DateTime? now,
+}) async {
   final trips = await conectr.trips();
-  await bookTrips(db, trips);
+  await bookTrips(db, trips, now: now);
   return trips.length;
 }
 
