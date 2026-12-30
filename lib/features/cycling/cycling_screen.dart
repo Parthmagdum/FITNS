@@ -259,7 +259,9 @@ class CyclingScreen extends ConsumerWidget {
               ],
             ),
           ),
-          RideHeatmapCard(rides: rides),
+          RideHeatmapCard(
+            rides: ref.watch(allBikeRidesProvider).valueOrNull ?? rides,
+          ),
           const SectionLabel('Rides'),
           if (rides.isEmpty)
             const EmptyHint(

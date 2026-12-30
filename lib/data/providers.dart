@@ -894,6 +894,11 @@ final bikeRidesProvider = StreamProvider<List<BikeRideRow>>((ref) {
       .watchBikeRidesSince(today.subtract(const Duration(days: 35)));
 });
 
+/// Every ride ever: for the map of where you ride and the year in review.
+final allBikeRidesProvider = StreamProvider.autoDispose<List<BikeRideRow>>(
+  (ref) => ref.watch(dbProvider).watchBikeRidesSince(DateTime(2000)),
+);
+
 // ── Calories burned ─────────────────────────────────────────────────────────
 
 /// What activity burned today, by source, in kcal.

@@ -2087,6 +2087,44 @@ class AppDatabase extends _$AppDatabase {
 
   /// Done sets per muscle in workouts finished from [from] on — how evenly
   /// the body is being trained.
+  /// The exercises with the most done sets between [from] and [to], most
+  /// first: name and sets.
+  Future<List<({String name, int sets})>> topExercises(
+    DateTime from,
+    DateTime to, {
+    int limit = 3,
+  }) async {
+    final count = workoutSets.id.count();
+    final query =
+        selectOnly(workoutSets).join([
+            innerJoin(
+              workoutExercises,
+              workoutExercises.id.equalsExp(workoutSets.workoutExerciseId),
+            ),
+            innerJoin(
+              exercises,
+              exercises.id.equalsExp(workoutExercises.exerciseId),
+            ),
+            innerJoin(
+              workouts,
+              workouts.id.equalsExp(workoutExercises.workoutId),
+            ),
+          ])
+          ..addColumns([exercises.name, count])
+          ..where(
+            workoutSets.done.equals(true) &
+                workouts.startedAt.isBiggerOrEqualValue(from) &
+                workouts.startedAt.isSmallerThanValue(to),
+          )
+          ..groupBy([exercises.id])
+          ..orderBy([OrderingTerm.desc(count)])
+          ..limit(limit);
+    return [
+      for (final r in await query.get())
+        (name: r.read(exercises.name)!, sets: r.read(count) ?? 0),
+    ];
+  }
+
   Stream<Map<MuscleGroup, int>> watchSetsPerMuscle(DateTime from) {
     final count = workoutSets.id.count();
     final query =
