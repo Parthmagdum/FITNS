@@ -8,6 +8,8 @@ import '../core/steps/step_math.dart';
 import '../core/training/supersets.dart';
 import '../core/training/swaps.dart';
 import '../core/units.dart';
+import 'food_library.dart';
+import 'food_micros.dart';
 import 'seed_exercises.dart';
 import 'seed_routines.dart';
 import 'tables.dart';
@@ -374,8 +376,50 @@ class AppDatabase extends _$AppDatabase {
       // Ready-made routines once only: a new install, or the update that
       // brings them (schema 8). After that they're the user's to delete.
       await seedStarterRoutines(after: details.versionBefore ?? 0);
+      // Fibre, sugar and sodium came with schema 28: fill them in for the
+      // built-in foods already saved and eaten.
+      if (details.hadUpgrade && (details.versionBefore ?? 28) < 28) {
+        await fillLibraryMicros();
+      }
     },
   );
+
+  /// Gives saved foods and food logs that came from the built-in list
+  /// (same name, same calories for the amount) their fibre, sugar and
+  /// sodium. Ones the user changed are left alone.
+  Future<void> fillLibraryMicros() => transaction(() async {
+    final library = {for (final f in foodLibrary) f.name: f};
+    for (final f in await (select(
+      foods,
+    )..where((f) => f.fiberTenths.isNull())).get()) {
+      final lib = library[f.name];
+      final m = foodMicros[f.name];
+      if (lib == null || m == null || (lib.kcal - f.kcal).abs() > 2) continue;
+      await (update(foods)..where((x) => x.id.equals(f.id))).write(
+        FoodsCompanion(
+          fiberTenths: Value((m.fiber * 10).round()),
+          sugarTenths: Value((m.sugar * 10).round()),
+          sodiumMg: Value(m.sodiumMg),
+        ),
+      );
+    }
+    for (final l in await (select(
+      foodLogs,
+    )..where((l) => l.fiberTenths.isNull())).get()) {
+      final lib = library[l.name];
+      final m = foodMicros[l.name];
+      if (lib == null || m == null) continue;
+      final servings = (l.servingsHundredths ?? 100) / 100;
+      if ((lib.kcal * servings - l.kcal).abs() > 2 + lib.kcal * 0.02) continue;
+      await (update(foodLogs)..where((x) => x.id.equals(l.id))).write(
+        FoodLogsCompanion(
+          fiberTenths: Value((m.fiber * 10 * servings).round()),
+          sugarTenths: Value((m.sugar * 10 * servings).round()),
+          sodiumMg: Value((m.sodiumMg * servings).round()),
+        ),
+      );
+    }
+  });
 
   /// Adds the [starterRoutines] that came with a schema newer than [after]
   /// — all of them on a new install — unless a routine of that name exists.
@@ -2307,6 +2351,9 @@ class AppDatabase extends _$AppDatabase {
     required int proteinTenths,
     required int carbsTenths,
     required int fatTenths,
+    Value<int?> fiberTenths = const Value.absent(),
+    Value<int?> sugarTenths = const Value.absent(),
+    Value<int?> sodiumMg = const Value.absent(),
   }) async {
     final row = FoodsCompanion(
       name: Value(name.trim()),
@@ -2315,6 +2362,9 @@ class AppDatabase extends _$AppDatabase {
       proteinTenths: Value(proteinTenths),
       carbsTenths: Value(carbsTenths),
       fatTenths: Value(fatTenths),
+      fiberTenths: fiberTenths,
+      sugarTenths: sugarTenths,
+      sodiumMg: sodiumMg,
     );
     if (id == null) return into(foods).insert(row);
     await (update(foods)..where((f) => f.id.equals(id))).write(row);
@@ -2354,6 +2404,8 @@ class AppDatabase extends _$AppDatabase {
   }) {
     int scale(int perServing) =>
         (perServing * servingsHundredths / 100).round();
+    int? maybe(int? perServing) =>
+        perServing == null ? null : scale(perServing);
     return into(foodLogs).insert(
       FoodLogsCompanion.insert(
         day: dayKey(day),
@@ -2367,6 +2419,9 @@ class AppDatabase extends _$AppDatabase {
         proteinTenths: Value(scale(food.proteinTenths)),
         carbsTenths: Value(scale(food.carbsTenths)),
         fatTenths: Value(scale(food.fatTenths)),
+        fiberTenths: Value(maybe(food.fiberTenths)),
+        sugarTenths: Value(maybe(food.sugarTenths)),
+        sodiumMg: Value(maybe(food.sodiumMg)),
       ),
     );
   }
@@ -2405,6 +2460,9 @@ class AppDatabase extends _$AppDatabase {
           proteinTenths: Value(l.proteinTenths),
           carbsTenths: Value(l.carbsTenths),
           fatTenths: Value(l.fatTenths),
+          fiberTenths: Value(l.fiberTenths),
+          sugarTenths: Value(l.sugarTenths),
+          sodiumMg: Value(l.sodiumMg),
         ),
       );
     }
@@ -2444,6 +2502,8 @@ class AppDatabase extends _$AppDatabase {
     final to = servingsHundredths;
     final rescale = from != null && from > 0 && to != null && to != from;
     int scale(int total) => (total * to! / from!).round();
+    Value<int?> maybe(int? total) =>
+        !rescale || total == null ? const Value.absent() : Value(scale(total));
     return (update(foodLogs)..where((f) => f.id.equals(log.id))).write(
       FoodLogsCompanion(
         meal: meal == null ? const Value.absent() : Value(meal),
@@ -2456,6 +2516,9 @@ class AppDatabase extends _$AppDatabase {
             ? Value(scale(log.carbsTenths))
             : const Value.absent(),
         fatTenths: rescale ? Value(scale(log.fatTenths)) : const Value.absent(),
+        fiberTenths: maybe(log.fiberTenths),
+        sugarTenths: maybe(log.sugarTenths),
+        sodiumMg: maybe(log.sodiumMg),
       ),
     );
   }
@@ -2531,6 +2594,15 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Everything eaten on [day], in the order it was logged.
+  /// Food logged on the days [from] to [to], both included.
+  Stream<List<FoodLogRow>> watchFoodLogsBetween(DateTime from, DateTime to) =>
+      (select(foodLogs)..where(
+            (f) =>
+                f.day.isBiggerOrEqualValue(dayKey(from)) &
+                f.day.isSmallerOrEqualValue(dayKey(to)),
+          ))
+          .watch();
+
   Stream<List<FoodLogRow>> watchFoodLogs(DateTime day) =>
       (select(foodLogs)
             ..where((f) => f.day.equals(dayKey(day)))
@@ -2539,6 +2611,36 @@ class AppDatabase extends _$AppDatabase {
               (f) => OrderingTerm.asc(f.id),
             ]))
           .watch();
+
+  // ── Food units ─────────────────────────────────────────────────────────────
+
+  /// [foodId]'s own measures ("1 katori" = 1.5 servings), smallest first.
+  Stream<List<FoodUnitRow>> watchFoodUnits(int foodId) =>
+      (select(foodUnits)
+            ..where((u) => u.foodId.equals(foodId))
+            ..orderBy([(u) => OrderingTerm.asc(u.servingsHundredths)]))
+          .watch();
+
+  Future<int> addFoodUnit(
+    int foodId, {
+    required String label,
+    required int servingsHundredths,
+  }) => into(foodUnits).insert(
+    FoodUnitsCompanion.insert(
+      foodId: foodId,
+      label: label.trim(),
+      servingsHundredths: servingsHundredths,
+    ),
+  );
+
+  /// Returns how to put it back.
+  Future<Future<void> Function()> deleteFoodUnit(int id) async {
+    final row = await (select(
+      foodUnits,
+    )..where((u) => u.id.equals(id))).getSingle();
+    await (delete(foodUnits)..where((u) => u.id.equals(id))).go();
+    return () => into(foodUnits).insert(row, mode: InsertMode.insertOrIgnore);
+  }
 
   // ── Playlists ──────────────────────────────────────────────────────────────
 
@@ -2628,9 +2730,8 @@ class AppDatabase extends _$AppDatabase {
   Future<void> reorderPlaylist(int id, List<int> rowIds) =>
       transaction(() async {
         for (final (i, rowId) in rowIds.indexed) {
-          await (update(playlistSongs)..where(
-                (s) => s.id.equals(rowId) & s.playlistId.equals(id),
-              ))
+          await (update(playlistSongs)
+                ..where((s) => s.id.equals(rowId) & s.playlistId.equals(id)))
               .write(PlaylistSongsCompanion(sort: Value(i)));
         }
       });
@@ -2652,6 +2753,9 @@ class AppDatabase extends _$AppDatabase {
           proteinTenths: Value(log.proteinTenths),
           carbsTenths: Value(log.carbsTenths),
           fatTenths: Value(log.fatTenths),
+          fiberTenths: Value(log.fiberTenths),
+          sugarTenths: Value(log.sugarTenths),
+          sodiumMg: Value(log.sodiumMg),
           lastDay: Value(log.day),
         ),
       );
@@ -2704,6 +2808,9 @@ class AppDatabase extends _$AppDatabase {
               proteinTenths: Value(r.proteinTenths),
               carbsTenths: Value(r.carbsTenths),
               fatTenths: Value(r.fatTenths),
+              fiberTenths: Value(r.fiberTenths),
+              sugarTenths: Value(r.sugarTenths),
+              sodiumMg: Value(r.sodiumMg),
             ),
           );
           await (update(repeatFoods)..where((x) => x.id.equals(r.id))).write(

@@ -114,4 +114,11 @@ Future<int> saveLibraryFood(AppDatabase db, LibraryFood food) => db.saveFood(
   proteinTenths: (food.protein * 10).round(),
   carbsTenths: (food.carbs * 10).round(),
   fatTenths: (food.fat * 10).round(),
+  fiberTenths: Value(
+    food.micros == null ? null : (food.micros!.fiber * 10).round(),
+  ),
+  sugarTenths: Value(
+    food.micros == null ? null : (food.micros!.sugar * 10).round(),
+  ),
+  sodiumMg: Value(food.micros?.sodiumMg),
 );

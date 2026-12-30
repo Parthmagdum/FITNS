@@ -11,6 +11,7 @@ import '../../data/pictures.dart';
 import '../../data/providers.dart';
 import '../workouts/workout_art.dart';
 import 'calories_card.dart';
+import 'nutrients_card.dart';
 import 'food_picker_screen.dart' show FoodPicture;
 import 'food_sheets.dart';
 import 'nutrition.dart';
@@ -61,6 +62,7 @@ class FoodScreen extends ConsumerWidget {
         const RepeatFoodsCard(),
         const SizedBox(height: 12),
         CaloriesCard(day: day),
+        NutrientsCard(day: day),
         // Water is drunk, not planned.
         if (!day.isAfter(ref.watch(todayProvider))) ...[
           const SizedBox(height: 12),
