@@ -1125,6 +1125,9 @@ void main() {
     await settle(tester);
     expect(find.text('Streaks'), findsOneWidget);
     expect(find.text('1 week'), findsOneWidget);
+    // Habit strength: one workout is a start.
+    await scrollToMiddle(tester, find.text('Habit strength'));
+    expect(find.text('Training'), findsWidgets);
     await scrollToMiddle(tester, find.text('Time training'));
     expect(find.text('40m'), findsOneWidget);
     await scrollToMiddle(tester, find.textContaining('Little or nothing'));

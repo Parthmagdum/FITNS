@@ -641,6 +641,11 @@ final allSleepProvider = StreamProvider.autoDispose<List<SleepLogRow>>(
   (ref) => ref.watch(dbProvider).watchSleepSince(DateTime(2000)),
 );
 
+/// Water drunk each day, by `dayKey`.
+final waterByDayProvider = StreamProvider.autoDispose<Map<String, int>>(
+  (ref) => ref.watch(dbProvider).watchWaterByDay(),
+);
+
 /// Calories and protein for every day food was logged, by `dayKey`.
 final allDailyNutritionProvider =
     StreamProvider.autoDispose<Map<String, ({int kcal, int proteinTenths})>>(

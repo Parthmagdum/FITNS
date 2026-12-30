@@ -13,6 +13,7 @@ import '../../data/providers.dart';
 import '../food/nutrition.dart';
 import '../sleep/sleep_card.dart';
 import '../workouts/set_format.dart';
+import 'habit_strength.dart';
 
 /// Streaks, a month at a glance, how evenly the body is trained, and badges.
 class ProgressScreen extends ConsumerStatefulWidget {
@@ -106,6 +107,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               ],
             ),
           ),
+          const HabitStrengthCard(),
           SectionLabel(
             DateFormat('MMMM yyyy').format(_month),
             trailing: Row(

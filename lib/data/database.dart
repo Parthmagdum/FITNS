@@ -2243,6 +2243,17 @@ class AppDatabase extends _$AppDatabase {
 
   // ── Water ──────────────────────────────────────────────────────────────────
 
+  /// Water drunk each day, by `dayKey`.
+  Stream<Map<String, int>> watchWaterByDay() =>
+      select(waterLogs).watch().map((rows) {
+        final byDay = <String, int>{};
+        for (final w in rows) {
+          final k = dayKey(w.loggedAt);
+          byDay[k] = (byDay[k] ?? 0) + w.ml;
+        }
+        return byDay;
+      });
+
   Future<int> addWater(int ml, {DateTime? at}) => into(
     waterLogs,
   ).insert(WaterLogsCompanion.insert(loggedAt: at ?? DateTime.now(), ml: ml));
