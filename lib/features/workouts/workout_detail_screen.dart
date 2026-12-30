@@ -327,6 +327,12 @@ class _Summary extends ConsumerWidget {
       if (reps > 0) stat(Icons.repeat, '$reps', 'Reps'),
       if (volume > 0)
         stat(Icons.scale_outlined, formatLiftVolume(volume, units), 'Volume'),
+      if (detail.workout.avgHeartRate case final avg?)
+        stat(
+          Icons.favorite_border,
+          '$avg${detail.workout.maxHeartRate == null ? '' : ' / ${detail.workout.maxHeartRate}'}',
+          'Avg / max bpm',
+        ),
       if (records > 0)
         stat(
           Icons.emoji_events_outlined,

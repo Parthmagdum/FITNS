@@ -93,6 +93,9 @@ class RideService : Service(), SensorEventListener, LocationListener {
             stopSelf()
             return
         }
+        // The heart-rate strap, if one was chosen: the ride's average and
+        // peak are read from its readings when the ride is booked.
+        HeartRate.connectSaved(this)
         val p = prefs(this)
         cadence = PedalCadence(p.getLong("revolutions", 0), p.getLong("movingMs", 0) * 1_000_000)
         wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)

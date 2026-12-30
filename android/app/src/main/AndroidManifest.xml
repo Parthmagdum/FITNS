@@ -73,6 +73,15 @@
     <!-- Scanning food barcodes (ZXing). Asked for only when the user first
          taps Scan; the app works fully without it. -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- A Bluetooth heart-rate strap. Scanning never finds where you are:
+         FITNS only looks for heart-rate straps. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
     <uses-feature android:name="android.hardware.camera"
         android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus"

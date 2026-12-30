@@ -15,6 +15,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../backup/backup_actions.dart';
 import '../cycling/ride_shortcuts.dart';
+import '../heart/heart_rate.dart';
 import '../steps/steps_card.dart';
 import '../workouts/set_format.dart';
 import 'health_connect_tile.dart';
@@ -344,6 +345,21 @@ class WorkoutSettingsScreen extends ConsumerWidget {
     return SettingsSubpage(
       title: 'Workouts',
       children: [
+        const SectionLabel('Heart rate'),
+        Card(
+          child: ListTile(
+            key: const Key('heart-settings'),
+            leading: const Icon(Icons.monitor_heart_outlined),
+            title: const Text('Heart-rate strap'),
+            subtitle: Text(
+              settings.heartRateName ?? 'Bluetooth chest strap or watch',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const HeartRateScreen()),
+            ),
+          ),
+        ),
         const SectionLabel('Rest timer'),
         Card(
           child: Column(

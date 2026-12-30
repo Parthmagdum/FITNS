@@ -40,6 +40,7 @@ class MainActivity : FlutterActivity() {
     /** A progress photo being taken or picked, and the camera's target. */
     private var pendingPhoto: MethodChannel.Result? = null
     private var pendingLibrary: MethodChannel.Result? = null
+    private var pendingHeart: MethodChannel.Result? = null
     private var cameraUri: Uri? = null
     private var pendingScan: MethodChannel.Result? = null
 
@@ -79,6 +80,8 @@ class MainActivity : FlutterActivity() {
         // The music plays on in its own service (MusicService.kt); only the
         // line to Dart goes.
         MusicEngine.onChange = null
+        HeartRate.onChange = null
+        HeartRate.onFound = null
         music = null
         conectr?.close()
         conectr = null
@@ -426,6 +429,41 @@ class MainActivity : FlutterActivity() {
                     FitnsWidget.save(this, call.arguments as? Map<*, *> ?: emptyMap<String, Any>())
                     result.success(null)
                 }
+                else -> result.notImplemented()
+            }
+        }
+
+        // A Bluetooth heart-rate strap: find it, keep it connected, and say
+        // the average and peak for a workout or ride afterwards.
+        val heartChannel = MethodChannel(messenger, HEART_METHODS)
+        HeartRate.onChange = { state -> heartChannel.invokeMethod("state", state) }
+        HeartRate.onFound = { found -> heartChannel.invokeMethod("found", found) }
+        heartChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "available" -> result.success(HeartRate.available(this))
+                "allowed" -> result.success(HeartRate.allowed(this))
+                "enabled" -> result.success(HeartRate.enabled(this))
+                "request" -> {
+                    if (HeartRate.allowed(this)) return@setMethodCallHandler result.success(true)
+                    pendingHeart?.success(false)
+                    pendingHeart = result
+                    requestPermissions(HeartRate.permissions(), HEART_REQUEST)
+                }
+                "scan" -> result.success(HeartRate.scan(this))
+                "stopScan" -> { HeartRate.stopScan(this); result.success(null) }
+                "connect" -> {
+                    HeartRate.connect(this, call.argument<String>("address") ?: "", call.argument<String>("name"))
+                    result.success(null)
+                }
+                "connectSaved" -> { HeartRate.connectSaved(this); result.success(null) }
+                "forget" -> { HeartRate.forget(this); result.success(null) }
+                "state" -> result.success(HeartRate.state())
+                "summary" -> result.success(
+                    HeartRate.summary(
+                        call.argument<Number>("from")?.toLong() ?: 0L,
+                        call.argument<Number>("to")?.toLong() ?: Long.MAX_VALUE,
+                    ),
+                )
                 else -> result.notImplemented()
             }
         }
@@ -857,6 +895,11 @@ class MainActivity : FlutterActivity() {
             pendingLocation = null
             return
         }
+        if (requestCode == HEART_REQUEST) {
+            pendingHeart?.success(HeartRate.allowed(this))
+            pendingHeart = null
+            return
+        }
         if (requestCode == LIBRARY_REQUEST) {
             pendingLibrary?.success(MusicLibrary.allowed(this))
             pendingLibrary = null
@@ -1015,6 +1058,7 @@ class MainActivity : FlutterActivity() {
         private const val BARCODE_METHODS = "fitns/barcode"
         private const val HEALTH_METHODS = "fitns/health"
         private const val MUSIC_METHODS = "fitns/music"
+        private const val HEART_METHODS = "fitns/heart"
         private const val CONECTR_METHODS = "fitns/conectr"
         private const val WATER_METHODS = "fitns/water"
         private const val RIDE_METHODS = "fitns/ride"
@@ -1022,6 +1066,7 @@ class MainActivity : FlutterActivity() {
         private const val PICK_MUSIC_REQUEST = 4111
         private const val POSE_CAMERA_REQUEST = 4113
         private const val LIBRARY_REQUEST = 4114
+        private const val HEART_REQUEST = 4115
         private const val CAMERA_REQUEST = 4108
         private const val PICK_PHOTO_REQUEST = 4109
         private const val PERMISSION_REQUEST = 4101

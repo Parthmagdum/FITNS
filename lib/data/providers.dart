@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/conectr/book_trips.dart' show clearFound;
 import '../core/cycling/ride_math.dart';
 import '../core/cycling/route.dart';
+import '../core/platform/heart_rate.dart';
 import '../core/platform/share_text.dart';
 import '../core/cycling/ride_tracker.dart';
 import '../core/dates.dart';
@@ -859,6 +860,7 @@ Future<void> bookRide(
   } else if ((await db.loggedBetween(started, ended)).isNotEmpty) {
     return;
   }
+  final heart = await const HeartRateBridge().summary(started, ended);
   final cadence = averageCadence(ride.revolutions, ride.moving.inSeconds);
   final meters = rideMeters(ride);
   final gpsKmh = ride.gpsMeters >= 50 && ride.gpsMoving.inSeconds > 0
@@ -881,6 +883,8 @@ Future<void> bookRide(
         ride.route.length >= 4 ? encodeRoute(pairsOf(ride.route)) : null,
       ),
       auto: Value(ride.found),
+      avgHeartRate: Value(heart?.avg),
+      maxHeartRate: Value(heart?.max),
     ),
   );
 });
