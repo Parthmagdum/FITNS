@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/providers.dart';
 import 'nutrition.dart';
+import '../../core/energy.dart';
 
 /// Calories and macros eaten on [day], against the goals if there are any.
 class CaloriesCard extends ConsumerWidget {
@@ -41,15 +42,15 @@ class CaloriesCard extends ConsumerWidget {
             TextSpan(
               children: [
                 TextSpan(
-                  text: count.format(eaten.kcal),
+                  text: count.format(inEnergy(eaten.kcal)),
                   style: theme.textTheme.displaySmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 TextSpan(
                   text: goal == null
-                      ? '  kcal'
-                      : '  / ${count.format(goal)} kcal',
+                      ? '  $energyName'
+                      : '  / ${count.format(inEnergy(goal))} $energyName',
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: theme.muted,
                   ),
@@ -63,8 +64,8 @@ class CaloriesCard extends ConsumerWidget {
             const SizedBox(height: 6),
             Text(
               eaten.kcal <= goal
-                  ? '${count.format(goal - eaten.kcal)} kcal left'
-                  : '${count.format(eaten.kcal - goal)} kcal over',
+                  ? '${count.format(inEnergy(goal - eaten.kcal))} $energyName left'
+                  : '${count.format(inEnergy(eaten.kcal - goal))} $energyName over',
               style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
             ),
           ],

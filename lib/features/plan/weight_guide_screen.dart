@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../core/energy.dart';
 
 /// How weight change works — energy balance, losing, gaining, tracking —
 /// with the numbers worked out for this person where FITNS knows enough.
@@ -283,15 +284,15 @@ class _YourNumbers extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70),
           ),
           const SizedBox(height: 10),
-          row('Maintenance (TDEE)', '${n.format(tdee)} kcal'),
+          row('Maintenance (TDEE)', '${n.format(inEnergy(tdee))} $energyName'),
           row(
             'To lose',
             '${n.format(atLeast(tdee - 500))}–'
-                '${n.format(atLeast(tdee - 350))} kcal',
+                '${n.format(inEnergy(atLeast(tdee - 350)))} $energyName',
           ),
           row(
             'To gain',
-            '${n.format(tdee + 300)}–${n.format(tdee + 500)} kcal',
+            '${n.format(tdee + 300)}–${n.format(inEnergy(tdee + 500))} $energyName',
           ),
           row('Protein', '${protein.low}–${protein.high} g a day'),
         ],

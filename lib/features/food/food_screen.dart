@@ -18,6 +18,7 @@ import 'nutrition.dart';
 import 'repeat_foods.dart';
 import '../fasting/fasting_card.dart';
 import 'water_card.dart';
+import '../../core/energy.dart';
 
 class FoodScreen extends ConsumerWidget {
   const FoodScreen({super.key});
@@ -334,7 +335,7 @@ class _MealSection extends ConsumerWidget {
                     ),
                     isThreeLine: log.servingsHundredths != null,
                     trailing: Text(
-                      '${log.kcal}',
+                      '${inEnergy(log.kcal)}',
                       style: theme.textTheme.titleMedium,
                     ),
                     onTap: () => showFoodLogSheet(context, log),

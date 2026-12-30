@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../core/energy.dart';
 
 /// The AI chat apps offered by name; anything else through the share sheet.
 const _aiApps = [
@@ -345,7 +346,7 @@ class _AiFoodScreenState extends ConsumerState<AiFoodScreen> {
                       ),
                       title: Text(f.name),
                       subtitle: Text(
-                        '${_amount(f)} · ${(f.kcal * f.eaten).round()} kcal\n'
+                        '${_amount(f)} · ${inEnergy((f.kcal * f.eaten).round())} $energyName\n'
                         'P ${_g(f.protein * f.eaten)} · '
                         'C ${_g(f.carbs * f.eaten)} · '
                         'F ${_g(f.fat * f.eaten)}'
@@ -379,7 +380,7 @@ class _AiFoodScreenState extends ConsumerState<AiFoodScreen> {
                     title: Text('Log to ${_meal.label}'),
                     subtitle: Text(
                       _log
-                          ? '${kcal.round()} kcal, all $picked at once, as '
+                          ? '${inEnergy(kcal.round())} $energyName, all $picked at once, as '
                                 'eaten in the photo'
                           : 'Only save them to Your foods',
                     ),

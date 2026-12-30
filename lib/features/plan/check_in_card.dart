@@ -10,6 +10,7 @@ import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../food/nutrition.dart';
+import '../../core/energy.dart';
 
 /// The weekly check-in, on Today while one is due: how the weight is really
 /// moving against the plan, and a calorie change to apply in one tap.
@@ -54,7 +55,7 @@ class CheckInCard extends ConsumerWidget {
         ? "You're ${rate(check.actualPerWeek)} — right on plan. Keep going."
         : "You're ${rate(check.actualPerWeek)}; the plan is "
               '${rate(check.plannedPerWeek)}. Eat '
-              '${check.kcalChange.abs()} kcal '
+              '${inEnergy(check.kcalChange.abs())} $energyName '
               '${check.kcalChange < 0 ? 'less' : 'more'} a day: '
               '${formatKcal(check.newKcal)}.';
 

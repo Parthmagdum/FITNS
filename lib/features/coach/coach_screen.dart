@@ -20,6 +20,7 @@ import 'coach_hero.dart';
 import 'quick_log_sheet.dart';
 import 'todays_workout.dart';
 import 'waiting_cards.dart';
+import '../../core/energy.dart';
 
 /// The Coach tab: train or eat, and what. Everything on it is worked out on
 /// this phone from what's logged; what the user's own AI apps suggest comes
@@ -162,8 +163,8 @@ String _leftToday(CoachDay day) {
   }
   final protein = day.proteinLeft;
   return protein == null || protein <= 0
-      ? '${n.format(kcal)} kcal to go today.'
-      : '${n.format(kcal)} kcal and $protein g of protein to go today.';
+      ? '${n.format(inEnergy(kcal))} $energyName to go today.'
+      : '${n.format(inEnergy(kcal))} $energyName and $protein g of protein to go today.';
 }
 
 class _FoodIdea extends ConsumerWidget {
@@ -262,7 +263,7 @@ class _FoodIdea extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${food.kcal} kcal, ${food.protein.round()} g protein',
+                    '${inEnergy(food.kcal)} $energyName, ${food.protein.round()} g protein',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/branding/app_info.dart';
 import 'core/dates.dart';
+import 'core/energy.dart';
 import 'core/notifications/reminders.dart';
 import 'core/notifications/water_bar.dart';
 import 'core/sleep/auto_sleep.dart';
@@ -266,6 +267,10 @@ class _FitnsAppState extends ConsumerState<FitnsApp>
       if (settings == null || settings.setupDone || _offeredSetup) return;
       _offeredSetup = true;
       ref.read(routerProvider).push('/setup');
+    });
+    ref.listen(settingsProvider, (_, next) {
+      final unit = next.valueOrNull?.energyUnit;
+      if (unit != null) setEnergyUnit(EnergyUnit.fromName(unit));
     });
     ref.listen<bool>(
       voiceCuesProvider,

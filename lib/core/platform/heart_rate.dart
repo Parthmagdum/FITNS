@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart';
 
 /// What the strap is doing.
@@ -44,6 +45,10 @@ class HeartRateBridge {
     } on MissingPluginException {
       return null;
     } on PlatformException {
+      return null;
+    } on FlutterError {
+      // No platform at all: a plain Dart test, or booking in the background
+      // before Flutter's bindings are up. No strap readings then.
       return null;
     }
   }

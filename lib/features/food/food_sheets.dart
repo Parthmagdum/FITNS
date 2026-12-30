@@ -12,6 +12,7 @@ import '../../data/pictures.dart';
 import '../../data/providers.dart';
 import 'nutrition.dart';
 import 'repeat_foods.dart';
+import '../../core/energy.dart';
 
 Future<T?> _sheet<T>(BuildContext context, Widget child) =>
     showModalBottomSheet<T>(
@@ -426,7 +427,7 @@ class _ServingSheetState extends ConsumerState<_ServingSheet> {
           // The calories, counting up or down as the servings change.
           Center(
             child: TweenAnimationBuilder<double>(
-              tween: Tween(end: kcal.toDouble()),
+              tween: Tween(end: inEnergy(kcal).toDouble()),
               duration: const Duration(milliseconds: 350),
               curve: Curves.easeOutCubic,
               builder: (context, value, _) => Text.rich(
@@ -441,7 +442,7 @@ class _ServingSheetState extends ConsumerState<_ServingSheet> {
                       ),
                     ),
                     TextSpan(
-                      text: ' kcal',
+                      text: ' $energyName',
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.muted,
                       ),

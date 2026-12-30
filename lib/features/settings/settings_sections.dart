@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/energy.dart';
 import '../../core/notifications/rest_alerts.dart';
 import '../../core/platform/health_connect.dart';
 import '../../core/sleep/auto_sleep.dart';
@@ -87,6 +88,31 @@ class YouSettingsScreen extends ConsumerWidget {
           selected: {settings.unitSystem},
           onSelectionChanged: (s) =>
               save(SettingsCompanion(unitSystem: Value(s.first))),
+        ),
+        const SizedBox(height: 12),
+        SegmentedButton<EnergyUnit>(
+          key: const Key('energy-unit'),
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(
+              value: EnergyUnit.kcal,
+              label: Text('Calories (kcal)'),
+            ),
+            ButtonSegment(value: EnergyUnit.kj, label: Text('Kilojoules (kJ)')),
+          ],
+          selected: {EnergyUnit.fromName(settings.energyUnit)},
+          onSelectionChanged: (s) {
+            setEnergyUnit(s.first);
+            save(SettingsCompanion(energyUnit: Value(s.first.name)));
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            'How food and burned energy are shown. Goals and foods are typed '
+            'in kcal either way.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
         const SectionLabel('Body'),
         Card(
@@ -507,7 +533,7 @@ class PlanSettingsScreen extends ConsumerWidget {
                 subtitle: Text(
                   settings.calorieGoal == null
                       ? 'Not set'
-                      : '${NumberFormat('#,##0').format(settings.calorieGoal)} kcal a day',
+                      : '${NumberFormat('#,##0').format(inEnergy(settings.calorieGoal!))} $energyName a day',
                 ),
                 onTap: () => context.push('/settings/goals'),
               ),

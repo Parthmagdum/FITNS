@@ -11,6 +11,7 @@ import '../../core/widgets/app_page.dart';
 import '../../data/providers.dart';
 import 'step_bars.dart';
 import 'steps_card.dart';
+import '../../core/energy.dart';
 
 final _count = NumberFormat('#,##0');
 
@@ -395,7 +396,7 @@ class _Estimates extends ConsumerWidget {
           child: _Figure(
             icon: Icons.local_fire_department_outlined,
             value:
-                '${_count.format(stepCalories(steps, weightGrams: weight))} kcal',
+                '${_count.format(inEnergy(stepCalories(steps, weightGrams: weight)))} $energyName',
             label: 'Calories',
           ),
         ),

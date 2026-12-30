@@ -17,6 +17,7 @@ import '../../data/providers.dart';
 import '../body/body_log_sheet.dart';
 import '../food/nutrition.dart';
 import '../settings/settings_dialogs.dart';
+import '../../core/energy.dart';
 
 /// The user's goal — lose, keep or gain, to what weight, how fast — and the
 /// plan that follows from it and their body: daily calories and macros,
@@ -281,7 +282,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                               ChoiceChip(
                                 label: Text(
                                   '${['Gentle', 'Steady'][i]} · '
-                                  '${p <= 250 ? 300 : 500} kcal a day',
+                                  '${inEnergy(p <= 250 ? 300 : 500)} $energyName a day',
                                 ),
                                 selected: pace == p,
                                 onSelected: (_) => setState(() => _pace = p),

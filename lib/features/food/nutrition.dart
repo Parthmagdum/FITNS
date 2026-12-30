@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../data/database.dart';
+import '../../core/energy.dart';
 
 final _oneDecimal = NumberFormat('0.#');
 final _grouped = NumberFormat('#,##0');
@@ -20,7 +21,7 @@ int? parseGramsTenths(String input) {
   return (value * 10).round();
 }
 
-String formatKcal(int kcal) => '${_grouped.format(kcal)} kcal';
+String formatKcal(int kcal) => '${_grouped.format(inEnergy(kcal))} $energyName';
 
 /// `1.5` from hundredths of a serving.
 String formatServings(int hundredths) =>

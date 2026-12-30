@@ -15,6 +15,7 @@ import '../moments/moments.dart';
 import '../moments/moments_screen.dart';
 import 'set_format.dart';
 import 'workout_art.dart';
+import '../../core/energy.dart';
 
 /// A finished workout, read-only.
 class WorkoutDetailScreen extends ConsumerWidget {
@@ -377,14 +378,14 @@ class _Summary extends ConsumerWidget {
                             TextSpan(
                               children: [
                                 TextSpan(
-                                  text: '${burn.kcal}',
+                                  text: '${inEnergy(burn.kcal)}',
                                   style: theme.textTheme.displaySmall?.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 TextSpan(
-                                  text: ' kcal burned',
+                                  text: ' $energyName burned',
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     color: Colors.white,
                                   ),

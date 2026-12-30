@@ -13,6 +13,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../moments/moments.dart';
 import 'route_view.dart';
+import '../../core/energy.dart';
 
 /// A saved ride, whole: the way it went (when GPS drew it), its numbers,
 /// and a button to keep it as a moment.
@@ -110,7 +111,9 @@ class _RideSheet extends ConsumerWidget {
                         '${units == UnitSystem.metric ? 'km/h' : 'mph'}',
                   ),
                 ),
-                Expanded(child: _Stat('Burned', '${ride.kcal} kcal')),
+                Expanded(
+                  child: _Stat('Burned', '${inEnergy(ride.kcal)} $energyName'),
+                ),
               ],
             ),
             if (ride.avgHeartRate != null) ...[
@@ -133,7 +136,7 @@ class _RideSheet extends ConsumerWidget {
             const SizedBox(height: 20),
             CaptureMomentButton(
               title: '$distance ride',
-              detail: '$time · ${ride.kcal} kcal',
+              detail: '$time · ${inEnergy(ride.kcal)} $energyName',
             ),
             if (rideGpx(ride) != null) ...[
               const SizedBox(height: 8),

@@ -594,6 +594,10 @@ void main() {
     await tester.tap(find.widgetWithIcon(IconButton, Icons.add));
     await tester.tap(find.widgetWithIcon(IconButton, Icons.add));
     await settle(tester);
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Add to Lunch'),
+    );
+    await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Add to Lunch'));
     await settle(tester);
 
@@ -1626,6 +1630,12 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, '2'));
     await settle(tester);
     expect(find.text('240 kcal', findRichText: true), findsOneWidget);
+    // Fibre, sugar and sodium for the two.
+    expect(find.byKey(const Key('serving-micros')), findsOneWidget);
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Add to Lunch'),
+    );
+    await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Add to Lunch'));
     await settle(tester);
     final logs = (await tester.runAsync(() => db.select(db.foodLogs).get()))!;

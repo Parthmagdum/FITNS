@@ -11,6 +11,7 @@ import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../activities/activity_sheet.dart';
+import '../../core/energy.dart';
 
 final _n = NumberFormat('#,##0');
 
@@ -40,7 +41,7 @@ class BurnPill extends ConsumerWidget {
     final b = _burnNow(ref);
     final target = b.target;
     final done = target != null && target > 0 && b.burned >= target;
-    final burned = _n.format(b.burned);
+    final burned = _n.format(inEnergy(b.burned));
     // Gone before the title gets here.
     final words = ((AppPage.headerOpen(context) - 0.4) / 0.4).clamp(0.0, 1.0);
     return Padding(
@@ -54,8 +55,8 @@ class BurnPill extends ConsumerWidget {
           onTap: () => context.go('/workouts'),
           child: Semantics(
             label: target == null || target <= 0
-                ? '$burned kcal burned'
-                : '$burned of ${_n.format(target)} kcal burned',
+                ? '$burned $energyName burned'
+                : '$burned of ${_n.format(inEnergy(target))} $energyName burned',
             excludeSemantics: true,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
@@ -100,8 +101,8 @@ class BurnPill extends ConsumerWidget {
                             children: [
                               Text(
                                 target == null || target <= 0
-                                    ? '$burned kcal'
-                                    : '$burned / ${_n.format(target)}',
+                                    ? '$burned $energyName'
+                                    : '$burned / ${_n.format(inEnergy(target))}',
                                 style: theme.textTheme.labelLarge?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   fontFeatures: const [
@@ -110,7 +111,7 @@ class BurnPill extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                'kcal burned',
+                                '$energyName burned',
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: theme.muted,
                                 ),
@@ -237,21 +238,21 @@ class BurnSection extends ConsumerWidget {
                     ? 'Set your height, age and goal for a target made for you.'
                     : keep
                     ? (extra > 0
-                          ? 'You burned ${_n.format(extra)} kcal more than '
+                          ? 'You burned ${_n.format(inEnergy(extra))} $energyName more than '
                                 'your plan covers — eat it back today to '
                                 '${t.goalText}.'
                           : 'No need to burn calories to ${t.goalText} — '
                                 'eat your '
-                                '${calorieGoal == null ? 'calorie goal' : '${_n.format(calorieGoal)} kcal'}'
+                                '${calorieGoal == null ? 'calorie goal' : '${_n.format(inEnergy(calorieGoal))} $energyName'}'
                                 '. Train for strength; burn beyond '
-                                '${_n.format(t.allowanceKcal)} kcal is eaten '
+                                '${_n.format(inEnergy(t.allowanceKcal))} $energyName is eaten '
                                 'back.')
                     : goal == 0
                     ? 'What you eat already fits your goal to ${t.goalText}: '
                           'anything you burn is extra.'
                     : left <= 0
                     ? 'On track to ${t.goalText}. 🎉'
-                    : '${_n.format(left)} kcal more to ${t.goalText}.',
+                    : '${_n.format(inEnergy(left))} $energyName more to ${t.goalText}.',
                 style: TextStyle(color: Colors.white.withValues(alpha: 0.92)),
               ),
               const SizedBox(height: 12),
@@ -331,21 +332,21 @@ class BurnSection extends ConsumerWidget {
               children: [
                 _Sum(
                   'Your calorie goal',
-                  '${_n.format(calorieGoal ?? t.intakeKcal)} kcal',
+                  '${_n.format(inEnergy(calorieGoal ?? t.intakeKcal))} $energyName',
                 ),
                 _Sum(
                   'Your body uses at rest and through the day',
-                  '− ${_n.format(t.baseKcal)} kcal',
+                  '− ${_n.format(inEnergy(t.baseKcal))} $energyName',
                 ),
                 if (t.goalKcalPerDay > 0)
                   _Sum(
                     'Surplus to ${t.goalText}',
-                    '− ${_n.format(t.goalKcalPerDay)} kcal',
+                    '− ${_n.format(inEnergy(t.goalKcalPerDay))} $energyName',
                   ),
                 const Divider(height: 16),
                 _Sum(
                   'Activity your goal already covers',
-                  '${_n.format(t.allowanceKcal)} kcal',
+                  '${_n.format(inEnergy(t.allowanceKcal))} $energyName',
                   bold: true,
                 ),
                 const SizedBox(height: 6),
@@ -380,22 +381,22 @@ class BurnSection extends ConsumerWidget {
                   t.intakeIsPlan
                       ? 'Food today (your calorie goal)'
                       : 'Food eaten today',
-                  '${_n.format(t.intakeKcal)} kcal',
+                  '${_n.format(inEnergy(t.intakeKcal))} $energyName',
                 ),
                 _Sum(
                   'Your body uses at rest and through the day',
-                  '− ${_n.format(t.baseKcal)} kcal',
+                  '− ${_n.format(inEnergy(t.baseKcal))} $energyName',
                 ),
                 _Sum(
                   'To ${t.goalText}',
                   t.goalKcalPerDay <= 0
-                      ? '+ ${_n.format(-t.goalKcalPerDay)} kcal'
-                      : '− ${_n.format(t.goalKcalPerDay)} kcal',
+                      ? '+ ${_n.format(inEnergy(-t.goalKcalPerDay))} $energyName'
+                      : '− ${_n.format(inEnergy(t.goalKcalPerDay))} $energyName',
                 ),
                 const Divider(height: 16),
                 _Sum(
                   'Burn through activity',
-                  '${_n.format(goal)} kcal',
+                  '${_n.format(inEnergy(goal))} $energyName',
                   bold: true,
                 ),
                 const SizedBox(height: 6),
@@ -420,7 +421,7 @@ class BurnSection extends ConsumerWidget {
           _Fold(
             id: 'ways',
             title:
-                'Burn the ${_n.format(left)} kcal left with any one of these',
+                'Burn the ${_n.format(inEnergy(left))} $energyName left with any one of these',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -558,7 +559,7 @@ class _Row extends StatelessWidget {
             ),
           ),
           Text(
-            '${_n.format(kcal)} kcal',
+            '${_n.format(inEnergy(kcal))} $energyName',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),

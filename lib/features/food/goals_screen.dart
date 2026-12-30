@@ -9,6 +9,7 @@ import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import 'nutrition.dart';
+import '../../core/energy.dart';
 
 /// Daily calorie and macro targets — typed in, or worked out from the
 /// user's body and activity.
@@ -102,7 +103,7 @@ class _GoalsScreenState extends ConsumerState<GoalsScreen> {
       _carbs.text = '${macros.carbs}';
       _fat.text = '${macros.fat}';
       _estimate =
-          'About $kcal kcal a day to ${_goal.label.toLowerCase()}. A '
+          'About ${inEnergy(kcal)} $energyName a day to ${_goal.label.toLowerCase()}. A '
           "starting point — if your weight doesn't move the way you want "
           'over a few weeks, adjust it.';
     });

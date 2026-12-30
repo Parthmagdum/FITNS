@@ -12,6 +12,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../activities/activity_sheet.dart' show activityKcal;
 import '../moments/moments.dart';
+import '../../core/energy.dart';
 
 /// Freestyle: no plan, no sets — start the clock, move however you like
 /// (shadow boxing, a dance, a stretch, a game in the park), and stop. The
@@ -224,7 +225,7 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
                 style: theme.textTheme.headlineSmall,
               ),
               Text(
-                '${saved.minutes} min · ${saved.kcal} kcal, logged in '
+                '${saved.minutes} min · ${inEnergy(saved.kcal)} $energyName, logged in '
                 "today's activities.",
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(color: theme.muted),
@@ -232,7 +233,8 @@ class _FreestyleScreenState extends ConsumerState<FreestyleScreen> {
               const SizedBox(height: 24),
               CaptureMomentButton(
                 title: _title,
-                detail: '${saved.minutes} min · ${saved.kcal} kcal',
+                detail:
+                    '${saved.minutes} min · ${inEnergy(saved.kcal)} $energyName',
               ),
               const SizedBox(height: 8),
               TextButton(
