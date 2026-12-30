@@ -489,6 +489,9 @@ class AppDatabase extends _$AppDatabase {
     // Children before parents, for the foreign keys.
     for (final table in <TableInfo>[
       moments,
+      playlistSongs,
+      playlists,
+      foodUnits,
       repeatFoods,
       fasts,
       trips,
@@ -2536,6 +2539,101 @@ class AppDatabase extends _$AppDatabase {
               (f) => OrderingTerm.asc(f.id),
             ]))
           .watch();
+
+  // ── Playlists ──────────────────────────────────────────────────────────────
+
+  Stream<List<PlaylistRow>> watchPlaylists() =>
+      (select(playlists)..orderBy([(p) => OrderingTerm.asc(p.name)])).watch();
+
+  Future<int> createPlaylist(String name) =>
+      into(playlists).insert(PlaylistsCompanion.insert(name: name.trim()));
+
+  Future<void> renamePlaylist(int id, String name) =>
+      (update(playlists)..where((p) => p.id.equals(id))).write(
+        PlaylistsCompanion(name: Value(name.trim())),
+      );
+
+  /// Deletes the playlist (its songs go with it); returns how to undo.
+  Future<Future<void> Function()> deletePlaylist(int id) async {
+    final list = await (select(
+      playlists,
+    )..where((p) => p.id.equals(id))).getSingle();
+    final songs = await (select(
+      playlistSongs,
+    )..where((s) => s.playlistId.equals(id))).get();
+    await (delete(playlists)..where((p) => p.id.equals(id))).go();
+    return () => transaction(() async {
+      await into(playlists).insert(list, mode: InsertMode.insertOrIgnore);
+      for (final s in songs) {
+        await into(playlistSongs).insert(s, mode: InsertMode.insertOrIgnore);
+      }
+    });
+  }
+
+  Stream<List<PlaylistSongRow>> watchPlaylistSongs(int id) =>
+      (select(playlistSongs)
+            ..where((s) => s.playlistId.equals(id))
+            ..orderBy([(s) => OrderingTerm.asc(s.sort)]))
+          .watch();
+
+  /// How many songs each playlist has, by id.
+  Stream<Map<int, int>> watchPlaylistCounts() {
+    final count = playlistSongs.id.count();
+    final q = selectOnly(playlistSongs)
+      ..addColumns([playlistSongs.playlistId, count])
+      ..groupBy([playlistSongs.playlistId]);
+    return q.watch().map(
+      (rows) => {
+        for (final r in rows)
+          r.read(playlistSongs.playlistId)!: r.read(count) ?? 0,
+      },
+    );
+  }
+
+  /// Adds [songs] at the end of playlist [id], skipping ones already in it.
+  /// Returns how many went in.
+  Future<int> addToPlaylist(
+    int id,
+    List<({String uri, String title, String? artist})> songs,
+  ) => transaction(() async {
+    final have = await (select(
+      playlistSongs,
+    )..where((s) => s.playlistId.equals(id))).get();
+    final known = {for (final s in have) s.uri};
+    var sort = have.fold<int>(0, (m, s) => s.sort >= m ? s.sort + 1 : m);
+    var added = 0;
+    for (final song in songs) {
+      if (!known.add(song.uri)) continue;
+      await into(playlistSongs).insert(
+        PlaylistSongsCompanion.insert(
+          playlistId: id,
+          uri: song.uri,
+          title: song.title,
+          artist: Value(song.artist),
+          sort: sort++,
+        ),
+      );
+      added++;
+    }
+    return added;
+  });
+
+  Future<void> removeFromPlaylist(int rowId) =>
+      (delete(playlistSongs)..where((s) => s.id.equals(rowId))).go();
+
+  Future<void> restorePlaylistSong(PlaylistSongRow row) =>
+      into(playlistSongs).insert(row, mode: InsertMode.insertOrIgnore);
+
+  /// Puts playlist [id]'s songs in the order of [rowIds].
+  Future<void> reorderPlaylist(int id, List<int> rowIds) =>
+      transaction(() async {
+        for (final (i, rowId) in rowIds.indexed) {
+          await (update(playlistSongs)..where(
+                (s) => s.id.equals(rowId) & s.playlistId.equals(id),
+              ))
+              .write(PlaylistSongsCompanion(sort: Value(i)));
+        }
+      });
 
   // ── Repeating food ─────────────────────────────────────────────────────────
 

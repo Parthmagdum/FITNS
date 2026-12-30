@@ -39,6 +39,7 @@ class MainActivity : FlutterActivity() {
 
     /** A progress photo being taken or picked, and the camera's target. */
     private var pendingPhoto: MethodChannel.Result? = null
+    private var pendingLibrary: MethodChannel.Result? = null
     private var cameraUri: Uri? = null
     private var pendingScan: MethodChannel.Result? = null
 
@@ -75,8 +76,9 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        // The music belongs to FITNS being open; it stops with it.
-        music?.release()
+        // The music plays on in its own service (MusicService.kt); only the
+        // line to Dart goes.
+        MusicEngine.onChange = null
         music = null
         conectr?.close()
         conectr = null
@@ -433,6 +435,7 @@ class MainActivity : FlutterActivity() {
         val musicChannel = MethodChannel(messenger, MUSIC_METHODS)
         val player = MusicPlayer(this, musicChannel)
         music = player
+        MusicEngine.onChange = { state -> musicChannel.invokeMethod("state", state) }
         musicChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "pick" -> {
@@ -447,13 +450,87 @@ class MainActivity : FlutterActivity() {
                         PICK_MUSIC_REQUEST,
                     )
                 }
-                "play" -> result.success(player.play(call.argument<String>("uri") ?: ""))
-                "pause" -> { player.pause(); result.success(null) }
-                "resume" -> { player.resume(); result.success(null) }
-                "stop" -> { player.release(); result.success(null) }
-                "volume" -> {
-                    player.setVolume(call.argument<Double>("value") ?: 1.0)
+                // The player (MusicEngine.kt) holds the whole queue, in a
+                // media session: notification, lock screen and headset work
+                // with FITNS closed.
+                "setQueue" -> {
+                    MusicEngine.setQueue(
+                        this,
+                        call.argument<List<Any?>>("songs") ?: emptyList<Any?>(),
+                        call.argument<Number>("index")?.toInt() ?: 0,
+                        call.argument<Number>("positionMs")?.toLong() ?: 0L,
+                        call.argument<Boolean>("play") == true,
+                    )
+                    result.success(MusicEngine.state())
+                }
+                "play", "resume" -> { MusicEngine.play(this); result.success(null) }
+                "pause" -> { MusicEngine.pause(); result.success(null) }
+                "next" -> { MusicEngine.next(); result.success(null) }
+                "previous" -> { MusicEngine.previous(); result.success(null) }
+                "seekTo" -> {
+                    MusicEngine.seekTo(
+                        call.argument<Number>("index")?.toInt() ?: 0,
+                        call.argument<Number>("ms")?.toLong() ?: 0L,
+                    )
+                    MusicEngine.play(this)
                     result.success(null)
+                }
+                "stop" -> { MusicEngine.stop(); result.success(null) }
+                "volume" -> {
+                    MusicEngine.setVolume(call.argument<Double>("value") ?: 1.0)
+                    result.success(null)
+                }
+                "shuffle" -> { MusicEngine.setShuffle(call.argument<Boolean>("on") == true); result.success(null) }
+                "repeat" -> { MusicEngine.setRepeat(call.argument<String>("mode") ?: "all"); result.success(null) }
+                "speed" -> { MusicEngine.setSpeed(call.argument<Double>("value") ?: 1.0); result.success(null) }
+                "skipSilence" -> { MusicEngine.setSkipSilence(call.argument<Boolean>("on") == true); result.success(null) }
+                "pauseAtEnd" -> { MusicEngine.pauseAtEnd = call.argument<Boolean>("on") == true; result.success(null) }
+                "insert" -> {
+                    MusicEngine.insert(
+                        this,
+                        call.argument<Number>("at")?.toInt() ?: 0,
+                        call.argument<List<Any?>>("songs") ?: emptyList<Any?>(),
+                    )
+                    result.success(null)
+                }
+                "removeAt" -> { MusicEngine.removeAt(call.argument<Number>("index")?.toInt() ?: -1); result.success(null) }
+                "move" -> {
+                    MusicEngine.move(
+                        call.argument<Number>("from")?.toInt() ?: -1,
+                        call.argument<Number>("to")?.toInt() ?: -1,
+                    )
+                    result.success(null)
+                }
+                "state" -> result.success(MusicEngine.state())
+                "position" -> result.success(MusicEngine.position())
+                "seek" -> {
+                    MusicEngine.seek(call.argument<Number>("ms")?.toLong() ?: 0L)
+                    result.success(null)
+                }
+                "soundOptions" -> result.success(MusicEngine.soundOptions())
+                "sound" -> { MusicEngine.applySound(call.arguments as? Map<*, *>); result.success(null) }
+                // The songs on this phone (MusicLibrary.kt).
+                "libraryAllowed" -> result.success(MusicLibrary.allowed(this))
+                "requestLibrary" -> {
+                    if (MusicLibrary.allowed(this)) {
+                        result.success(true)
+                    } else {
+                        pendingLibrary?.success(false)
+                        pendingLibrary = result
+                        requestPermissions(arrayOf(MusicLibrary.permission), LIBRARY_REQUEST)
+                    }
+                }
+                "library" -> Thread {
+                    val songs = MusicLibrary.songs(this)
+                    runOnUiThread { result.success(songs) }
+                }.start()
+                "albumArt" -> {
+                    val album = call.argument<Number>("albumId")?.toLong() ?: 0L
+                    val size = call.argument<Number>("size")?.toInt() ?: 200
+                    Thread {
+                        val art = MusicLibrary.albumArt(this, album, size)
+                        runOnUiThread { result.success(art) }
+                    }.start()
                 }
                 "installed" -> result.success(
                     player.installed(call.argument<List<String>>("packages") ?: emptyList()),
@@ -780,6 +857,11 @@ class MainActivity : FlutterActivity() {
             pendingLocation = null
             return
         }
+        if (requestCode == LIBRARY_REQUEST) {
+            pendingLibrary?.success(MusicLibrary.allowed(this))
+            pendingLibrary = null
+            return
+        }
         if (requestCode == NOTIFY_REQUEST) {
             pendingNotifications?.success(notificationsAllowed())
             pendingNotifications = null
@@ -939,6 +1021,7 @@ class MainActivity : FlutterActivity() {
         // Request codes must differ from each other and from HealthBridge.REQUEST (4110).
         private const val PICK_MUSIC_REQUEST = 4111
         private const val POSE_CAMERA_REQUEST = 4113
+        private const val LIBRARY_REQUEST = 4114
         private const val CAMERA_REQUEST = 4108
         private const val PICK_PHOTO_REQUEST = 4109
         private const val PERMISSION_REQUEST = 4101
