@@ -13,6 +13,7 @@ import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../core/cycling/route.dart';
+import 'ride_heatmap.dart';
 import 'ride_sheet.dart';
 import 'ride_shortcuts.dart';
 import 'route_view.dart';
@@ -258,6 +259,7 @@ class CyclingScreen extends ConsumerWidget {
               ],
             ),
           ),
+          RideHeatmapCard(rides: rides),
           const SectionLabel('Rides'),
           if (rides.isEmpty)
             const EmptyHint(
