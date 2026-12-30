@@ -611,6 +611,16 @@ class DataSettingsScreen extends ConsumerWidget {
                 onTap: () => restoreBackup(context, ref),
               ),
               ListTile(
+                key: const Key('export-csv'),
+                leading: const Icon(Icons.table_chart_outlined),
+                title: const Text('Export as spreadsheet'),
+                subtitle: const Text(
+                  'CSV files for Excel or Google Sheets: workouts, food, '
+                  'body, steps, sleep, water, rides.',
+                ),
+                onTap: () => showCsvExport(context, ref),
+              ),
+              ListTile(
                 leading: const Icon(Icons.cloud_outlined),
                 title: const Text('Back up online'),
                 subtitle: Text(

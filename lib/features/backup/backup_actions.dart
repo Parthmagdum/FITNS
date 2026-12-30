@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/export/csv_export.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/backup.dart';
 import '../../data/providers.dart';
@@ -136,3 +137,67 @@ Future<void> deleteAllData(BuildContext context, WidgetRef ref) async {
   await syncStepTracking(ref);
   if (context.mounted) _say(context, 'All data deleted');
 }
+
+/// Pick a table; it's saved as a CSV wherever the user chooses.
+Future<void> showCsvExport(BuildContext context, WidgetRef ref) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+                child: Text(
+                  'Export as spreadsheet',
+                  style: Theme.of(sheet).textTheme.titleLarge,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Text(
+                  'One CSV file each. Opens in Excel, Google Sheets or any '
+                  'spreadsheet app. Not a backup: use Back up for that.',
+                  style: Theme.of(sheet).textTheme.bodySmall,
+                ),
+              ),
+              for (final t in CsvTable.values)
+                ListTile(
+                  key: Key('csv-${t.name}'),
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(t.label),
+                  subtitle: Text(t.detail),
+                  onTap: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    Navigator.pop(sheet);
+                    final csv = await exportCsv(ref.read(dbProvider), t);
+                    try {
+                      final saved = await ref
+                          .read(documentFilesProvider)
+                          .saveText(
+                            name: t.fileName(DateTime.now()),
+                            content: csv,
+                            mime: 'text/csv',
+                          );
+                      if (saved) {
+                        messenger.showSnackBar(
+                          SnackBar(content: Text('${t.label} saved')),
+                        );
+                      }
+                    } on PlatformException {
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text("Couldn't save the file")),
+                      );
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
