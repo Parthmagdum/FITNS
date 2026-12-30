@@ -124,6 +124,12 @@
             android:exported="false"/>
         <!-- Start ride from the notification bar, widget or tile: checks
              location at the tap (RideStartActivity.kt). Invisible. -->
+        <!-- The progress-photo camera: the last photo as a guide, a timer. -->
+        <activity
+            android:name=".PoseCameraActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
         <activity
             android:name=".RideStartActivity"
             android:exported="false"

@@ -112,6 +112,15 @@ List<ReminderSpec> remindersFor(SettingRow settings) => [
       weekday: null,
       at: null,
     ),
+  if (settings.photoReminderMinute case final minute?)
+    (
+      id: 700,
+      title: 'Progress photo time 📸',
+      text: 'Front, side and back — a minute, and one more frame of your video.',
+      minute: minute,
+      weekday: null,
+      at: null,
+    ),
   // The fast running now is done: once, at its end.
   if (settings.fastStartedAt case final start?)
     (

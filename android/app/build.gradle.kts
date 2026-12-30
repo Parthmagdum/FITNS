@@ -127,4 +127,10 @@ dependencies {
     // out — only after the user connects it in Settings. Android 8+.
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // The progress-photo camera with the last photo as a guide (CameraX,
+    // AndroidX, Apache 2.0) — offline, no Google services.
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+    implementation("androidx.activity:activity-ktx:1.9.3")
 }

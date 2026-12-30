@@ -619,6 +619,8 @@ final progressPhotosProvider = StreamProvider<List<ProgressPhotoRow>>(
 
 final photoSourceProvider = Provider<PhotoSource>((ref) => const PhotoSource());
 
+final photoStudioProvider = Provider<PhotoStudio>((ref) => const PhotoStudio());
+
 // ── Moments ─────────────────────────────────────────────────────────────────
 
 /// Photos kept after workouts, rides and sessions, newest first.
