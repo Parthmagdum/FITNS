@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.3.0-beta.2 — 2026-12-30 (beta)
+
+**A real music player, progress photos that line up, and every night of sleep**
+
+- **Music, rebuilt**: plays in the background with lock-screen and
+  notification controls, and pauses when headphones come out. Browse the
+  songs on your phone by song, album, artist or folder, search, and
+  shuffle all. Make playlists. The full-screen player is lit in the
+  cover's colour: swipe the cover to skip, plus a queue to reorder,
+  equalizer, bass and loudness, a sleep timer, speed and skip silence.
+- **Progress photos**: a guided camera with a ghost of your last photo
+  and a self-timer. A daily photo routine with a reminder. A gallery
+  with Then and Now. Compare side by side, with a slider, fade or
+  timeline, line photos up by pinching, and save the comparison. Make a
+  transformation video on the phone, offline.
+- **Automatic sleep finds every night**: notifications and checking the
+  time no longer split a night, phones without a lock screen work, and
+  nights are pieced together over up to 7 days.
+- **Fibre, sugar and sodium** for the built-in foods and any food you
+  add. The Food page shows today against daily guides, with the week's
+  average.
+- **Your own measures**: give any food a "1 katori" or "1 scoop" and
+  pick it when logging.
+- **Heart-rate strap**: pair any Bluetooth strap or watch that shares
+  heart rate (Settings → Workouts). You see live bpm in a workout, and
+  workouts and rides keep their average and peak. Smart scales aren't
+  supported: nearly every brand uses its own private connection.
+- **Habit strength** on Progress, scored like Loop. Training, steps,
+  food, sleep, water and protein each grow the days you keep them and
+  fade slowly when you miss.
+- **Year in review**: your year in FITNS, story by story, with a card to
+  save or share.
+- **Export**: CSV spreadsheets of workouts, food, body, steps, sleep,
+  water and rides, and GPX of any ride for Strava or a map app.
+- **Where you ride**: every route on one glowing map, offline.
+- **kcal or kJ**: show energy in either (Settings → You).
+
 ## 1.3.0-beta.1 — 2026-12-29 (beta)
 
 **Fasting, voice cues, supersets, weight forecast and repeating food**
