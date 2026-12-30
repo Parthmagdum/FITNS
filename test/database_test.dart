@@ -54,6 +54,31 @@ void main() {
     final file = File('${dir.path}/fitns.db');
     final db = AppDatabase(NativeDatabase(file));
     await db.addBodyEntries(DateTime(2026, 10, 28), {BodyMetric.weight: 72500});
+    if (schema < 28) {
+      for (final table in ['food_units', 'playlist_songs', 'playlists']) {
+        await db.customStatement('DROP TABLE $table');
+      }
+      for (final column in [
+        'sleep_pending',
+        'energy_unit',
+        'photo_reminder_minute',
+        'heart_rate_device',
+        'heart_rate_name',
+        'music_sound',
+      ]) {
+        await db.customStatement('ALTER TABLE settings DROP COLUMN $column');
+      }
+      for (final table in ['foods', 'food_logs', 'repeat_foods']) {
+        for (final column in ['fiber_tenths', 'sugar_tenths', 'sodium_mg']) {
+          await db.customStatement('ALTER TABLE $table DROP COLUMN $column');
+        }
+      }
+      for (final table in ['workouts', 'bike_rides']) {
+        for (final column in ['avg_heart_rate', 'max_heart_rate']) {
+          await db.customStatement('ALTER TABLE $table DROP COLUMN $column');
+        }
+      }
+    }
     if (schema < 27) {
       await db.customStatement('DROP TABLE fasts');
       await db.customStatement('DROP TABLE repeat_foods');
@@ -278,6 +303,7 @@ void main() {
     (24, '1.0.0'),
     (25, '1.1.0'),
     (26, '1.2.0'),
+    (27, '1.3.0-beta.1'),
   ]) {
     test(
       'a $release database (schema $schema) upgrades and keeps its data',
@@ -414,6 +440,12 @@ void main() {
         await upgraded.endFast(at: DateTime(2026, 12, 21, 12));
         expect(await upgraded.watchFasts().first, hasLength(1));
         expect(await upgraded.watchRepeatFoods().first, isEmpty);
+        // Schema v28: micronutrients, units, playlists, heart rate.
+        final s28 = await upgraded.getSettings();
+        expect(s28.energyUnit, 'kcal');
+        expect(s28.sleepPending, isNull);
+        expect(await upgraded.select(upgraded.playlists).get(), isEmpty);
+        expect(await upgraded.select(upgraded.foodUnits).get(), isEmpty);
       },
     );
   }

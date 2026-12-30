@@ -403,6 +403,28 @@ class Settings extends Table {
   /// a ride. Uses the phone's own text-to-speech; no internet.
   BoolColumn get voiceCues => boolean().withDefault(const Constant(false))();
 
+  /// Screen-off stretches from last night not booked yet — too short alone
+  /// — as JSON `[[offMillis, onMillis], …]`, kept to join the rest of the
+  /// night when it comes in. Schema v28.
+  TextColumn get sleepPending => text().nullable()();
+
+  /// 'kcal' or 'kj': how food energy and calories burned are shown.
+  /// Stored as kcal either way. Schema v28.
+  TextColumn get energyUnit => text().withDefault(const Constant('kcal'))();
+
+  /// A daily nudge to take the progress photo, in minutes after midnight;
+  /// null: off. Schema v28.
+  IntColumn get photoReminderMinute => integer().nullable()();
+
+  /// The Bluetooth heart-rate strap paired in Settings: its address and
+  /// name. Schema v28.
+  TextColumn get heartRateDevice => text().nullable()();
+  TextColumn get heartRateName => text().nullable()();
+
+  /// The music equalizer, as JSON `{"on": bool, "preset": int, "bands":
+  /// [millibels…], "bass": 0–1000}`; null: flat. Schema v28.
+  TextColumn get musicSound => text().nullable()();
+
   /// The songs imported for workouts, as JSON: `[{"uri": …, "title": …}]`.
   /// Links to files on this phone, so they're left out of backups.
   /// Schema v12.
@@ -522,6 +544,10 @@ class Workouts extends Table {
     #id,
     onDelete: KeyAction.setNull,
   )();
+
+  /// From a Bluetooth heart-rate strap, when one was connected. Schema v28.
+  IntColumn get avgHeartRate => integer().nullable()();
+  IntColumn get maxHeartRate => integer().nullable()();
 }
 
 @DataClassName('WorkoutExerciseRow')
@@ -755,6 +781,12 @@ class Foods extends Table {
   /// The packet's barcode, once the user has scanned it — scanning it again
   /// finds this food. Schema v9.
   TextColumn get barcode => text().nullable()();
+
+  /// Fibre and sugar in tenths of a gram, salt as sodium in mg; null when
+  /// not known. Schema v28.
+  IntColumn get fiberTenths => integer().nullable()();
+  IntColumn get sugarTenths => integer().nullable()();
+  IntColumn get sodiumMg => integer().nullable()();
 }
 
 /// One thing eaten. Name and nutrition are copied in at logging time, so
@@ -789,6 +821,12 @@ class FoodLogs extends Table {
   IntColumn get proteinTenths => integer().withDefault(const Constant(0))();
   IntColumn get carbsTenths => integer().withDefault(const Constant(0))();
   IntColumn get fatTenths => integer().withDefault(const Constant(0))();
+
+  /// Fibre and sugar in tenths of a gram, salt as sodium in mg; null when
+  /// not known. Schema v28.
+  IntColumn get fiberTenths => integer().nullable()();
+  IntColumn get sugarTenths => integer().nullable()();
+  IntColumn get sodiumMg => integer().nullable()();
 }
 
 /// A bike ride counted by the cycling tracker (RideService.kt): pedal turns
@@ -817,6 +855,10 @@ class BikeRides extends Table {
   /// Logged by itself: noticed from the pedalling, or recorded in ExoMaps.
   /// Schema v26.
   BoolColumn get auto => boolean().withDefault(const Constant(false))();
+
+  /// From a Bluetooth heart-rate strap, when one was connected. Schema v28.
+  IntColumn get avgHeartRate => integer().nullable()();
+  IntColumn get maxHeartRate => integer().nullable()();
 }
 
 /// Kinds of activity logged by hand, with their typical effort in METs
@@ -953,8 +995,50 @@ class RepeatFoods extends Table {
   IntColumn get carbsTenths => integer().withDefault(const Constant(0))();
   IntColumn get fatTenths => integer().withDefault(const Constant(0))();
 
+  /// Fibre and sugar in tenths of a gram, salt as sodium in mg; null when
+  /// not known. Schema v28.
+  IntColumn get fiberTenths => integer().nullable()();
+  IntColumn get sugarTenths => integer().nullable()();
+  IntColumn get sodiumMg => integer().nullable()();
+
   /// The last day (a `dayKey`) it was logged on — so it goes in once a day,
   /// and not again after being deleted that day.
   TextColumn get lastDay => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// A unit of the user's own for a food — "1 katori", "my blue mug" — as so
+/// many of its servings. Schema v28.
+@DataClassName('FoodUnitRow')
+@TableIndex(name: 'food_units_food', columns: {#foodId})
+class FoodUnits extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get foodId =>
+      integer().references(Foods, #id, onDelete: KeyAction.cascade)();
+  TextColumn get label => text().withLength(min: 1, max: 40)();
+
+  /// How many of the food's servings one of these is, in hundredths.
+  IntColumn get servingsHundredths => integer()();
+}
+
+/// A playlist of songs on this phone. Links to files here, so playlists are
+/// left out of backups, like the songs. Schema v28.
+@DataClassName('PlaylistRow')
+class Playlists extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 60)();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// A song in a playlist, in order. Schema v28.
+@DataClassName('PlaylistSongRow')
+@TableIndex(name: 'playlist_songs_list', columns: {#playlistId})
+class PlaylistSongs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get playlistId =>
+      integer().references(Playlists, #id, onDelete: KeyAction.cascade)();
+  TextColumn get uri => text()();
+  TextColumn get title => text()();
+  TextColumn get artist => text().nullable()();
+  IntColumn get sort => integer()();
 }

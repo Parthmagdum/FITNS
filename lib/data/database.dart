@@ -123,6 +123,9 @@ int setVolumeGrams(WorkoutSetRow s) => (s.weightGrams ?? 0) * (s.reps ?? 0);
     Trips,
     Fasts,
     RepeatFoods,
+    FoodUnits,
+    Playlists,
+    PlaylistSongs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -132,7 +135,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -290,6 +293,44 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(repeatFoods);
         // A table's indexes don't come with it.
         await m.createIndex(fastsTime);
+      }
+      if (from < 28) {
+        for (final column in <GeneratedColumn>[
+          settings.sleepPending,
+          settings.energyUnit,
+          settings.photoReminderMinute,
+          settings.heartRateDevice,
+          settings.heartRateName,
+          settings.musicSound,
+        ]) {
+          await m.addColumn(settings, column);
+        }
+        // Tables made whole by an earlier step on older files already have
+        // these.
+        if (from >= 4) {
+          await m.addColumn(foods, foods.fiberTenths);
+          await m.addColumn(foods, foods.sugarTenths);
+          await m.addColumn(foods, foods.sodiumMg);
+          await m.addColumn(foodLogs, foodLogs.fiberTenths);
+          await m.addColumn(foodLogs, foodLogs.sugarTenths);
+          await m.addColumn(foodLogs, foodLogs.sodiumMg);
+        }
+        if (from >= 27) {
+          await m.addColumn(repeatFoods, repeatFoods.fiberTenths);
+          await m.addColumn(repeatFoods, repeatFoods.sugarTenths);
+          await m.addColumn(repeatFoods, repeatFoods.sodiumMg);
+        }
+        await m.addColumn(workouts, workouts.avgHeartRate);
+        await m.addColumn(workouts, workouts.maxHeartRate);
+        if (from >= 14) {
+          await m.addColumn(bikeRides, bikeRides.avgHeartRate);
+          await m.addColumn(bikeRides, bikeRides.maxHeartRate);
+        }
+        await m.createTable(foodUnits);
+        await m.createTable(playlists);
+        await m.createTable(playlistSongs);
+        await m.createIndex(foodUnitsFood);
+        await m.createIndex(playlistSongsList);
       }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
@@ -2080,6 +2121,15 @@ class AppDatabase extends _$AppDatabase {
       (update(sleepLogs)..where((s) => s.id.equals(id))).write(
         SleepLogsCompanion(wokeAt: Value(wokeAt)),
       );
+
+  /// Moves a night's both ends — a night booked by itself that grew.
+  Future<void> updateSleepTimes(
+    int id, {
+    required DateTime sleptAt,
+    required DateTime wokeAt,
+  }) => (update(sleepLogs)..where((s) => s.id.equals(id))).write(
+    SleepLogsCompanion(sleptAt: Value(sleptAt), wokeAt: Value(wokeAt)),
+  );
 
   Future<void> deleteSleep(int id) =>
       (delete(sleepLogs)..where((s) => s.id.equals(id))).go();
