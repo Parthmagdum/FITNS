@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -6,6 +9,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/units.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../core/photos/photo_plan.dart';
+import 'photo_studio.dart';
 import 'progress_photos.dart';
 
 void openPhotoGallery(BuildContext context) => Navigator.of(
@@ -41,6 +46,9 @@ class PhotoGalleryScreen extends ConsumerStatefulWidget {
 
 class _PhotoGalleryState extends ConsumerState<PhotoGalleryScreen> {
   PhotoPose? _pose;
+
+  /// Photos across: 2 big, 3, or 5 small to scan a year.
+  var _columns = 3;
 
   /// Picked photos, in the order picked. Null: not selecting.
   List<int>? _selected;
@@ -90,6 +98,25 @@ class _PhotoGalleryState extends ConsumerState<PhotoGalleryScreen> {
             ? AppBar(
                 title: const Text('Progress photos'),
                 actions: [
+                  if (all.isNotEmpty)
+                    IconButton(
+                      key: const Key('photos-density'),
+                      tooltip: 'Photo size',
+                      icon: Icon(
+                        _columns == 2
+                            ? Icons.view_agenda_outlined
+                            : _columns == 3
+                            ? Icons.grid_view
+                            : Icons.apps,
+                      ),
+                      onPressed: () => setState(
+                        () => _columns = switch (_columns) {
+                          2 => 3,
+                          3 => 5,
+                          _ => 2,
+                        },
+                      ),
+                    ),
                   if (all.isNotEmpty)
                     TextButton(
                       key: const Key('photos-select'),
@@ -145,12 +172,14 @@ class _PhotoGalleryState extends ConsumerState<PhotoGalleryScreen> {
             ? null
             : FloatingActionButton.extended(
                 key: const Key('gallery-add'),
-                onPressed: () => addProgressPhoto(context, ref),
+                onPressed: () => startPhotoSession(context, ref),
                 icon: const Icon(Icons.add_a_photo_outlined),
-                label: const Text('Add photo'),
+                label: const Text("Today's photos"),
               ),
         body: CustomScrollView(
           slivers: [
+            if (selected == null && all.length > 1)
+              SliverToBoxAdapter(child: _JourneyHeader(all)),
             SliverToBoxAdapter(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -230,14 +259,15 @@ class _PhotoGalleryState extends ConsumerState<PhotoGalleryScreen> {
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverGrid.count(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
+                  crossAxisCount: _columns,
+                  mainAxisSpacing: _columns > 3 ? 3 : 6,
+                  crossAxisSpacing: _columns > 3 ? 3 : 6,
                   childAspectRatio: 3 / 4,
                   children: [
                     for (final p in photos)
                       _GalleryTile(
                         p,
+                        small: _columns > 3,
                         selected: selected?.contains(p.id),
                         onTap: () => selected != null
                             ? _toggle(p.id)
@@ -275,9 +305,13 @@ class _GalleryTile extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.selected,
+    this.small = false,
   });
 
   final ProgressPhotoRow photo;
+
+  /// Five across: no words over it.
+  final bool small;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final bool? selected;
@@ -303,55 +337,60 @@ class _GalleryTile extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              PhotoImage(photo, thumbnailWidth: 130),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0.6, 1],
-                    colors: [Colors.transparent, Color(0x99000000)],
+              Hero(
+                tag: 'photo-${photo.id}',
+                child: PhotoImage(photo, thumbnailWidth: small ? 80 : 180),
+              ),
+              if (!small) ...[
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0.6, 1],
+                      colors: [Colors.transparent, Color(0x99000000)],
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: 6,
-                bottom: 5,
-                right: 6,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        DateFormat('d MMM').format(photo.takenAt),
-                        maxLines: 1,
-                        overflow: TextOverflow.fade,
-                        softWrap: false,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    if (pose != null)
+                Positioned(
+                  left: 6,
+                  bottom: 5,
+                  right: 6,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
                       Flexible(
                         child: Text(
-                          pose.label,
+                          DateFormat('d MMM').format(photo.takenAt),
                           maxLines: 1,
                           overflow: TextOverflow.fade,
                           softWrap: false,
                           style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                  ],
+                      const SizedBox(width: 4),
+                      if (pose != null)
+                        Flexible(
+                          child: Text(
+                            pose.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.fade,
+                            softWrap: false,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
               if (selected != null)
                 Positioned(
                   top: 6,
@@ -369,6 +408,141 @@ class _GalleryTile extends StatelessWidget {
                         : null,
                   ),
                 ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The top of the gallery: the newest photo large and faded, how long and
+/// how many, the weight change, and what to do next.
+class _JourneyHeader extends ConsumerWidget {
+  const _JourneyHeader(this.photos);
+
+  /// Oldest first; at least two.
+  final List<ProgressPhotoRow> photos;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final units = ref.watch(unitsProvider);
+    final weights = ref.watch(weightHistoryProvider);
+    final today = ref.watch(todayProvider);
+    final first = photos.first;
+    final last = photos.last;
+    final change = weightChange(
+      weightNear(weights, first.takenAt),
+      weightNear(weights, last.takenAt),
+      units,
+    );
+    final streak = photoStreak(photos, today);
+    Widget stat(String value, String label) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.fade,
+            softWrap: false,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 220),
+          child: Stack(
+            children: [
+              Positioned.fill(child: PhotoImage(last, thumbnailWidth: 400)),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.15),
+                        Colors.black.withValues(alpha: 0.82),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      dayNumber(first.takenAt, today),
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      'of your journey · since '
+                      '${DateFormat('d MMM yyyy').format(first.takenAt)}',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 36),
+                    Row(
+                      children: [
+                        stat('${photos.length}', 'photos'),
+                        stat(change ?? '—', 'weight'),
+                        stat('$streak', 'day streak'),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            key: const Key('gallery-video'),
+                            onPressed: () => openTransformationVideo(context),
+                            icon: const Icon(Icons.movie_creation_outlined),
+                            label: const Text('Video'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            key: const Key('gallery-compare'),
+                            onPressed: () {
+                              final pair = heroPair(photos);
+                              if (pair != null) {
+                                openPhotoCompare(
+                                  context,
+                                  pair.before,
+                                  pair.after,
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.compare_outlined),
+                            label: const Text('Compare'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -702,10 +876,12 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto>
   );
 }
 
-enum _CompareMode { sideBySide, slider, fade }
+enum _CompareMode { sideBySide, slider, fade, timeline }
 
-/// Two photos against each other: side by side, a slider across them, or
-/// one faded over the other. Either can be swapped for another photo.
+/// Two photos against each other: side by side, a slider across them, one
+/// faded over the other, or every photo of the pose on a timeline to scrub
+/// through. "Line up" lets each be pinched and dragged until the bodies
+/// match; the comparison can be saved and shared as one picture.
 class PhotoCompareScreen extends ConsumerStatefulWidget {
   const PhotoCompareScreen({
     super.key,
@@ -720,11 +896,79 @@ class PhotoCompareScreen extends ConsumerStatefulWidget {
   ConsumerState<PhotoCompareScreen> createState() => _PhotoCompareState();
 }
 
-class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
+class _PhotoCompareState extends ConsumerState<PhotoCompareScreen>
+    with SingleTickerProviderStateMixin {
   late int _beforeId = widget.beforeId;
   late int _afterId = widget.afterId;
   var _mode = _CompareMode.sideBySide;
   var _split = 0.5;
+
+  /// Pinch and drag each photo to line them up.
+  var _lineUp = false;
+  final _moved = <int, Matrix4>{};
+
+  /// Where the timeline is, 0–1, and whether it plays by itself.
+  var _at = 1.0;
+  late final AnimationController _player = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  )..addListener(() => setState(() => _at = _player.value));
+
+  final _picture = GlobalKey();
+  var _saving = false;
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  Widget _photo(ProgressPhotoRow p) {
+    final m = _moved[p.id];
+    final image = PhotoImage(p);
+    final shown = m == null ? image : Transform(transform: m, child: image);
+    if (!_lineUp) return ClipRect(child: shown);
+    return _Adjust(
+      key: Key('adjust-${p.id}'),
+      matrix: m ?? Matrix4.identity(),
+      onChanged: (next) => setState(() => _moved[p.id] = next),
+      child: ClipRect(child: shown),
+    );
+  }
+
+  Future<void> _save(String caption) async {
+    final boundary =
+        _picture.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) return;
+    setState(() => _saving = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final image = await boundary.toImage(pixelRatio: 3);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) return;
+      final studio = ref.read(photoStudioProvider);
+      final link = await studio.saveImage(data.buffer.asUint8List());
+      if (link == null) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text("Couldn't save the picture.")),
+        );
+        return;
+      }
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Saved to Pictures › FITNS'),
+            action: SnackBarAction(
+              label: 'Share',
+              onPressed: () => studio.share(link, 'image/png'),
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -747,13 +991,48 @@ class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
     final wa = weightNear(weights, a.takenAt);
     final wb = weightNear(weights, b.takenAt);
     final change = weightChange(wa, wb, units);
+    final reel = videoPhotos(all, pose: b.pose, onePerDay: false);
+    final caption = [
+      '${DateFormat('d MMM yyyy').format(a.takenAt)} → '
+          '${DateFormat('d MMM yyyy').format(b.takenAt)}',
+      photosApart(a.takenAt, b.takenAt),
+      ?change,
+    ].join(' · ');
+
+    Widget tagged(ProgressPhotoRow p, String label, {bool accent = false}) =>
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _photo(p),
+              Positioned(
+                top: 10,
+                left: 10,
+                child: IgnorePointer(child: PhotoTag(label, accent: accent)),
+              ),
+              Positioned(
+                left: 10,
+                bottom: 10,
+                child: IgnorePointer(
+                  child: PhotoTag(
+                    dayNumber(
+                      reel.firstOrNull?.takenAt ?? a.takenAt,
+                      p.takenAt,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
 
     Widget stage() => switch (_mode) {
       _CompareMode.sideBySide => Row(
         children: [
-          Expanded(child: _Framed(a, label: 'Before')),
+          Expanded(child: tagged(a, 'Before')),
           const SizedBox(width: 6),
-          Expanded(child: _Framed(b, label: 'After', accent: true)),
+          Expanded(child: tagged(b, 'After', accent: true)),
         ],
       ),
       _CompareMode.slider => LayoutBuilder(
@@ -762,38 +1041,44 @@ class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
               setState(() => _split = (at.dx / box.maxWidth).clamp(0.0, 1.0));
           return GestureDetector(
             key: const Key('compare-slider'),
-            onHorizontalDragUpdate: (d) => move(d.localPosition),
-            onTapDown: (d) => move(d.localPosition),
+            onHorizontalDragUpdate: _lineUp
+                ? null
+                : (d) => move(d.localPosition),
+            onTapDown: _lineUp ? null : (d) => move(d.localPosition),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  PhotoImage(b),
-                  ClipRect(clipper: _LeftPart(_split), child: PhotoImage(a)),
+                  _photo(b),
+                  ClipRect(clipper: _LeftPart(_split), child: _photo(a)),
                   Positioned(
                     left: box.maxWidth * _split - 1,
                     top: 0,
                     bottom: 0,
                     width: 2,
-                    child: const ColoredBox(color: Colors.white),
+                    child: const IgnorePointer(
+                      child: ColoredBox(color: Colors.white),
+                    ),
                   ),
                   Positioned(
                     left: box.maxWidth * _split - 20,
                     top: box.maxHeight / 2 - 20,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(blurRadius: 8, color: Color(0x66000000)),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.compare_arrows,
-                        color: Colors.black87,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(blurRadius: 8, color: Color(0x66000000)),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.compare_arrows,
+                          color: Colors.black87,
+                        ),
                       ),
                     ),
                   ),
@@ -818,8 +1103,8 @@ class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            PhotoImage(a),
-            Opacity(opacity: _split, child: PhotoImage(b)),
+            _photo(a),
+            Opacity(opacity: _split, child: _photo(b)),
             Positioned(
               top: 10,
               left: 10,
@@ -831,10 +1116,91 @@ class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
           ],
         ),
       ),
+      _CompareMode.timeline => () {
+        final i = (_at * (reel.length - 1)).round().clamp(0, reel.length - 1);
+        final p = reel[i];
+        final w = weightNear(weights, p.takenAt);
+        return ClipRRect(
+          key: const Key('compare-timeline'),
+          borderRadius: BorderRadius.circular(14),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PhotoImage(p),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0, 0.25, 0.75, 1],
+                    colors: [
+                      Color(0x99000000),
+                      Colors.transparent,
+                      Colors.transparent,
+                      Color(0x99000000),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 14,
+                left: 16,
+                child: Text(
+                  dayNumber(reel.first.takenAt, p.takenAt),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                bottom: 14,
+                child: Text(
+                  [
+                    DateFormat('d MMM yyyy').format(p.takenAt),
+                    if (w != null) formatMass(w, units),
+                  ].join(' · '),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }(),
     };
 
     return Scaffold(
-      appBar: AppBar(title: Text(photosApart(a.takenAt, b.takenAt))),
+      appBar: AppBar(
+        title: Text(photosApart(a.takenAt, b.takenAt)),
+        actions: [
+          if (_mode != _CompareMode.timeline)
+            IconButton(
+              key: const Key('compare-line-up'),
+              tooltip: _lineUp ? 'Done lining up' : 'Line up the photos',
+              isSelected: _lineUp,
+              icon: const Icon(Icons.open_with),
+              selectedIcon: const Icon(Icons.check),
+              onPressed: () => setState(() => _lineUp = !_lineUp),
+            ),
+          IconButton(
+            key: const Key('compare-save'),
+            tooltip: 'Save and share as a picture',
+            icon: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.ios_share),
+            onPressed: _saving ? null : () => _save(caption),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Padding(
@@ -848,7 +1214,7 @@ class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
                   ButtonSegment(
                     value: _CompareMode.sideBySide,
                     icon: Icon(Icons.view_column_outlined),
-                    label: Text('Side by side'),
+                    label: Text('Side'),
                   ),
                   ButtonSegment(
                     value: _CompareMode.slider,
@@ -860,22 +1226,121 @@ class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
                     icon: Icon(Icons.gradient),
                     label: Text('Fade'),
                   ),
+                  ButtonSegment(
+                    value: _CompareMode.timeline,
+                    icon: Icon(Icons.timeline),
+                    label: Text('Timeline'),
+                  ),
                 ],
                 selected: {_mode},
                 onSelectionChanged: (s) => setState(() {
                   _mode = s.first;
                   _split = 0.5;
+                  _at = 1;
+                  _player.stop();
+                  if (_mode == _CompareMode.timeline) _lineUp = false;
                 }),
               ),
+              if (_lineUp)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Pinch and drag each photo until head and feet '
+                          'match.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.muted,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(_moved.clear),
+                        child: const Text('Reset'),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 12),
-              Expanded(child: stage()),
+              Expanded(
+                child: RepaintBoundary(
+                  key: _picture,
+                  child: ColoredBox(
+                    color: theme.colorScheme.surface,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: stage()),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _mode == _CompareMode.timeline
+                                      ? '${reel.length} photos · '
+                                            '${spanLabel(reel.first.takenAt, reel.last.takenAt)}'
+                                      : caption,
+                                  style: theme.textTheme.labelMedium,
+                                ),
+                              ),
+                              Text(
+                                'FITNS',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.accent,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               if (_mode == _CompareMode.fade)
                 Slider(
                   value: _split,
                   onChanged: (v) => setState(() => _split = v),
                 ),
+              if (_mode == _CompareMode.timeline)
+                Row(
+                  children: [
+                    IconButton.filledTonal(
+                      key: const Key('timeline-play'),
+                      tooltip: _player.isAnimating ? 'Pause' : 'Play',
+                      icon: Icon(
+                        _player.isAnimating
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
+                      onPressed: () => setState(() {
+                        if (_player.isAnimating) {
+                          _player.stop();
+                        } else {
+                          _player.duration = Duration(
+                            milliseconds: 450 * reel.length.clamp(4, 120),
+                          );
+                          _player.forward(from: _at >= 1 ? 0 : _at);
+                        }
+                      }),
+                    ),
+                    Expanded(
+                      child: Slider(
+                        value: _at,
+                        divisions: reel.length > 1 ? reel.length - 1 : null,
+                        onChanged: (v) => setState(() {
+                          _player.stop();
+                          _at = v;
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 12),
-              if (change != null)
+              if (change != null && _mode != _CompareMode.timeline)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
@@ -885,39 +1350,40 @@ class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
                     style: theme.textTheme.titleSmall,
                   ),
                 ),
-              Row(
-                children: [
-                  Expanded(
-                    child: _PhotoChooser(
-                      key: const Key('compare-before'),
-                      label: 'Before',
-                      photo: a,
-                      onTap: () => _choose(all, a, (id) {
-                        if (swap) {
-                          _afterId = id;
-                        } else {
-                          _beforeId = id;
-                        }
-                      }),
+              if (_mode != _CompareMode.timeline)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _PhotoChooser(
+                        key: const Key('compare-before'),
+                        label: 'Before',
+                        photo: a,
+                        onTap: () => _choose(all, a, (id) {
+                          if (swap) {
+                            _afterId = id;
+                          } else {
+                            _beforeId = id;
+                          }
+                        }),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _PhotoChooser(
-                      key: const Key('compare-after'),
-                      label: 'After',
-                      photo: b,
-                      onTap: () => _choose(all, b, (id) {
-                        if (swap) {
-                          _beforeId = id;
-                        } else {
-                          _afterId = id;
-                        }
-                      }),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _PhotoChooser(
+                        key: const Key('compare-after'),
+                        label: 'After',
+                        photo: b,
+                        onTap: () => _choose(all, b, (id) {
+                          if (swap) {
+                            _beforeId = id;
+                          } else {
+                            _afterId = id;
+                          }
+                        }),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         ),
@@ -976,23 +1442,49 @@ class _PhotoCompareState extends ConsumerState<PhotoCompareScreen> {
   }
 }
 
-/// A photo with its label over it, for side by side.
-class _Framed extends StatelessWidget {
-  const _Framed(this.photo, {required this.label, this.accent = false});
+/// A photo that pinches and drags, to line it up with another.
+class _Adjust extends StatefulWidget {
+  const _Adjust({
+    super.key,
+    required this.matrix,
+    required this.onChanged,
+    required this.child,
+  });
 
-  final ProgressPhotoRow photo;
-  final String label;
-  final bool accent;
+  final Matrix4 matrix;
+  final ValueChanged<Matrix4> onChanged;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(14),
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        PhotoImage(photo),
-        Positioned(top: 10, left: 10, child: PhotoTag(label, accent: accent)),
-      ],
+  State<_Adjust> createState() => _AdjustState();
+}
+
+class _AdjustState extends State<_Adjust> {
+  late Matrix4 _start;
+  late Offset _focus;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onScaleStart: (d) {
+      _start = widget.matrix.clone();
+      _focus = d.localFocalPoint;
+    },
+    onScaleUpdate: (d) {
+      final move = d.localFocalPoint - _focus;
+      final s = d.scale.clamp(0.5, 3.0);
+      final m = Matrix4.identity()
+        ..translateByDouble(_focus.dx + move.dx, _focus.dy + move.dy, 0, 1)
+        ..scaleByDouble(s, s, 1, 1)
+        ..translateByDouble(-_focus.dx, -_focus.dy, 0, 1);
+      widget.onChanged(m..multiply(_start));
+    },
+    child: DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).accent, width: 2),
+      ),
+      child: widget.child,
     ),
   );
 }

@@ -1,0 +1,7 @@
+Beta:
+- New music player: phone library, playlists, full-screen player, EQ, sleep timer
+- Progress photos: guided camera, photo routine, compare modes, offline video
+- Automatic sleep finds every night
+- Fibre, sugar and sodium; your own food measures
+- Heart-rate strap, habit strength, year in review
+- CSV export, GPX for rides, ride heatmap, kcal or kJ

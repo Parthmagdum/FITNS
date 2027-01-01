@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../data/pictures.dart';
 import '../../data/providers.dart';
 import 'nutrition.dart';
 import 'repeat_foods.dart';
+import '../../core/energy.dart';
 
 Future<T?> _sheet<T>(BuildContext context, Widget child) =>
     showModalBottomSheet<T>(
@@ -158,6 +160,15 @@ class _FoodEditorState extends ConsumerState<_FoodEditor> {
     text: _grams(widget.food?.carbsTenths),
   );
   late final _fat = TextEditingController(text: _grams(widget.food?.fatTenths));
+  late final _fiber = TextEditingController(
+    text: _grams(widget.food?.fiberTenths),
+  );
+  late final _sugar = TextEditingController(
+    text: _grams(widget.food?.sugarTenths),
+  );
+  late final _sodium = TextEditingController(
+    text: widget.food?.sodiumMg == null ? '' : '${widget.food!.sodiumMg}',
+  );
   String? _error;
 
   static String _grams(int? tenths) =>
@@ -165,7 +176,17 @@ class _FoodEditorState extends ConsumerState<_FoodEditor> {
 
   @override
   void dispose() {
-    for (final c in [_name, _serving, _kcal, _protein, _carbs, _fat]) {
+    for (final c in [
+      _name,
+      _serving,
+      _kcal,
+      _protein,
+      _carbs,
+      _fat,
+      _fiber,
+      _sugar,
+      _sodium,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -177,6 +198,12 @@ class _FoodEditorState extends ConsumerState<_FoodEditor> {
     final carbs = parseGramsTenths(_carbs.text);
     final fat = parseGramsTenths(_fat.text);
     final name = _name.text.trim();
+    // Optional: blank is "not known", not zero.
+    int? optional(String text, int? Function(String) parse) =>
+        text.trim().isEmpty ? null : parse(text);
+    final fiber = optional(_fiber.text, parseGramsTenths);
+    final sugar = optional(_sugar.text, parseGramsTenths);
+    final sodium = optional(_sodium.text, (t) => int.tryParse(t.trim()));
     final error = name.isEmpty
         ? 'Give it a name'
         : kcal == null
@@ -199,6 +226,9 @@ class _FoodEditorState extends ConsumerState<_FoodEditor> {
           proteinTenths: protein!,
           carbsTenths: carbs!,
           fatTenths: fat!,
+          fiberTenths: Value(fiber),
+          sugarTenths: Value(sugar),
+          sodiumMg: Value(sodium),
         );
     if (mounted) Navigator.pop(context, id);
   }
@@ -237,6 +267,57 @@ class _FoodEditorState extends ConsumerState<_FoodEditor> {
           protein: _protein,
           carbs: _carbs,
           fat: _fat,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const Key('food-fiber'),
+                controller: _fiber,
+                keyboardType: _decimal,
+                decoration: const InputDecoration(
+                  labelText: 'Fibre',
+                  suffixText: 'g',
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                key: const Key('food-sugar'),
+                controller: _sugar,
+                keyboardType: _decimal,
+                decoration: const InputDecoration(
+                  labelText: 'Sugar',
+                  suffixText: 'g',
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                key: const Key('food-sodium'),
+                controller: _sodium,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Sodium',
+                  suffixText: 'mg',
+                ),
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'Fibre, sugar and sodium are optional — leave blank if the label '
+            "doesn't say.",
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: Theme.of(context).muted),
+          ),
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
@@ -346,7 +427,7 @@ class _ServingSheetState extends ConsumerState<_ServingSheet> {
           // The calories, counting up or down as the servings change.
           Center(
             child: TweenAnimationBuilder<double>(
-              tween: Tween(end: kcal.toDouble()),
+              tween: Tween(end: inEnergy(kcal).toDouble()),
               duration: const Duration(milliseconds: 350),
               curve: Curves.easeOutCubic,
               builder: (context, value, _) => Text.rich(
@@ -361,7 +442,7 @@ class _ServingSheetState extends ConsumerState<_ServingSheet> {
                       ),
                     ),
                     TextSpan(
-                      text: ' kcal',
+                      text: ' $energyName',
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.muted,
                       ),
@@ -466,6 +547,21 @@ class _ServingSheetState extends ConsumerState<_ServingSheet> {
                 ),
             ],
           ),
+          const SizedBox(height: 8),
+          _FoodUnitsRow(
+            food: food,
+            selected: h,
+            onPick: (u) => _set(u.servingsHundredths),
+          ),
+          if (_microsLine(food, h) case final line?) ...[
+            const SizedBox(height: 8),
+            Text(
+              line,
+              key: const Key('serving-micros'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
+            ),
+          ],
           const SizedBox(height: 20),
           _MealPicker(
             value: _meal,
@@ -488,6 +584,153 @@ class _ServingSheetState extends ConsumerState<_ServingSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Fibre 3 g · Sugar 1 g · Sodium 120 mg" for [h] hundredths of a
+/// serving, from what's known; null when nothing is.
+String? _microsLine(FoodRow food, int? h) {
+  if (h == null) return null;
+  final parts = [
+    if (food.fiberTenths case final f?)
+      'Fibre ${formatGrams(scaleServing(f, h))}',
+    if (food.sugarTenths case final s?)
+      'Sugar ${formatGrams(scaleServing(s, h))}',
+    if (food.sodiumMg case final mg?) 'Sodium ${scaleServing(mg, h)} mg',
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
+/// The food's own measures — "1 katori", "1 scoop" — a tap away, and a
+/// chip to add one. Hold a measure to delete it.
+class _FoodUnitsRow extends ConsumerWidget {
+  const _FoodUnitsRow({
+    required this.food,
+    required this.selected,
+    required this.onPick,
+  });
+
+  final FoodRow food;
+  final int? selected;
+  final ValueChanged<FoodUnitRow> onPick;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final db = ref.watch(dbProvider);
+    final units = ref.watch(foodUnitsProvider(food.id)).valueOrNull ?? const [];
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final u in units)
+          GestureDetector(
+            onLongPress: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final undo = await db.deleteFoodUnit(u.id);
+              showUndo(messenger, 'Removed ${u.label}', undo);
+            },
+            child: ChoiceChip(
+              key: ValueKey('unit-${u.id}'),
+              avatar: const Icon(Icons.straighten, size: 16),
+              label: Text(u.label),
+              selected: selected == u.servingsHundredths,
+              onSelected: (_) => onPick(u),
+            ),
+          ),
+        ActionChip(
+          key: const Key('unit-add'),
+          avatar: const Icon(Icons.add, size: 16),
+          label: Text(units.isEmpty ? 'Your own measure' : 'Measure'),
+          onPressed: () async {
+            final unit = await showDialog<(String, int)>(
+              context: context,
+              builder: (_) => _UnitDialog(serving: food.servingLabel),
+            );
+            if (unit == null) return;
+            await db.addFoodUnit(
+              food.id,
+              label: unit.$1,
+              servingsHundredths: unit.$2,
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+final foodUnitsProvider = StreamProvider.family<List<FoodUnitRow>, int>(
+  (ref, foodId) => ref.watch(dbProvider).watchFoodUnits(foodId),
+);
+
+class _UnitDialog extends StatefulWidget {
+  const _UnitDialog({required this.serving});
+
+  final String serving;
+
+  @override
+  State<_UnitDialog> createState() => _UnitDialogState();
+}
+
+class _UnitDialogState extends State<_UnitDialog> {
+  final _label = TextEditingController();
+  final _amount = TextEditingController(text: '1');
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  int? get _hundredths => parseServingsHundredths(_amount.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = _label.text.trim().isNotEmpty && (_hundredths ?? 0) > 0;
+    return AlertDialog(
+      title: const Text('Your own measure'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const Key('unit-label'),
+            controller: _label,
+            autofocus: true,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Name',
+              hintText: '1 katori, 1 ladle, 1 scoop…',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          TextField(
+            key: const Key('unit-amount'),
+            controller: _amount,
+            keyboardType: _decimal,
+            decoration: InputDecoration(
+              labelText: 'How many servings',
+              helperText: '1 serving = ${widget.serving}',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: ok
+              ? () => Navigator.pop(context, (_label.text.trim(), _hundredths!))
+              : null,
+          child: const Text('Add'),
+        ),
+      ],
     );
   }
 }

@@ -10,7 +10,9 @@ import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../core/photos/photo_plan.dart';
 import 'photo_screens.dart';
+import 'photo_studio.dart';
 
 /// How a progress photo was taken. Photos compare best pose with pose, so
 /// the Before / Now pair and the compare screen keep to one.
@@ -80,9 +82,9 @@ String? weightChange(int? before, int? after, UnitSystem units) {
   return (before: samePose ?? photos.first, after: after);
 }
 
-/// Progress photos on the Body tab: a strip of the latest (tap one to see
-/// it full screen), an Add tile first, and — with two or more — the first
-/// and newest compared in one line.
+/// Progress photos on the Body tab: first and latest of a pose side by side
+/// (tap to compare), today's guided photos, the video and the routine, and
+/// a strip of the newest with an Add tile for photos already taken.
 class ProgressPhotosSection extends ConsumerWidget {
   const ProgressPhotosSection({super.key});
 
@@ -92,6 +94,7 @@ class ProgressPhotosSection extends ConsumerWidget {
     final photos = ref.watch(progressPhotosProvider).valueOrNull ?? const [];
     final units = ref.watch(unitsProvider);
     final weights = ref.watch(weightHistoryProvider);
+    final today = ref.watch(todayProvider);
     final pair = heroPair(photos);
     final newest = photos.reversed.take(12).toList();
     return Column(
@@ -113,20 +116,94 @@ class ProgressPhotosSection extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (photos.isEmpty)
+              if (pair != null && photos.length > 1)
+                _ThenAndNow(
+                  before: pair.before,
+                  after: pair.after,
+                  line: [
+                    photosApart(pair.before.takenAt, pair.after.takenAt),
+                    ?weightChange(
+                      weightNear(weights, pair.before.takenAt),
+                      weightNear(weights, pair.after.takenAt),
+                      units,
+                    ),
+                  ].join(' · '),
+                )
+              else
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
                   child: Text(
-                    'Photos show the change the scale misses. Take front, side '
-                    'and back every 2–4 weeks in the same spot and light. They '
-                    'stay private on this phone (not in backups).',
+                    'Photos show the change the scale misses. FITNS guides you '
+                    'through front, side and back, lines each one up with the '
+                    'last, and turns them into a video. They stay private on '
+                    'this phone (not in backups).',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.muted,
                     ),
                   ),
                 ),
+              const SizedBox(height: 10),
+              FilledButton.icon(
+                key: const Key('photos-today'),
+                onPressed: () => startPhotoSession(context, ref),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: Text(
+                  photoTakenOn(photos, today)
+                      ? "Retake today's photos"
+                      : "Take today's photos",
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 4),
+                child: Text(
+                  photoRoutineLine(photos, today),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.muted,
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: _PhotoAction(
+                      key: const Key('photos-video'),
+                      icon: Icons.movie_creation_outlined,
+                      label: 'Video',
+                      onTap: photos.length < 2
+                          ? null
+                          : () => openTransformationVideo(context),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _PhotoAction(
+                      key: const Key('photos-compare'),
+                      icon: Icons.compare_outlined,
+                      label: 'Compare',
+                      onTap: pair == null || photos.length < 2
+                          ? null
+                          : () => openPhotoCompare(
+                              context,
+                              pair.before,
+                              pair.after,
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _PhotoAction(
+                      key: const Key('photos-guide'),
+                      icon: Icons.menu_book_outlined,
+                      label: 'Routine',
+                      onTap: () => openPhotoGuide(context),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               SizedBox(
-                height: 128,
+                height: 112,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: newest.length + 1,
@@ -143,13 +220,16 @@ class ProgressPhotosSection extends ConsumerWidget {
                       key: Key('strip-${p.id}'),
                       onTap: () => openPhotoViewer(context, p),
                       child: SizedBox(
-                        width: 96,
+                        width: 84,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              PhotoImage(p, thumbnailWidth: 96),
+                              Hero(
+                                tag: 'photo-${p.id}',
+                                child: PhotoImage(p, thumbnailWidth: 84),
+                              ),
                               const DecoratedBox(
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
@@ -197,56 +277,6 @@ class ProgressPhotosSection extends ConsumerWidget {
                   },
                 ),
               ),
-              if (pair != null && photos.length > 1) ...[
-                const SizedBox(height: 10),
-                Material(
-                  color: theme.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  child: InkWell(
-                    key: const Key('photo-hero'),
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () =>
-                        openPhotoCompare(context, pair.before, pair.after),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-                      child: Row(
-                        children: [
-                          Icon(Icons.compare_outlined, color: theme.accent),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Compare first and latest',
-                                  style: theme.textTheme.labelLarge,
-                                ),
-                                Text(
-                                  [
-                                    photosApart(
-                                      pair.before.takenAt,
-                                      pair.after.takenAt,
-                                    ),
-                                    ?weightChange(
-                                      weightNear(weights, pair.before.takenAt),
-                                      weightNear(weights, pair.after.takenAt),
-                                      units,
-                                    ),
-                                  ].join(' · '),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(Icons.chevron_right, color: theme.accent),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -255,7 +285,143 @@ class ProgressPhotosSection extends ConsumerWidget {
   }
 }
 
-/// The first tile of the strip: add a photo.
+/// The first photo and the newest of the same pose, side by side, each with
+/// its day; under them how far apart and the weight change. Tap to compare.
+class _ThenAndNow extends StatelessWidget {
+  const _ThenAndNow({
+    required this.before,
+    required this.after,
+    required this.line,
+  });
+
+  final ProgressPhotoRow before;
+  final ProgressPhotoRow after;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget side(ProgressPhotoRow p, String label, bool accent) => Expanded(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: AspectRatio(
+          aspectRatio: 3 / 4,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PhotoImage(p, thumbnailWidth: 220),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.6, 1],
+                    colors: [Colors.transparent, Color(0xB3000000)],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                left: 8,
+                child: PhotoTag(label, accent: accent),
+              ),
+              Positioned(
+                left: 10,
+                bottom: 8,
+                child: Text(
+                  DateFormat('d MMM yyyy').format(p.takenAt),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return InkWell(
+      key: const Key('photo-hero'),
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => openPhotoCompare(context, before, after),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              side(before, 'Then', false),
+              const SizedBox(width: 6),
+              side(after, 'Now', true),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.compare_outlined, size: 18, color: theme.accent),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  line,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoAction extends StatelessWidget {
+  const _PhotoAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final on = onTap != null;
+    return Material(
+      color: theme.accent.withValues(alpha: on ? 0.12 : 0.05),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            children: [
+              Icon(icon, color: on ? theme.accent : theme.muted, size: 22),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: on ? theme.accent : theme.muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The first tile of the strip: add a photo already taken.
 class _AddTile extends StatelessWidget {
   const _AddTile({required this.onTap});
 
@@ -265,23 +431,23 @@ class _AddTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      color: theme.accent.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(12),
+      color: theme.colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
         key: const Key('photo-add'),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: SizedBox(
-          width: 96,
+          width: 84,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.add_a_photo_outlined, color: theme.accent, size: 28),
-              const SizedBox(height: 8),
+              Icon(Icons.add_photo_alternate_outlined, color: theme.muted),
+              const SizedBox(height: 6),
               Text(
-                'Add photo',
+                'Add',
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.accent,
+                  color: theme.muted,
                   fontWeight: FontWeight.w700,
                 ),
               ),

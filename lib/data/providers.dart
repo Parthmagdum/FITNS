@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/conectr/book_trips.dart' show clearFound;
 import '../core/cycling/ride_math.dart';
 import '../core/cycling/route.dart';
+import '../core/platform/heart_rate.dart';
 import '../core/platform/share_text.dart';
 import '../core/cycling/ride_tracker.dart';
 import '../core/dates.dart';
@@ -619,6 +620,8 @@ final progressPhotosProvider = StreamProvider<List<ProgressPhotoRow>>(
 
 final photoSourceProvider = Provider<PhotoSource>((ref) => const PhotoSource());
 
+final photoStudioProvider = Provider<PhotoStudio>((ref) => const PhotoStudio());
+
 // ── Moments ─────────────────────────────────────────────────────────────────
 
 /// Photos kept after workouts, rides and sessions, newest first.
@@ -637,6 +640,11 @@ final cycleStartsProvider = StreamProvider<List<DateTime>>(
 /// Every night ever logged, newest first.
 final allSleepProvider = StreamProvider.autoDispose<List<SleepLogRow>>(
   (ref) => ref.watch(dbProvider).watchSleepSince(DateTime(2000)),
+);
+
+/// Water drunk each day, by `dayKey`.
+final waterByDayProvider = StreamProvider.autoDispose<Map<String, int>>(
+  (ref) => ref.watch(dbProvider).watchWaterByDay(),
 );
 
 /// Calories and protein for every day food was logged, by `dayKey`.
@@ -852,6 +860,7 @@ Future<void> bookRide(
   } else if ((await db.loggedBetween(started, ended)).isNotEmpty) {
     return;
   }
+  final heart = await const HeartRateBridge().summary(started, ended);
   final cadence = averageCadence(ride.revolutions, ride.moving.inSeconds);
   final meters = rideMeters(ride);
   final gpsKmh = ride.gpsMeters >= 50 && ride.gpsMoving.inSeconds > 0
@@ -874,6 +883,8 @@ Future<void> bookRide(
         ride.route.length >= 4 ? encodeRoute(pairsOf(ride.route)) : null,
       ),
       auto: Value(ride.found),
+      avgHeartRate: Value(heart?.avg),
+      maxHeartRate: Value(heart?.max),
     ),
   );
 });
@@ -886,6 +897,11 @@ final bikeRidesProvider = StreamProvider<List<BikeRideRow>>((ref) {
       .watch(dbProvider)
       .watchBikeRidesSince(today.subtract(const Duration(days: 35)));
 });
+
+/// Every ride ever: for the map of where you ride and the year in review.
+final allBikeRidesProvider = StreamProvider.autoDispose<List<BikeRideRow>>(
+  (ref) => ref.watch(dbProvider).watchBikeRidesSince(DateTime(2000)),
+);
 
 // ── Calories burned ─────────────────────────────────────────────────────────
 

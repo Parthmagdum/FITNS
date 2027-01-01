@@ -69,21 +69,26 @@ object PhotoFiles {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: throw IllegalStateException("Not an image")
 
-        val rotation = try {
+        // Turned, and mirrored too for a selfie taken the way it looked.
+        val (rotation, mirror) = try {
             resolver.openInputStream(uri)!!.use {
                 when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                    else -> 0f
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f to false
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f to false
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f to false
+                    ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> 0f to true
+                    ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180f to true
+                    ExifInterface.ORIENTATION_TRANSPOSE -> 90f to true
+                    ExifInterface.ORIENTATION_TRANSVERSE -> 270f to true
+                    else -> 0f to false
                 }
             }
         } catch (e: Exception) {
-            0f
+            0f to false
         }
         val scale = minOf(1f, MAX_SIDE.toFloat() / maxOf(decoded.width, decoded.height))
         val matrix = Matrix().apply {
-            postScale(scale, scale)
+            postScale(if (mirror) -scale else scale, scale)
             postRotate(rotation)
         }
         val upright = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)

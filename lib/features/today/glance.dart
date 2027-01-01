@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/units.dart';
 import '../../data/providers.dart';
 import '../sleep/sleep_card.dart';
+import '../../core/energy.dart';
 
 /// The day at a glance, first thing on Today: steps, food, water, sleep,
 /// weight and this week's workouts as small tiles, each a tap from its
@@ -63,13 +64,13 @@ class TodayGlance extends ConsumerWidget {
         icon: Icons.restaurant,
         label: 'Food',
         value: kcalGoal == null
-            ? n.format(eaten)
-            : n.format((kcalGoal - eaten).abs()),
+            ? n.format(inEnergy(eaten))
+            : n.format(inEnergy((kcalGoal - eaten).abs())),
         sub: kcalGoal == null
-            ? 'kcal eaten'
+            ? '$energyName eaten'
             : eaten <= kcalGoal
-            ? 'kcal left'
-            : 'kcal over',
+            ? '$energyName left'
+            : '$energyName over',
         progress: kcalGoal == null || kcalGoal <= 0 ? null : eaten / kcalGoal,
         onTap: () => context.go('/food'),
       ),

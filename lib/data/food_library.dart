@@ -1,3 +1,5 @@
+import 'food_micros.dart';
+
 /// A common food, built in so it can be found without typing its numbers.
 /// Values are typical for the serving named — recipes and brands vary, so
 /// the user can edit any food after saving it.
@@ -17,6 +19,9 @@ class LibraryFood {
 
   /// Grams.
   final double protein, carbs, fat;
+
+  /// Fibre, sugar and sodium for the serving, when known.
+  Micros? get micros => foodMicros[name];
 }
 
 /// Searched as the user types in a meal's food picker, and browsed by

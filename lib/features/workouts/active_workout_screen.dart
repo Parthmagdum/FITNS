@@ -17,6 +17,7 @@ import '../../core/training/supersets.dart';
 import '../../core/training/time_box.dart';
 import '../../data/seed_exercises.dart';
 import 'rep_profiles.dart';
+import '../heart/heart_rate.dart';
 import '../music/music_sheet.dart';
 import 'swap_sheet.dart';
 import 'workout_art.dart';
@@ -139,6 +140,7 @@ class _WorkoutLog extends ConsumerWidget {
             ),
           ),
           actions: [
+            if (!editing) const HeartRateChip(),
             if (!editing) const MusicButton(),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
@@ -327,6 +329,11 @@ class _WorkoutLog extends ConsumerWidget {
     if (!ok || !context.mounted) return;
     ref.read(restTimerProvider.notifier).stop();
     await db.finishWorkout(workout.id);
+    await saveWorkoutHeart(
+      db,
+      ref.read(heartBridgeProvider),
+      workout.copyWith(endedAt: Value(DateTime.now())),
+    );
     if (context.mounted) context.pushReplacement('/workout/${workout.id}');
   }
 

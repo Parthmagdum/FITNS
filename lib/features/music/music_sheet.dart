@@ -1,13 +1,15 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/platform/music_bridge.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_page.dart' show showUndo;
 import 'music_controller.dart';
+import 'music_screen.dart';
+import 'now_playing.dart';
 
 /// A streaming app FITNS can open: it doesn't play their music itself.
 typedef MusicApp = ({String package, String name, Color color});
@@ -52,7 +54,37 @@ final installedMusicAppsProvider = FutureProvider<List<MusicApp>>((ref) async {
   ];
 });
 
+/// The music library, over everything (a workout too).
+Future<void> openMusic(BuildContext context) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(MaterialPageRoute<void>(builder: (_) => const MusicScreen()));
+
+/// The song playing, full screen; slides up from the bottom.
+Future<void> openNowPlaying(BuildContext context) =>
+    Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
+        pageBuilder: (_, _, _) => const NowPlayingScreen(),
+        transitionsBuilder: (_, a, _, child) => SlideTransition(
+          position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
+            CurvedAnimation(
+              parent: a,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+
+/// Older name: the music button used to open a sheet.
+Future<void> showMusicSheet(BuildContext context) => openMusic(context);
+
 /// The music button for a workout or Today: a filled note while playing.
+/// Opens what's playing if anything is, else the library.
 class MusicButton extends ConsumerWidget {
   const MusicButton({super.key});
 
@@ -62,403 +94,195 @@ class MusicButton extends ConsumerWidget {
     return IconButton(
       tooltip: 'Music',
       color: playing ? Theme.of(context).accent : null,
-      onPressed: () => showMusicSheet(context),
+      onPressed: () => openMusic(context),
       icon: Icon(playing ? Icons.music_note : Icons.music_note_outlined),
     );
   }
 }
 
-Future<void> showMusicSheet(BuildContext context) => showModalBottomSheet<void>(
-  useRootNavigator: true,
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  useSafeArea: true,
-  builder: (_) => DraggableScrollableSheet(
-    expand: false,
-    initialChildSize: 0.7,
-    minChildSize: 0.4,
-    maxChildSize: 0.95,
-    builder: (context, controller) => _MusicSheet(controller: controller),
-  ),
-);
+// ── Covers ────────────────────────────────────────────────────────────────
 
-class _MusicSheet extends ConsumerWidget {
-  const _MusicSheet({required this.controller});
+/// A song's cover: the album's from the phone's library, else the one inside
+/// the file, else a note on the accent.
+final songArtProvider = FutureProvider.family<Uint8List?, Song>((
+  ref,
+  song,
+) async {
+  if (song.albumId case final id?) {
+    final art = await ref.watch(albumArtProvider(id).future);
+    if (art != null) return art;
+  }
+  final details = ref.read(musicProvider).details[song.uri];
+  return details?.art;
+});
 
-  final ScrollController controller;
+final _colors = <int, Color?>{};
+
+/// The cover's main colour, a little brighter: for the now playing screen's
+/// light. Null when it can't tell.
+Future<Color?> coverColor(Uint8List bytes) async {
+  final key = Object.hashAll(bytes.take(64)) ^ bytes.length;
+  if (_colors.containsKey(key)) return _colors[key];
+  Color? found;
+  try {
+    final codec = await ui.instantiateImageCodec(
+      bytes,
+      targetWidth: 10,
+      targetHeight: 10,
+    );
+    final frame = await codec.getNextFrame();
+    final data = await frame.image.toByteData();
+    frame.image.dispose();
+    if (data != null) {
+      // The most colourful pixels count most: grey edges don't win.
+      var r = 0.0, g = 0.0, b = 0.0, weight = 0.0;
+      for (var i = 0; i + 3 < data.lengthInBytes; i += 4) {
+        final c = Color.fromARGB(
+          255,
+          data.getUint8(i),
+          data.getUint8(i + 1),
+          data.getUint8(i + 2),
+        );
+        final hsl = HSLColor.fromColor(c);
+        final w = 0.15 + hsl.saturation * (1 - (hsl.lightness - 0.5).abs() * 2);
+        r += c.r * w;
+        g += c.g * w;
+        b += c.b * w;
+        weight += w;
+      }
+      if (weight > 0) {
+        final avg = Color.from(
+          alpha: 1,
+          red: r / weight,
+          green: g / weight,
+          blue: b / weight,
+        );
+        final hsl = HSLColor.fromColor(avg);
+        found = hsl
+            .withSaturation((hsl.saturation * 1.3).clamp(0, 0.85))
+            .withLightness(hsl.lightness.clamp(0.32, 0.55))
+            .toColor();
+      }
+    }
+  } on Exception {
+    found = null;
+  }
+  return _colors[key] = found;
+}
+
+/// A song's cover, rounded, with a soft shadow; [bytes] when given (the now
+/// playing screen's big one), else looked up.
+class SongArt extends ConsumerWidget {
+  const SongArt({
+    super.key,
+    required this.song,
+    required this.size,
+    this.bytes,
+    this.playing = false,
+    this.radius,
+    this.shadow = true,
+  });
+
+  final Song? song;
+  final double size;
+  final Uint8List? bytes;
+  final bool playing;
+  final double? radius;
+  final bool shadow;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final music = ref.watch(musicProvider);
-    final player = ref.read(musicProvider.notifier);
-    final bridge = ref.read(musicBridgeProvider);
-    final apps = ref.watch(installedMusicAppsProvider).valueOrNull ?? const [];
-    final current = music.current;
-    final details = music.currentDetails;
-    final hasSongs = music.songs.isNotEmpty;
-
-    Future<void> import() async {
-      final messenger = ScaffoldMessenger.of(context);
-      final added = await player.importSongs();
-      if (added > 0) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text('Added $added ${added == 1 ? 'song' : 'songs'}'),
-          ),
-        );
-      }
-    }
-
-    Future<void> remove(int i) async {
-      final messenger = ScaffoldMessenger.of(context);
-      final title = music.songs[i].title;
-      final undo = await player.remove(i);
-      showUndo(messenger, 'Removed $title', undo);
-    }
-
-    return ListView(
-      controller: controller,
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-      children: [
-        Text('Music', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 16),
-        // Now playing: the cover big, the song's own title and artist.
-        Row(
-          children: [
-            SongCover(details: details, playing: music.playing, size: 96),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    music.currentTitle ??
-                        (hasSongs ? 'Ready when you are' : 'No songs yet'),
-                    key: const Key('music-title'),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    current != null
-                        ? [details?.artist, details?.album]
-                              .whereType<String>()
-                              .join(' · ')
-                              .ifEmpty(
-                                'Song ${music.index! + 1} of ${music.songs.length}',
-                              )
-                        : hasSongs
-                        ? 'Your songs · ${music.songs.length}'
-                        : 'Add songs from this phone, or steer a music app',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (current != null) const SongProgress(),
-        // Controls.
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            IconButton(
-              tooltip: music.shuffle ? 'Shuffle on' : 'Shuffle off',
-              color: music.shuffle ? theme.accent : theme.muted,
-              onPressed: hasSongs ? player.toggleShuffle : null,
-              icon: const Icon(Icons.shuffle),
-            ),
-            IconButton(
-              tooltip: 'Previous',
-              iconSize: 34,
-              onPressed: hasSongs ? player.previous : null,
-              icon: const Icon(Icons.skip_previous_rounded),
-            ),
-            Material(
-              color: hasSongs ? theme.accent : theme.track,
-              shape: const CircleBorder(),
-              elevation: hasSongs ? 4 : 0,
-              shadowColor: theme.accent.withValues(alpha: 0.5),
-              child: IconButton(
-                tooltip: music.playing ? 'Pause' : 'Play',
-                iconSize: 40,
-                color: theme.onAccent,
-                padding: const EdgeInsets.all(14),
-                onPressed: hasSongs ? player.toggle : null,
-                icon: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  transitionBuilder: (child, a) =>
-                      ScaleTransition(scale: a, child: child),
-                  child: Icon(
-                    music.playing
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                    key: ValueKey(music.playing),
-                  ),
+    final art =
+        bytes ??
+        (song == null ? null : ref.watch(songArtProvider(song!)).valueOrNull);
+    final r = BorderRadius.circular(radius ?? size * 0.16);
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: art == null ? theme.accentGradient : null,
+        borderRadius: r,
+        boxShadow: shadow
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  blurRadius: size * 0.12,
+                  offset: Offset(0, size * 0.05),
                 ),
+              ]
+            : null,
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: art != null
+            ? Image.memory(
+                art,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                cacheWidth: px,
+              )
+            : Icon(
+                playing ? Icons.graphic_eq : Icons.music_note,
+                color: Colors.white,
+                size: size * 0.45,
               ),
-            ),
-            IconButton(
-              tooltip: 'Next',
-              iconSize: 34,
-              onPressed: hasSongs ? player.next : null,
-              icon: const Icon(Icons.skip_next_rounded),
-            ),
-            IconButton(
-              tooltip: switch (music.repeat) {
-                SongRepeat.off => 'Repeat off',
-                SongRepeat.all => 'Repeat all',
-                SongRepeat.one => 'Repeat one',
-              },
-              color: music.repeat == SongRepeat.off
-                  ? theme.muted
-                  : theme.accent,
-              onPressed: hasSongs ? player.cycleRepeat : null,
-              icon: Icon(
-                music.repeat == SongRepeat.one
-                    ? Icons.repeat_one
-                    : Icons.repeat,
-              ),
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            Icon(Icons.volume_down, color: theme.muted),
-            Expanded(
-              child: Slider(
-                value: music.volume,
-                onChanged: hasSongs ? player.setVolume : null,
-                onChangeEnd: hasSongs ? (_) => player.saveVolume() : null,
-              ),
-            ),
-            Icon(Icons.volume_up, color: theme.muted),
-          ],
-        ),
-        const SizedBox(height: 8),
-        // Your songs.
-        Row(
-          children: [
-            Expanded(
-              child: Text('Your songs', style: theme.textTheme.titleMedium),
-            ),
-            TextButton.icon(
-              onPressed: import,
-              icon: const Icon(Icons.add),
-              label: const Text('Add songs'),
-            ),
-          ],
-        ),
-        if (!hasSongs)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              'Pick music files saved on this phone. They play right here '
-              'in FITNS, offline, and stay in this list.',
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
-            ),
-          )
-        else ...[
-          Text(
-            'Hold ≡ and drag to change the order.',
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
-          ),
-          ReorderableListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: false,
-            itemCount: music.songs.length,
-            // onReorderItem replaces it on newer Flutter; [move] adjusts the
-            // index itself, so this works on both.
-            // ignore: deprecated_member_use
-            onReorder: (from, to) {
-              HapticFeedback.selectionClick();
-              player.move(from, to);
-            },
-            itemBuilder: (context, i) {
-              final song = music.songs[i];
-              final on = i == music.index;
-              return ListTile(
-                key: ValueKey(song.uri),
-                contentPadding: EdgeInsets.zero,
-                leading: ReorderableDragStartListener(
-                  index: i,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(Icons.drag_handle, color: theme.muted),
-                  ),
-                ),
-                title: Text(
-                  on ? (music.currentTitle ?? song.title) : song.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: on
-                      ? TextStyle(
-                          color: theme.accent,
-                          fontWeight: FontWeight.w700,
-                        )
-                      : null,
-                ),
-                subtitle: on && music.playing ? const Text('Playing') : null,
-                onTap: () => player.playAt(i),
-                trailing: IconButton(
-                  tooltip: 'Remove ${song.title}',
-                  onPressed: () => remove(i),
-                  icon: Icon(Icons.close, color: theme.muted),
-                ),
-              );
-            },
-          ),
-        ],
-        const SizedBox(height: 20),
-        // Whatever another app is playing.
-        Text('Music in another app', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Playing Spotify, YouTube Music or any app? Skip and pause it from '
-          'here, without leaving your workout.',
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton.filledTonal(
-              key: const Key('other-previous'),
-              tooltip: 'Previous in the other app',
-              iconSize: 28,
-              onPressed: () => bridge.mediaKey('previous'),
-              icon: const Icon(Icons.skip_previous_rounded),
-            ),
-            const SizedBox(width: 16),
-            IconButton.filledTonal(
-              key: const Key('other-play'),
-              tooltip: 'Play or pause the other app',
-              iconSize: 34,
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                bridge.mediaKey('playPause');
-              },
-              icon: const Icon(Icons.play_arrow_rounded),
-            ),
-            const SizedBox(width: 16),
-            IconButton.filledTonal(
-              key: const Key('other-next'),
-              tooltip: 'Next in the other app',
-              iconSize: 28,
-              onPressed: () => bridge.mediaKey('next'),
-              icon: const Icon(Icons.skip_next_rounded),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text('Open an app', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Start your playlist there, then come back to your workout.',
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final app in apps)
-              ActionChip(
-                avatar: CircleAvatar(backgroundColor: app.color, radius: 8),
-                label: Text(app.name),
-                onPressed: () => bridge.open(app.package),
-              ),
-            ActionChip(
-              avatar: const Icon(Icons.library_music_outlined, size: 18),
-              label: const Text('Your music app'),
-              onPressed: () => bridge.open(null),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Songs keep playing while you use other apps, and stop when you '
-          'close FITNS.',
-          style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
-        ),
-      ],
+      ),
     );
   }
 }
 
-extension on String {
-  String ifEmpty(String other) => isEmpty ? other : this;
-}
-
 /// The song's cover from its file, or a note on the accent when it has none.
+/// (The workout's older look; [SongArt] knows the library's covers too.)
 class SongCover extends StatelessWidget {
   const SongCover({
     super.key,
     required this.details,
     required this.playing,
     required this.size,
+    this.song,
   });
 
   final SongDetails? details;
   final bool playing;
   final double size;
+  final Song? song;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final art = details?.art;
-    final radius = BorderRadius.circular(size * 0.22);
-    return AnimatedScale(
-      scale: playing ? 1 : 0.94,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutBack,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          gradient: art == null ? theme.accentGradient : null,
-          borderRadius: radius,
-          boxShadow: [
-            BoxShadow(
-              color: theme.accent.withValues(alpha: playing ? 0.35 : 0.15),
-              blurRadius: size * 0.2,
-              offset: Offset(0, size * 0.08),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: art != null
-              ? Image.memory(art, fit: BoxFit.cover, gaplessPlayback: true)
-              : Icon(
-                  playing ? Icons.graphic_eq : Icons.music_note,
-                  color: Colors.white,
-                  size: size * 0.45,
-                ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: playing ? 1 : 0.94,
+    duration: const Duration(milliseconds: 260),
+    curve: Curves.easeOutBack,
+    child: SongArt(
+      song: song,
+      size: size,
+      bytes: details?.art,
+      playing: playing,
+    ),
+  );
 }
+
+String songTime(Duration d) {
+  final s = d.inSeconds;
+  final h = s ~/ 3600;
+  final m = (s % 3600) ~/ 60;
+  final sec = (s % 60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$sec' : '$m:$sec';
+}
+
+// ── Where the song is ─────────────────────────────────────────────────────
 
 /// Where the song is: a bar to drag, with the time gone and the time left.
 /// Asks Android twice a second while it shows; rebuilds only on a change.
 class SongProgress extends ConsumerStatefulWidget {
-  const SongProgress({super.key, this.compact = false});
+  const SongProgress({super.key, this.compact = false, this.color});
 
   /// Just a thin line, for the mini player.
   final bool compact;
+
+  /// The bar's colour: the cover's, on the now playing screen.
+  final Color? color;
 
   @override
   ConsumerState<SongProgress> createState() => _SongProgressState();
@@ -490,18 +314,14 @@ class _SongProgressState extends ConsumerState<SongProgress> {
     super.dispose();
   }
 
-  static String _time(Duration d) {
-    final s = d.inSeconds;
-    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final color = widget.color ?? theme.accent;
     final at = _at;
     final total = at?.duration ?? Duration.zero;
     if (total <= Duration.zero) {
-      return SizedBox(height: widget.compact ? 2 : 8);
+      return SizedBox(height: widget.compact ? 2 : 40);
     }
     final fraction = (at!.position.inMilliseconds / total.inMilliseconds).clamp(
       0.0,
@@ -511,17 +331,26 @@ class _SongProgressState extends ConsumerState<SongProgress> {
       return LinearProgressIndicator(
         value: fraction,
         minHeight: 2,
-        color: theme.accent,
+        color: color,
         backgroundColor: theme.track,
       );
     }
     final shown = _dragging ?? fraction;
+    final label = theme.textTheme.labelSmall?.copyWith(
+      color: theme.muted,
+      fontFeatures: const [ui.FontFeature.tabularFigures()],
+    );
     return Column(
       children: [
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            trackHeight: 4,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+            trackHeight: _dragging == null ? 4 : 7,
+            activeTrackColor: color,
+            thumbColor: color,
+            inactiveTrackColor: color.withValues(alpha: 0.2),
+            thumbShape: RoundSliderThumbShape(
+              enabledThumbRadius: _dragging == null ? 6 : 9,
+            ),
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
           ),
           child: Slider(
@@ -539,21 +368,9 @@ class _SongProgressState extends ConsumerState<SongProgress> {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Row(
             children: [
-              Text(
-                _time(total * shown),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.muted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+              Text(songTime(total * shown), style: label),
               const Spacer(),
-              Text(
-                '-${_time(total - total * shown)}',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.muted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+              Text('-${songTime(total - total * shown)}', style: label),
             ],
           ),
         ),
@@ -562,9 +379,11 @@ class _SongProgressState extends ConsumerState<SongProgress> {
   }
 }
 
-/// The song playing, slim, above a workout's bottom edge: cover, title,
-/// play/pause and next. Tap for the whole music sheet. Nothing when no
-/// song is loaded.
+// ── The mini player ───────────────────────────────────────────────────────
+
+/// The song playing, slim: cover, title, play/pause and next, with the
+/// song's progress along its top. Tap for the full player; swipe up too.
+/// Nothing when no song is loaded.
 class MusicMiniBar extends ConsumerWidget {
   const MusicMiniBar({super.key, this.safeBottom = true});
 
@@ -574,7 +393,8 @@ class MusicMiniBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final music = ref.watch(musicProvider);
-    if (music.current == null) return const SizedBox.shrink();
+    final song = music.current;
+    if (song == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final player = ref.read(musicProvider.notifier);
     return Material(
@@ -587,58 +407,73 @@ class MusicMiniBar extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SongProgress(compact: true),
-            InkWell(
-              onTap: () => showMusicSheet(context),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                child: Row(
-                  children: [
-                    SongCover(
-                      details: music.currentDetails,
-                      playing: music.playing,
-                      size: 40,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            music.currentTitle ?? '',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (music.currentDetails?.artist case final artist?)
-                            Text(
-                              artist,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.muted,
+            GestureDetector(
+              onVerticalDragEnd: (d) {
+                if ((d.primaryVelocity ?? 0) < -200) openNowPlaying(context);
+              },
+              child: InkWell(
+                onTap: () => openNowPlaying(context),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                  child: Row(
+                    children: [
+                      SongCover(
+                        song: song,
+                        details: music.currentDetails,
+                        playing: music.playing,
+                        size: 42,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: Column(
+                            key: ValueKey(song.uri),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                music.currentTitle ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                        ],
+                              if (music.currentArtist case final artist?)
+                                Text(
+                                  artist,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.muted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: music.playing ? 'Pause' : 'Play',
-                      onPressed: player.toggle,
-                      icon: Icon(
-                        music.playing
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
+                      IconButton(
+                        tooltip: 'Previous',
+                        onPressed: player.previous,
+                        icon: const Icon(Icons.skip_previous_rounded),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Next',
-                      onPressed: player.next,
-                      icon: const Icon(Icons.skip_next_rounded),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: music.playing ? 'Pause' : 'Play',
+                        onPressed: player.toggle,
+                        icon: Icon(
+                          music.playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Next',
+                        onPressed: player.next,
+                        icon: const Icon(Icons.skip_next_rounded),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

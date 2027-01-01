@@ -11,12 +11,14 @@ import '../../data/pictures.dart';
 import '../../data/providers.dart';
 import '../workouts/workout_art.dart';
 import 'calories_card.dart';
+import 'nutrients_card.dart';
 import 'food_picker_screen.dart' show FoodPicture;
 import 'food_sheets.dart';
 import 'nutrition.dart';
 import 'repeat_foods.dart';
 import '../fasting/fasting_card.dart';
 import 'water_card.dart';
+import '../../core/energy.dart';
 
 class FoodScreen extends ConsumerWidget {
   const FoodScreen({super.key});
@@ -61,6 +63,7 @@ class FoodScreen extends ConsumerWidget {
         const RepeatFoodsCard(),
         const SizedBox(height: 12),
         CaloriesCard(day: day),
+        NutrientsCard(day: day),
         // Water is drunk, not planned.
         if (!day.isAfter(ref.watch(todayProvider))) ...[
           const SizedBox(height: 12),
@@ -332,7 +335,7 @@ class _MealSection extends ConsumerWidget {
                     ),
                     isThreeLine: log.servingsHundredths != null,
                     trailing: Text(
-                      '${log.kcal}',
+                      '${inEnergy(log.kcal)}',
                       style: theme.textTheme.titleMedium,
                     ),
                     onTap: () => showFoodLogSheet(context, log),

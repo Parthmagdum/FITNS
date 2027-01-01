@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/dates.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_page.dart';
+import '../../core/quick_log/apply_quick_log.dart';
 import '../../data/database.dart';
 import '../../data/food_library.dart';
 import '../../data/meal_combos.dart';
@@ -140,14 +141,7 @@ class MealCombosSection extends ConsumerWidget {
         .where((f) => f.name.toLowerCase() == item.name.toLowerCase())
         .firstOrNull;
     if (existing != null) return existing;
-    final id = await db.saveFood(
-      name: item.name,
-      servingLabel: item.serving,
-      kcal: item.kcal,
-      proteinTenths: (item.protein * 10).round(),
-      carbsTenths: (item.carbs * 10).round(),
-      fatTenths: (item.fat * 10).round(),
-    );
+    final id = await saveLibraryFood(db, item);
     return db.foodById(id);
   }
 

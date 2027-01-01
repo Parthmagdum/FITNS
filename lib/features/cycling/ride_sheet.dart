@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/cycling/gpx.dart';
 import '../../core/cycling/ride_math.dart';
 import '../../core/cycling/route.dart';
 import '../../core/dates.dart';
@@ -11,6 +13,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../moments/moments.dart';
 import 'route_view.dart';
+import '../../core/energy.dart';
 
 /// A saved ride, whole: the way it went (when GPS drew it), its numbers,
 /// and a button to keep it as a moment.
@@ -108,17 +111,71 @@ class _RideSheet extends ConsumerWidget {
                         '${units == UnitSystem.metric ? 'km/h' : 'mph'}',
                   ),
                 ),
-                Expanded(child: _Stat('Burned', '${ride.kcal} kcal')),
+                Expanded(
+                  child: _Stat('Burned', '${inEnergy(ride.kcal)} $energyName'),
+                ),
               ],
             ),
+            if (ride.avgHeartRate != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Stat('Avg heart', '${ride.avgHeartRate} bpm'),
+                  ),
+                  Expanded(
+                    child: _Stat(
+                      'Max heart',
+                      '${ride.maxHeartRate ?? '—'} bpm',
+                    ),
+                  ),
+                  const Spacer(flex: 2),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             CaptureMomentButton(
               title: '$distance ride',
-              detail: '$time · ${ride.kcal} kcal',
+              detail: '$time · ${inEnergy(ride.kcal)} $energyName',
             ),
+            if (rideGpx(ride) != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('ride-gpx'),
+                onPressed: () => _saveGpx(context, ref, ride),
+                icon: const Icon(Icons.route_outlined),
+                label: const Text('Export GPX for Strava or a map app'),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+Future<void> _saveGpx(
+  BuildContext context,
+  WidgetRef ref,
+  BikeRideRow ride,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final gpx = rideGpx(ride);
+  if (gpx == null) return;
+  try {
+    final saved = await ref
+        .read(documentFilesProvider)
+        .saveText(
+          name: rideGpxName(ride),
+          content: gpx,
+          mime: 'application/gpx+xml',
+        );
+    if (saved) {
+      messenger.showSnackBar(const SnackBar(content: Text('GPX saved')));
+    }
+  } on PlatformException {
+    messenger.showSnackBar(
+      const SnackBar(content: Text("Couldn't save the file")),
     );
   }
 }

@@ -172,6 +172,41 @@ void main() {
     expect(await target.activeWorkout(), isNull);
   });
 
+  test('food measures and nutrients come along; the strap stays', () async {
+    final id = await source.saveFood(
+      name: 'Dal',
+      servingLabel: '100 g',
+      kcal: 120,
+      proteinTenths: 70,
+      carbsTenths: 150,
+      fatTenths: 20,
+      fiberTenths: const Value(45),
+      sodiumMg: const Value(300),
+    );
+    await source.addFoodUnit(id, label: '1 katori', servingsHundredths: 150);
+    await source.updateSettings(
+      const SettingsCompanion(
+        energyUnit: Value('kj'),
+        heartRateDevice: Value('AA:BB'),
+      ),
+    );
+    await target.updateSettings(
+      const SettingsCompanion(heartRateDevice: Value('CC:DD')),
+    );
+    final service = BackupService(target);
+    await service.restore(service.parse(await BackupService(source).export()));
+    final food = (await target.select(target.foods).get()).single;
+    expect(food.fiberTenths, 45);
+    expect(food.sodiumMg, 300);
+    expect(
+      (await target.watchFoodUnits(food.id).first).single.label,
+      '1 katori',
+    );
+    final settings = await target.getSettings();
+    expect(settings.energyUnit, 'kj');
+    expect(settings.heartRateDevice, 'CC:DD');
+  });
+
   test('rejects files that are not FITNS backups', () {
     final service = BackupService(target);
     expect(() => service.parse('not json'), throwsA(isA<BackupException>()));

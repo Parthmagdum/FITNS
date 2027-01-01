@@ -725,6 +725,72 @@ class $SettingsTable extends Settings
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _sleepPendingMeta = const VerificationMeta(
+    'sleepPending',
+  );
+  @override
+  late final GeneratedColumn<String> sleepPending = GeneratedColumn<String>(
+    'sleep_pending',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _energyUnitMeta = const VerificationMeta(
+    'energyUnit',
+  );
+  @override
+  late final GeneratedColumn<String> energyUnit = GeneratedColumn<String>(
+    'energy_unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('kcal'),
+  );
+  static const VerificationMeta _photoReminderMinuteMeta =
+      const VerificationMeta('photoReminderMinute');
+  @override
+  late final GeneratedColumn<int> photoReminderMinute = GeneratedColumn<int>(
+    'photo_reminder_minute',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heartRateDeviceMeta = const VerificationMeta(
+    'heartRateDevice',
+  );
+  @override
+  late final GeneratedColumn<String> heartRateDevice = GeneratedColumn<String>(
+    'heart_rate_device',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heartRateNameMeta = const VerificationMeta(
+    'heartRateName',
+  );
+  @override
+  late final GeneratedColumn<String> heartRateName = GeneratedColumn<String>(
+    'heart_rate_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _musicSoundMeta = const VerificationMeta(
+    'musicSound',
+  );
+  @override
+  late final GeneratedColumn<String> musicSound = GeneratedColumn<String>(
+    'music_sound',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _musicTracksMeta = const VerificationMeta(
     'musicTracks',
   );
@@ -854,6 +920,12 @@ class $SettingsTable extends Settings
     fastStartedAt,
     fastHours,
     voiceCues,
+    sleepPending,
+    energyUnit,
+    photoReminderMinute,
+    heartRateDevice,
+    heartRateName,
+    musicSound,
     musicTracks,
     conectrAi,
     aiAnswers,
@@ -1307,6 +1379,54 @@ class $SettingsTable extends Settings
         voiceCues.isAcceptableOrUnknown(data['voice_cues']!, _voiceCuesMeta),
       );
     }
+    if (data.containsKey('sleep_pending')) {
+      context.handle(
+        _sleepPendingMeta,
+        sleepPending.isAcceptableOrUnknown(
+          data['sleep_pending']!,
+          _sleepPendingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('energy_unit')) {
+      context.handle(
+        _energyUnitMeta,
+        energyUnit.isAcceptableOrUnknown(data['energy_unit']!, _energyUnitMeta),
+      );
+    }
+    if (data.containsKey('photo_reminder_minute')) {
+      context.handle(
+        _photoReminderMinuteMeta,
+        photoReminderMinute.isAcceptableOrUnknown(
+          data['photo_reminder_minute']!,
+          _photoReminderMinuteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('heart_rate_device')) {
+      context.handle(
+        _heartRateDeviceMeta,
+        heartRateDevice.isAcceptableOrUnknown(
+          data['heart_rate_device']!,
+          _heartRateDeviceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('heart_rate_name')) {
+      context.handle(
+        _heartRateNameMeta,
+        heartRateName.isAcceptableOrUnknown(
+          data['heart_rate_name']!,
+          _heartRateNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('music_sound')) {
+      context.handle(
+        _musicSoundMeta,
+        musicSound.isAcceptableOrUnknown(data['music_sound']!, _musicSoundMeta),
+      );
+    }
     if (data.containsKey('music_tracks')) {
       context.handle(
         _musicTracksMeta,
@@ -1601,6 +1721,30 @@ class $SettingsTable extends Settings
         DriftSqlType.bool,
         data['${effectivePrefix}voice_cues'],
       )!,
+      sleepPending: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sleep_pending'],
+      ),
+      energyUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}energy_unit'],
+      )!,
+      photoReminderMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}photo_reminder_minute'],
+      ),
+      heartRateDevice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}heart_rate_device'],
+      ),
+      heartRateName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}heart_rate_name'],
+      ),
+      musicSound: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}music_sound'],
+      ),
       musicTracks: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}music_tracks'],
@@ -1833,6 +1977,28 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   /// a ride. Uses the phone's own text-to-speech; no internet.
   final bool voiceCues;
 
+  /// Screen-off stretches from last night not booked yet — too short alone
+  /// — as JSON `[[offMillis, onMillis], …]`, kept to join the rest of the
+  /// night when it comes in. Schema v28.
+  final String? sleepPending;
+
+  /// 'kcal' or 'kj': how food energy and calories burned are shown.
+  /// Stored as kcal either way. Schema v28.
+  final String energyUnit;
+
+  /// A daily nudge to take the progress photo, in minutes after midnight;
+  /// null: off. Schema v28.
+  final int? photoReminderMinute;
+
+  /// The Bluetooth heart-rate strap paired in Settings: its address and
+  /// name. Schema v28.
+  final String? heartRateDevice;
+  final String? heartRateName;
+
+  /// The music equalizer, as JSON `{"on": bool, "preset": int, "bands":
+  /// [millibels…], "bass": 0–1000}`; null: flat. Schema v28.
+  final String? musicSound;
+
   /// The songs imported for workouts, as JSON: `[{"uri": …, "title": …}]`.
   /// Links to files on this phone, so they're left out of backups.
   /// Schema v12.
@@ -1913,6 +2079,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     this.fastStartedAt,
     required this.fastHours,
     required this.voiceCues,
+    this.sleepPending,
+    required this.energyUnit,
+    this.photoReminderMinute,
+    this.heartRateDevice,
+    this.heartRateName,
+    this.musicSound,
     this.musicTracks,
     required this.conectrAi,
     required this.aiAnswers,
@@ -2037,6 +2209,22 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     }
     map['fast_hours'] = Variable<int>(fastHours);
     map['voice_cues'] = Variable<bool>(voiceCues);
+    if (!nullToAbsent || sleepPending != null) {
+      map['sleep_pending'] = Variable<String>(sleepPending);
+    }
+    map['energy_unit'] = Variable<String>(energyUnit);
+    if (!nullToAbsent || photoReminderMinute != null) {
+      map['photo_reminder_minute'] = Variable<int>(photoReminderMinute);
+    }
+    if (!nullToAbsent || heartRateDevice != null) {
+      map['heart_rate_device'] = Variable<String>(heartRateDevice);
+    }
+    if (!nullToAbsent || heartRateName != null) {
+      map['heart_rate_name'] = Variable<String>(heartRateName);
+    }
+    if (!nullToAbsent || musicSound != null) {
+      map['music_sound'] = Variable<String>(musicSound);
+    }
     if (!nullToAbsent || musicTracks != null) {
       map['music_tracks'] = Variable<String>(musicTracks);
     }
@@ -2152,6 +2340,22 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           : Value(fastStartedAt),
       fastHours: Value(fastHours),
       voiceCues: Value(voiceCues),
+      sleepPending: sleepPending == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sleepPending),
+      energyUnit: Value(energyUnit),
+      photoReminderMinute: photoReminderMinute == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoReminderMinute),
+      heartRateDevice: heartRateDevice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heartRateDevice),
+      heartRateName: heartRateName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(heartRateName),
+      musicSound: musicSound == null && nullToAbsent
+          ? const Value.absent()
+          : Value(musicSound),
       musicTracks: musicTracks == null && nullToAbsent
           ? const Value.absent()
           : Value(musicTracks),
@@ -2255,6 +2459,14 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       fastStartedAt: serializer.fromJson<DateTime?>(json['fastStartedAt']),
       fastHours: serializer.fromJson<int>(json['fastHours']),
       voiceCues: serializer.fromJson<bool>(json['voiceCues']),
+      sleepPending: serializer.fromJson<String?>(json['sleepPending']),
+      energyUnit: serializer.fromJson<String>(json['energyUnit']),
+      photoReminderMinute: serializer.fromJson<int?>(
+        json['photoReminderMinute'],
+      ),
+      heartRateDevice: serializer.fromJson<String?>(json['heartRateDevice']),
+      heartRateName: serializer.fromJson<String?>(json['heartRateName']),
+      musicSound: serializer.fromJson<String?>(json['musicSound']),
       musicTracks: serializer.fromJson<String?>(json['musicTracks']),
       conectrAi: serializer.fromJson<bool>(json['conectrAi']),
       aiAnswers: serializer.fromJson<String>(json['aiAnswers']),
@@ -2335,6 +2547,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
       'fastStartedAt': serializer.toJson<DateTime?>(fastStartedAt),
       'fastHours': serializer.toJson<int>(fastHours),
       'voiceCues': serializer.toJson<bool>(voiceCues),
+      'sleepPending': serializer.toJson<String?>(sleepPending),
+      'energyUnit': serializer.toJson<String>(energyUnit),
+      'photoReminderMinute': serializer.toJson<int?>(photoReminderMinute),
+      'heartRateDevice': serializer.toJson<String?>(heartRateDevice),
+      'heartRateName': serializer.toJson<String?>(heartRateName),
+      'musicSound': serializer.toJson<String?>(musicSound),
       'musicTracks': serializer.toJson<String?>(musicTracks),
       'conectrAi': serializer.toJson<bool>(conectrAi),
       'aiAnswers': serializer.toJson<String>(aiAnswers),
@@ -2403,6 +2621,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     Value<DateTime?> fastStartedAt = const Value.absent(),
     int? fastHours,
     bool? voiceCues,
+    Value<String?> sleepPending = const Value.absent(),
+    String? energyUnit,
+    Value<int?> photoReminderMinute = const Value.absent(),
+    Value<String?> heartRateDevice = const Value.absent(),
+    Value<String?> heartRateName = const Value.absent(),
+    Value<String?> musicSound = const Value.absent(),
     Value<String?> musicTracks = const Value.absent(),
     bool? conectrAi,
     String? aiAnswers,
@@ -2496,6 +2720,18 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
         : this.fastStartedAt,
     fastHours: fastHours ?? this.fastHours,
     voiceCues: voiceCues ?? this.voiceCues,
+    sleepPending: sleepPending.present ? sleepPending.value : this.sleepPending,
+    energyUnit: energyUnit ?? this.energyUnit,
+    photoReminderMinute: photoReminderMinute.present
+        ? photoReminderMinute.value
+        : this.photoReminderMinute,
+    heartRateDevice: heartRateDevice.present
+        ? heartRateDevice.value
+        : this.heartRateDevice,
+    heartRateName: heartRateName.present
+        ? heartRateName.value
+        : this.heartRateName,
+    musicSound: musicSound.present ? musicSound.value : this.musicSound,
     musicTracks: musicTracks.present ? musicTracks.value : this.musicTracks,
     conectrAi: conectrAi ?? this.conectrAi,
     aiAnswers: aiAnswers ?? this.aiAnswers,
@@ -2647,6 +2883,24 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           : this.fastStartedAt,
       fastHours: data.fastHours.present ? data.fastHours.value : this.fastHours,
       voiceCues: data.voiceCues.present ? data.voiceCues.value : this.voiceCues,
+      sleepPending: data.sleepPending.present
+          ? data.sleepPending.value
+          : this.sleepPending,
+      energyUnit: data.energyUnit.present
+          ? data.energyUnit.value
+          : this.energyUnit,
+      photoReminderMinute: data.photoReminderMinute.present
+          ? data.photoReminderMinute.value
+          : this.photoReminderMinute,
+      heartRateDevice: data.heartRateDevice.present
+          ? data.heartRateDevice.value
+          : this.heartRateDevice,
+      heartRateName: data.heartRateName.present
+          ? data.heartRateName.value
+          : this.heartRateName,
+      musicSound: data.musicSound.present
+          ? data.musicSound.value
+          : this.musicSound,
       musicTracks: data.musicTracks.present
           ? data.musicTracks.value
           : this.musicTracks,
@@ -2723,6 +2977,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           ..write('fastStartedAt: $fastStartedAt, ')
           ..write('fastHours: $fastHours, ')
           ..write('voiceCues: $voiceCues, ')
+          ..write('sleepPending: $sleepPending, ')
+          ..write('energyUnit: $energyUnit, ')
+          ..write('photoReminderMinute: $photoReminderMinute, ')
+          ..write('heartRateDevice: $heartRateDevice, ')
+          ..write('heartRateName: $heartRateName, ')
+          ..write('musicSound: $musicSound, ')
           ..write('musicTracks: $musicTracks, ')
           ..write('conectrAi: $conectrAi, ')
           ..write('aiAnswers: $aiAnswers, ')
@@ -2793,6 +3053,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
     fastStartedAt,
     fastHours,
     voiceCues,
+    sleepPending,
+    energyUnit,
+    photoReminderMinute,
+    heartRateDevice,
+    heartRateName,
+    musicSound,
     musicTracks,
     conectrAi,
     aiAnswers,
@@ -2862,6 +3128,12 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
           other.fastStartedAt == this.fastStartedAt &&
           other.fastHours == this.fastHours &&
           other.voiceCues == this.voiceCues &&
+          other.sleepPending == this.sleepPending &&
+          other.energyUnit == this.energyUnit &&
+          other.photoReminderMinute == this.photoReminderMinute &&
+          other.heartRateDevice == this.heartRateDevice &&
+          other.heartRateName == this.heartRateName &&
+          other.musicSound == this.musicSound &&
           other.musicTracks == this.musicTracks &&
           other.conectrAi == this.conectrAi &&
           other.aiAnswers == this.aiAnswers &&
@@ -2929,6 +3201,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   final Value<DateTime?> fastStartedAt;
   final Value<int> fastHours;
   final Value<bool> voiceCues;
+  final Value<String?> sleepPending;
+  final Value<String> energyUnit;
+  final Value<int?> photoReminderMinute;
+  final Value<String?> heartRateDevice;
+  final Value<String?> heartRateName;
+  final Value<String?> musicSound;
   final Value<String?> musicTracks;
   final Value<bool> conectrAi;
   final Value<String> aiAnswers;
@@ -2994,6 +3272,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.fastStartedAt = const Value.absent(),
     this.fastHours = const Value.absent(),
     this.voiceCues = const Value.absent(),
+    this.sleepPending = const Value.absent(),
+    this.energyUnit = const Value.absent(),
+    this.photoReminderMinute = const Value.absent(),
+    this.heartRateDevice = const Value.absent(),
+    this.heartRateName = const Value.absent(),
+    this.musicSound = const Value.absent(),
     this.musicTracks = const Value.absent(),
     this.conectrAi = const Value.absent(),
     this.aiAnswers = const Value.absent(),
@@ -3060,6 +3344,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     this.fastStartedAt = const Value.absent(),
     this.fastHours = const Value.absent(),
     this.voiceCues = const Value.absent(),
+    this.sleepPending = const Value.absent(),
+    this.energyUnit = const Value.absent(),
+    this.photoReminderMinute = const Value.absent(),
+    this.heartRateDevice = const Value.absent(),
+    this.heartRateName = const Value.absent(),
+    this.musicSound = const Value.absent(),
     this.musicTracks = const Value.absent(),
     this.conectrAi = const Value.absent(),
     this.aiAnswers = const Value.absent(),
@@ -3126,6 +3416,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Expression<DateTime>? fastStartedAt,
     Expression<int>? fastHours,
     Expression<bool>? voiceCues,
+    Expression<String>? sleepPending,
+    Expression<String>? energyUnit,
+    Expression<int>? photoReminderMinute,
+    Expression<String>? heartRateDevice,
+    Expression<String>? heartRateName,
+    Expression<String>? musicSound,
     Expression<String>? musicTracks,
     Expression<bool>? conectrAi,
     Expression<String>? aiAnswers,
@@ -3202,6 +3498,13 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       if (fastStartedAt != null) 'fast_started_at': fastStartedAt,
       if (fastHours != null) 'fast_hours': fastHours,
       if (voiceCues != null) 'voice_cues': voiceCues,
+      if (sleepPending != null) 'sleep_pending': sleepPending,
+      if (energyUnit != null) 'energy_unit': energyUnit,
+      if (photoReminderMinute != null)
+        'photo_reminder_minute': photoReminderMinute,
+      if (heartRateDevice != null) 'heart_rate_device': heartRateDevice,
+      if (heartRateName != null) 'heart_rate_name': heartRateName,
+      if (musicSound != null) 'music_sound': musicSound,
       if (musicTracks != null) 'music_tracks': musicTracks,
       if (conectrAi != null) 'conectr_ai': conectrAi,
       if (aiAnswers != null) 'ai_answers': aiAnswers,
@@ -3270,6 +3573,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     Value<DateTime?>? fastStartedAt,
     Value<int>? fastHours,
     Value<bool>? voiceCues,
+    Value<String?>? sleepPending,
+    Value<String>? energyUnit,
+    Value<int?>? photoReminderMinute,
+    Value<String?>? heartRateDevice,
+    Value<String?>? heartRateName,
+    Value<String?>? musicSound,
     Value<String?>? musicTracks,
     Value<bool>? conectrAi,
     Value<String>? aiAnswers,
@@ -3341,6 +3650,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
       fastStartedAt: fastStartedAt ?? this.fastStartedAt,
       fastHours: fastHours ?? this.fastHours,
       voiceCues: voiceCues ?? this.voiceCues,
+      sleepPending: sleepPending ?? this.sleepPending,
+      energyUnit: energyUnit ?? this.energyUnit,
+      photoReminderMinute: photoReminderMinute ?? this.photoReminderMinute,
+      heartRateDevice: heartRateDevice ?? this.heartRateDevice,
+      heartRateName: heartRateName ?? this.heartRateName,
+      musicSound: musicSound ?? this.musicSound,
       musicTracks: musicTracks ?? this.musicTracks,
       conectrAi: conectrAi ?? this.conectrAi,
       aiAnswers: aiAnswers ?? this.aiAnswers,
@@ -3551,6 +3866,24 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
     if (voiceCues.present) {
       map['voice_cues'] = Variable<bool>(voiceCues.value);
     }
+    if (sleepPending.present) {
+      map['sleep_pending'] = Variable<String>(sleepPending.value);
+    }
+    if (energyUnit.present) {
+      map['energy_unit'] = Variable<String>(energyUnit.value);
+    }
+    if (photoReminderMinute.present) {
+      map['photo_reminder_minute'] = Variable<int>(photoReminderMinute.value);
+    }
+    if (heartRateDevice.present) {
+      map['heart_rate_device'] = Variable<String>(heartRateDevice.value);
+    }
+    if (heartRateName.present) {
+      map['heart_rate_name'] = Variable<String>(heartRateName.value);
+    }
+    if (musicSound.present) {
+      map['music_sound'] = Variable<String>(musicSound.value);
+    }
     if (musicTracks.present) {
       map['music_tracks'] = Variable<String>(musicTracks.value);
     }
@@ -3631,6 +3964,12 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
           ..write('fastStartedAt: $fastStartedAt, ')
           ..write('fastHours: $fastHours, ')
           ..write('voiceCues: $voiceCues, ')
+          ..write('sleepPending: $sleepPending, ')
+          ..write('energyUnit: $energyUnit, ')
+          ..write('photoReminderMinute: $photoReminderMinute, ')
+          ..write('heartRateDevice: $heartRateDevice, ')
+          ..write('heartRateName: $heartRateName, ')
+          ..write('musicSound: $musicSound, ')
           ..write('musicTracks: $musicTracks, ')
           ..write('conectrAi: $conectrAi, ')
           ..write('aiAnswers: $aiAnswers, ')
@@ -5907,6 +6246,28 @@ class $WorkoutsTable extends Workouts
       'REFERENCES program_days (id) ON DELETE SET NULL',
     ),
   );
+  static const VerificationMeta _avgHeartRateMeta = const VerificationMeta(
+    'avgHeartRate',
+  );
+  @override
+  late final GeneratedColumn<int> avgHeartRate = GeneratedColumn<int>(
+    'avg_heart_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxHeartRateMeta = const VerificationMeta(
+    'maxHeartRate',
+  );
+  @override
+  late final GeneratedColumn<int> maxHeartRate = GeneratedColumn<int>(
+    'max_heart_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5917,6 +6278,8 @@ class $WorkoutsTable extends Workouts
     notes,
     inSetup,
     programDayId,
+    avgHeartRate,
+    maxHeartRate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5982,6 +6345,24 @@ class $WorkoutsTable extends Workouts
         ),
       );
     }
+    if (data.containsKey('avg_heart_rate')) {
+      context.handle(
+        _avgHeartRateMeta,
+        avgHeartRate.isAcceptableOrUnknown(
+          data['avg_heart_rate']!,
+          _avgHeartRateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('max_heart_rate')) {
+      context.handle(
+        _maxHeartRateMeta,
+        maxHeartRate.isAcceptableOrUnknown(
+          data['max_heart_rate']!,
+          _maxHeartRateMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6023,6 +6404,14 @@ class $WorkoutsTable extends Workouts
         DriftSqlType.int,
         data['${effectivePrefix}program_day_id'],
       ),
+      avgHeartRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}avg_heart_rate'],
+      ),
+      maxHeartRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_heart_rate'],
+      ),
     );
   }
 
@@ -6051,6 +6440,10 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
   /// The program day it was started as — how a program knows what's next.
   /// Survives the program being deleted. Schema v7.
   final int? programDayId;
+
+  /// From a Bluetooth heart-rate strap, when one was connected. Schema v28.
+  final int? avgHeartRate;
+  final int? maxHeartRate;
   const WorkoutRow({
     required this.id,
     this.routineId,
@@ -6060,6 +6453,8 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
     this.notes,
     required this.inSetup,
     this.programDayId,
+    this.avgHeartRate,
+    this.maxHeartRate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6079,6 +6474,12 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
     map['in_setup'] = Variable<bool>(inSetup);
     if (!nullToAbsent || programDayId != null) {
       map['program_day_id'] = Variable<int>(programDayId);
+    }
+    if (!nullToAbsent || avgHeartRate != null) {
+      map['avg_heart_rate'] = Variable<int>(avgHeartRate);
+    }
+    if (!nullToAbsent || maxHeartRate != null) {
+      map['max_heart_rate'] = Variable<int>(maxHeartRate);
     }
     return map;
   }
@@ -6101,6 +6502,12 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
       programDayId: programDayId == null && nullToAbsent
           ? const Value.absent()
           : Value(programDayId),
+      avgHeartRate: avgHeartRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avgHeartRate),
+      maxHeartRate: maxHeartRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxHeartRate),
     );
   }
 
@@ -6118,6 +6525,8 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
       notes: serializer.fromJson<String?>(json['notes']),
       inSetup: serializer.fromJson<bool>(json['inSetup']),
       programDayId: serializer.fromJson<int?>(json['programDayId']),
+      avgHeartRate: serializer.fromJson<int?>(json['avgHeartRate']),
+      maxHeartRate: serializer.fromJson<int?>(json['maxHeartRate']),
     );
   }
   @override
@@ -6132,6 +6541,8 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
       'notes': serializer.toJson<String?>(notes),
       'inSetup': serializer.toJson<bool>(inSetup),
       'programDayId': serializer.toJson<int?>(programDayId),
+      'avgHeartRate': serializer.toJson<int?>(avgHeartRate),
+      'maxHeartRate': serializer.toJson<int?>(maxHeartRate),
     };
   }
 
@@ -6144,6 +6555,8 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
     Value<String?> notes = const Value.absent(),
     bool? inSetup,
     Value<int?> programDayId = const Value.absent(),
+    Value<int?> avgHeartRate = const Value.absent(),
+    Value<int?> maxHeartRate = const Value.absent(),
   }) => WorkoutRow(
     id: id ?? this.id,
     routineId: routineId.present ? routineId.value : this.routineId,
@@ -6153,6 +6566,8 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
     notes: notes.present ? notes.value : this.notes,
     inSetup: inSetup ?? this.inSetup,
     programDayId: programDayId.present ? programDayId.value : this.programDayId,
+    avgHeartRate: avgHeartRate.present ? avgHeartRate.value : this.avgHeartRate,
+    maxHeartRate: maxHeartRate.present ? maxHeartRate.value : this.maxHeartRate,
   );
   WorkoutRow copyWithCompanion(WorkoutsCompanion data) {
     return WorkoutRow(
@@ -6166,6 +6581,12 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
       programDayId: data.programDayId.present
           ? data.programDayId.value
           : this.programDayId,
+      avgHeartRate: data.avgHeartRate.present
+          ? data.avgHeartRate.value
+          : this.avgHeartRate,
+      maxHeartRate: data.maxHeartRate.present
+          ? data.maxHeartRate.value
+          : this.maxHeartRate,
     );
   }
 
@@ -6179,7 +6600,9 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
           ..write('endedAt: $endedAt, ')
           ..write('notes: $notes, ')
           ..write('inSetup: $inSetup, ')
-          ..write('programDayId: $programDayId')
+          ..write('programDayId: $programDayId, ')
+          ..write('avgHeartRate: $avgHeartRate, ')
+          ..write('maxHeartRate: $maxHeartRate')
           ..write(')'))
         .toString();
   }
@@ -6194,6 +6617,8 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
     notes,
     inSetup,
     programDayId,
+    avgHeartRate,
+    maxHeartRate,
   );
   @override
   bool operator ==(Object other) =>
@@ -6206,7 +6631,9 @@ class WorkoutRow extends DataClass implements Insertable<WorkoutRow> {
           other.endedAt == this.endedAt &&
           other.notes == this.notes &&
           other.inSetup == this.inSetup &&
-          other.programDayId == this.programDayId);
+          other.programDayId == this.programDayId &&
+          other.avgHeartRate == this.avgHeartRate &&
+          other.maxHeartRate == this.maxHeartRate);
 }
 
 class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
@@ -6218,6 +6645,8 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
   final Value<String?> notes;
   final Value<bool> inSetup;
   final Value<int?> programDayId;
+  final Value<int?> avgHeartRate;
+  final Value<int?> maxHeartRate;
   const WorkoutsCompanion({
     this.id = const Value.absent(),
     this.routineId = const Value.absent(),
@@ -6227,6 +6656,8 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
     this.notes = const Value.absent(),
     this.inSetup = const Value.absent(),
     this.programDayId = const Value.absent(),
+    this.avgHeartRate = const Value.absent(),
+    this.maxHeartRate = const Value.absent(),
   });
   WorkoutsCompanion.insert({
     this.id = const Value.absent(),
@@ -6237,6 +6668,8 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
     this.notes = const Value.absent(),
     this.inSetup = const Value.absent(),
     this.programDayId = const Value.absent(),
+    this.avgHeartRate = const Value.absent(),
+    this.maxHeartRate = const Value.absent(),
   }) : name = Value(name),
        startedAt = Value(startedAt);
   static Insertable<WorkoutRow> custom({
@@ -6248,6 +6681,8 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
     Expression<String>? notes,
     Expression<bool>? inSetup,
     Expression<int>? programDayId,
+    Expression<int>? avgHeartRate,
+    Expression<int>? maxHeartRate,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -6258,6 +6693,8 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
       if (notes != null) 'notes': notes,
       if (inSetup != null) 'in_setup': inSetup,
       if (programDayId != null) 'program_day_id': programDayId,
+      if (avgHeartRate != null) 'avg_heart_rate': avgHeartRate,
+      if (maxHeartRate != null) 'max_heart_rate': maxHeartRate,
     });
   }
 
@@ -6270,6 +6707,8 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
     Value<String?>? notes,
     Value<bool>? inSetup,
     Value<int?>? programDayId,
+    Value<int?>? avgHeartRate,
+    Value<int?>? maxHeartRate,
   }) {
     return WorkoutsCompanion(
       id: id ?? this.id,
@@ -6280,6 +6719,8 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
       notes: notes ?? this.notes,
       inSetup: inSetup ?? this.inSetup,
       programDayId: programDayId ?? this.programDayId,
+      avgHeartRate: avgHeartRate ?? this.avgHeartRate,
+      maxHeartRate: maxHeartRate ?? this.maxHeartRate,
     );
   }
 
@@ -6310,6 +6751,12 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
     if (programDayId.present) {
       map['program_day_id'] = Variable<int>(programDayId.value);
     }
+    if (avgHeartRate.present) {
+      map['avg_heart_rate'] = Variable<int>(avgHeartRate.value);
+    }
+    if (maxHeartRate.present) {
+      map['max_heart_rate'] = Variable<int>(maxHeartRate.value);
+    }
     return map;
   }
 
@@ -6323,7 +6770,9 @@ class WorkoutsCompanion extends UpdateCompanion<WorkoutRow> {
           ..write('endedAt: $endedAt, ')
           ..write('notes: $notes, ')
           ..write('inSetup: $inSetup, ')
-          ..write('programDayId: $programDayId')
+          ..write('programDayId: $programDayId, ')
+          ..write('avgHeartRate: $avgHeartRate, ')
+          ..write('maxHeartRate: $maxHeartRate')
           ..write(')'))
         .toString();
   }
@@ -8946,6 +9395,39 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _fiberTenthsMeta = const VerificationMeta(
+    'fiberTenths',
+  );
+  @override
+  late final GeneratedColumn<int> fiberTenths = GeneratedColumn<int>(
+    'fiber_tenths',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sugarTenthsMeta = const VerificationMeta(
+    'sugarTenths',
+  );
+  @override
+  late final GeneratedColumn<int> sugarTenths = GeneratedColumn<int>(
+    'sugar_tenths',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sodiumMgMeta = const VerificationMeta(
+    'sodiumMg',
+  );
+  @override
+  late final GeneratedColumn<int> sodiumMg = GeneratedColumn<int>(
+    'sodium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -8957,6 +9439,9 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
     fatTenths,
     createdAt,
     barcode,
+    fiberTenths,
+    sugarTenths,
+    sodiumMg,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9034,6 +9519,30 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
         barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
       );
     }
+    if (data.containsKey('fiber_tenths')) {
+      context.handle(
+        _fiberTenthsMeta,
+        fiberTenths.isAcceptableOrUnknown(
+          data['fiber_tenths']!,
+          _fiberTenthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sugar_tenths')) {
+      context.handle(
+        _sugarTenthsMeta,
+        sugarTenths.isAcceptableOrUnknown(
+          data['sugar_tenths']!,
+          _sugarTenthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sodium_mg')) {
+      context.handle(
+        _sodiumMgMeta,
+        sodiumMg.isAcceptableOrUnknown(data['sodium_mg']!, _sodiumMgMeta),
+      );
+    }
     return context;
   }
 
@@ -9079,6 +9588,18 @@ class $FoodsTable extends Foods with TableInfo<$FoodsTable, FoodRow> {
         DriftSqlType.string,
         data['${effectivePrefix}barcode'],
       ),
+      fiberTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fiber_tenths'],
+      ),
+      sugarTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sugar_tenths'],
+      ),
+      sodiumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sodium_mg'],
+      ),
     );
   }
 
@@ -9103,6 +9624,12 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
   /// The packet's barcode, once the user has scanned it — scanning it again
   /// finds this food. Schema v9.
   final String? barcode;
+
+  /// Fibre and sugar in tenths of a gram, salt as sodium in mg; null when
+  /// not known. Schema v28.
+  final int? fiberTenths;
+  final int? sugarTenths;
+  final int? sodiumMg;
   const FoodRow({
     required this.id,
     required this.name,
@@ -9113,6 +9640,9 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     required this.fatTenths,
     required this.createdAt,
     this.barcode,
+    this.fiberTenths,
+    this.sugarTenths,
+    this.sodiumMg,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9127,6 +9657,15 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || barcode != null) {
       map['barcode'] = Variable<String>(barcode);
+    }
+    if (!nullToAbsent || fiberTenths != null) {
+      map['fiber_tenths'] = Variable<int>(fiberTenths);
+    }
+    if (!nullToAbsent || sugarTenths != null) {
+      map['sugar_tenths'] = Variable<int>(sugarTenths);
+    }
+    if (!nullToAbsent || sodiumMg != null) {
+      map['sodium_mg'] = Variable<int>(sodiumMg);
     }
     return map;
   }
@@ -9144,6 +9683,15 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
       barcode: barcode == null && nullToAbsent
           ? const Value.absent()
           : Value(barcode),
+      fiberTenths: fiberTenths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fiberTenths),
+      sugarTenths: sugarTenths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sugarTenths),
+      sodiumMg: sodiumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sodiumMg),
     );
   }
 
@@ -9162,6 +9710,9 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
       fatTenths: serializer.fromJson<int>(json['fatTenths']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       barcode: serializer.fromJson<String?>(json['barcode']),
+      fiberTenths: serializer.fromJson<int?>(json['fiberTenths']),
+      sugarTenths: serializer.fromJson<int?>(json['sugarTenths']),
+      sodiumMg: serializer.fromJson<int?>(json['sodiumMg']),
     );
   }
   @override
@@ -9177,6 +9728,9 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
       'fatTenths': serializer.toJson<int>(fatTenths),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'barcode': serializer.toJson<String?>(barcode),
+      'fiberTenths': serializer.toJson<int?>(fiberTenths),
+      'sugarTenths': serializer.toJson<int?>(sugarTenths),
+      'sodiumMg': serializer.toJson<int?>(sodiumMg),
     };
   }
 
@@ -9190,6 +9744,9 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     int? fatTenths,
     DateTime? createdAt,
     Value<String?> barcode = const Value.absent(),
+    Value<int?> fiberTenths = const Value.absent(),
+    Value<int?> sugarTenths = const Value.absent(),
+    Value<int?> sodiumMg = const Value.absent(),
   }) => FoodRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -9200,6 +9757,9 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     fatTenths: fatTenths ?? this.fatTenths,
     createdAt: createdAt ?? this.createdAt,
     barcode: barcode.present ? barcode.value : this.barcode,
+    fiberTenths: fiberTenths.present ? fiberTenths.value : this.fiberTenths,
+    sugarTenths: sugarTenths.present ? sugarTenths.value : this.sugarTenths,
+    sodiumMg: sodiumMg.present ? sodiumMg.value : this.sodiumMg,
   );
   FoodRow copyWithCompanion(FoodsCompanion data) {
     return FoodRow(
@@ -9218,6 +9778,13 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
       fatTenths: data.fatTenths.present ? data.fatTenths.value : this.fatTenths,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      fiberTenths: data.fiberTenths.present
+          ? data.fiberTenths.value
+          : this.fiberTenths,
+      sugarTenths: data.sugarTenths.present
+          ? data.sugarTenths.value
+          : this.sugarTenths,
+      sodiumMg: data.sodiumMg.present ? data.sodiumMg.value : this.sodiumMg,
     );
   }
 
@@ -9232,7 +9799,10 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
           ..write('carbsTenths: $carbsTenths, ')
           ..write('fatTenths: $fatTenths, ')
           ..write('createdAt: $createdAt, ')
-          ..write('barcode: $barcode')
+          ..write('barcode: $barcode, ')
+          ..write('fiberTenths: $fiberTenths, ')
+          ..write('sugarTenths: $sugarTenths, ')
+          ..write('sodiumMg: $sodiumMg')
           ..write(')'))
         .toString();
   }
@@ -9248,6 +9818,9 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
     fatTenths,
     createdAt,
     barcode,
+    fiberTenths,
+    sugarTenths,
+    sodiumMg,
   );
   @override
   bool operator ==(Object other) =>
@@ -9261,7 +9834,10 @@ class FoodRow extends DataClass implements Insertable<FoodRow> {
           other.carbsTenths == this.carbsTenths &&
           other.fatTenths == this.fatTenths &&
           other.createdAt == this.createdAt &&
-          other.barcode == this.barcode);
+          other.barcode == this.barcode &&
+          other.fiberTenths == this.fiberTenths &&
+          other.sugarTenths == this.sugarTenths &&
+          other.sodiumMg == this.sodiumMg);
 }
 
 class FoodsCompanion extends UpdateCompanion<FoodRow> {
@@ -9274,6 +9850,9 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
   final Value<int> fatTenths;
   final Value<DateTime> createdAt;
   final Value<String?> barcode;
+  final Value<int?> fiberTenths;
+  final Value<int?> sugarTenths;
+  final Value<int?> sodiumMg;
   const FoodsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -9284,6 +9863,9 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     this.fatTenths = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.barcode = const Value.absent(),
+    this.fiberTenths = const Value.absent(),
+    this.sugarTenths = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
   });
   FoodsCompanion.insert({
     this.id = const Value.absent(),
@@ -9295,6 +9877,9 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     this.fatTenths = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.barcode = const Value.absent(),
+    this.fiberTenths = const Value.absent(),
+    this.sugarTenths = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
   }) : name = Value(name),
        kcal = Value(kcal);
   static Insertable<FoodRow> custom({
@@ -9307,6 +9892,9 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     Expression<int>? fatTenths,
     Expression<DateTime>? createdAt,
     Expression<String>? barcode,
+    Expression<int>? fiberTenths,
+    Expression<int>? sugarTenths,
+    Expression<int>? sodiumMg,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -9318,6 +9906,9 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
       if (fatTenths != null) 'fat_tenths': fatTenths,
       if (createdAt != null) 'created_at': createdAt,
       if (barcode != null) 'barcode': barcode,
+      if (fiberTenths != null) 'fiber_tenths': fiberTenths,
+      if (sugarTenths != null) 'sugar_tenths': sugarTenths,
+      if (sodiumMg != null) 'sodium_mg': sodiumMg,
     });
   }
 
@@ -9331,6 +9922,9 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     Value<int>? fatTenths,
     Value<DateTime>? createdAt,
     Value<String?>? barcode,
+    Value<int?>? fiberTenths,
+    Value<int?>? sugarTenths,
+    Value<int?>? sodiumMg,
   }) {
     return FoodsCompanion(
       id: id ?? this.id,
@@ -9342,6 +9936,9 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
       fatTenths: fatTenths ?? this.fatTenths,
       createdAt: createdAt ?? this.createdAt,
       barcode: barcode ?? this.barcode,
+      fiberTenths: fiberTenths ?? this.fiberTenths,
+      sugarTenths: sugarTenths ?? this.sugarTenths,
+      sodiumMg: sodiumMg ?? this.sodiumMg,
     );
   }
 
@@ -9375,6 +9972,15 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
     if (barcode.present) {
       map['barcode'] = Variable<String>(barcode.value);
     }
+    if (fiberTenths.present) {
+      map['fiber_tenths'] = Variable<int>(fiberTenths.value);
+    }
+    if (sugarTenths.present) {
+      map['sugar_tenths'] = Variable<int>(sugarTenths.value);
+    }
+    if (sodiumMg.present) {
+      map['sodium_mg'] = Variable<int>(sodiumMg.value);
+    }
     return map;
   }
 
@@ -9389,7 +9995,10 @@ class FoodsCompanion extends UpdateCompanion<FoodRow> {
           ..write('carbsTenths: $carbsTenths, ')
           ..write('fatTenths: $fatTenths, ')
           ..write('createdAt: $createdAt, ')
-          ..write('barcode: $barcode')
+          ..write('barcode: $barcode, ')
+          ..write('fiberTenths: $fiberTenths, ')
+          ..write('sugarTenths: $sugarTenths, ')
+          ..write('sodiumMg: $sodiumMg')
           ..write(')'))
         .toString();
   }
@@ -9538,6 +10147,39 @@ class $FoodLogsTable extends FoodLogs
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _fiberTenthsMeta = const VerificationMeta(
+    'fiberTenths',
+  );
+  @override
+  late final GeneratedColumn<int> fiberTenths = GeneratedColumn<int>(
+    'fiber_tenths',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sugarTenthsMeta = const VerificationMeta(
+    'sugarTenths',
+  );
+  @override
+  late final GeneratedColumn<int> sugarTenths = GeneratedColumn<int>(
+    'sugar_tenths',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sodiumMgMeta = const VerificationMeta(
+    'sodiumMg',
+  );
+  @override
+  late final GeneratedColumn<int> sodiumMg = GeneratedColumn<int>(
+    'sodium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9552,6 +10194,9 @@ class $FoodLogsTable extends FoodLogs
     proteinTenths,
     carbsTenths,
     fatTenths,
+    fiberTenths,
+    sugarTenths,
+    sodiumMg,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9648,6 +10293,30 @@ class $FoodLogsTable extends FoodLogs
         fatTenths.isAcceptableOrUnknown(data['fat_tenths']!, _fatTenthsMeta),
       );
     }
+    if (data.containsKey('fiber_tenths')) {
+      context.handle(
+        _fiberTenthsMeta,
+        fiberTenths.isAcceptableOrUnknown(
+          data['fiber_tenths']!,
+          _fiberTenthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sugar_tenths')) {
+      context.handle(
+        _sugarTenthsMeta,
+        sugarTenths.isAcceptableOrUnknown(
+          data['sugar_tenths']!,
+          _sugarTenthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sodium_mg')) {
+      context.handle(
+        _sodiumMgMeta,
+        sodiumMg.isAcceptableOrUnknown(data['sodium_mg']!, _sodiumMgMeta),
+      );
+    }
     return context;
   }
 
@@ -9707,6 +10376,18 @@ class $FoodLogsTable extends FoodLogs
         DriftSqlType.int,
         data['${effectivePrefix}fat_tenths'],
       )!,
+      fiberTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fiber_tenths'],
+      ),
+      sugarTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sugar_tenths'],
+      ),
+      sodiumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sodium_mg'],
+      ),
     );
   }
 
@@ -9740,6 +10421,12 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
   final int proteinTenths;
   final int carbsTenths;
   final int fatTenths;
+
+  /// Fibre and sugar in tenths of a gram, salt as sodium in mg; null when
+  /// not known. Schema v28.
+  final int? fiberTenths;
+  final int? sugarTenths;
+  final int? sodiumMg;
   const FoodLogRow({
     required this.id,
     required this.day,
@@ -9753,6 +10440,9 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
     required this.proteinTenths,
     required this.carbsTenths,
     required this.fatTenths,
+    this.fiberTenths,
+    this.sugarTenths,
+    this.sodiumMg,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9777,6 +10467,15 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
     map['protein_tenths'] = Variable<int>(proteinTenths);
     map['carbs_tenths'] = Variable<int>(carbsTenths);
     map['fat_tenths'] = Variable<int>(fatTenths);
+    if (!nullToAbsent || fiberTenths != null) {
+      map['fiber_tenths'] = Variable<int>(fiberTenths);
+    }
+    if (!nullToAbsent || sugarTenths != null) {
+      map['sugar_tenths'] = Variable<int>(sugarTenths);
+    }
+    if (!nullToAbsent || sodiumMg != null) {
+      map['sodium_mg'] = Variable<int>(sodiumMg);
+    }
     return map;
   }
 
@@ -9800,6 +10499,15 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
       proteinTenths: Value(proteinTenths),
       carbsTenths: Value(carbsTenths),
       fatTenths: Value(fatTenths),
+      fiberTenths: fiberTenths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fiberTenths),
+      sugarTenths: sugarTenths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sugarTenths),
+      sodiumMg: sodiumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sodiumMg),
     );
   }
 
@@ -9823,6 +10531,9 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
       proteinTenths: serializer.fromJson<int>(json['proteinTenths']),
       carbsTenths: serializer.fromJson<int>(json['carbsTenths']),
       fatTenths: serializer.fromJson<int>(json['fatTenths']),
+      fiberTenths: serializer.fromJson<int?>(json['fiberTenths']),
+      sugarTenths: serializer.fromJson<int?>(json['sugarTenths']),
+      sodiumMg: serializer.fromJson<int?>(json['sodiumMg']),
     );
   }
   @override
@@ -9843,6 +10554,9 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
       'proteinTenths': serializer.toJson<int>(proteinTenths),
       'carbsTenths': serializer.toJson<int>(carbsTenths),
       'fatTenths': serializer.toJson<int>(fatTenths),
+      'fiberTenths': serializer.toJson<int?>(fiberTenths),
+      'sugarTenths': serializer.toJson<int?>(sugarTenths),
+      'sodiumMg': serializer.toJson<int?>(sodiumMg),
     };
   }
 
@@ -9859,6 +10573,9 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
     int? proteinTenths,
     int? carbsTenths,
     int? fatTenths,
+    Value<int?> fiberTenths = const Value.absent(),
+    Value<int?> sugarTenths = const Value.absent(),
+    Value<int?> sodiumMg = const Value.absent(),
   }) => FoodLogRow(
     id: id ?? this.id,
     day: day ?? this.day,
@@ -9874,6 +10591,9 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
     proteinTenths: proteinTenths ?? this.proteinTenths,
     carbsTenths: carbsTenths ?? this.carbsTenths,
     fatTenths: fatTenths ?? this.fatTenths,
+    fiberTenths: fiberTenths.present ? fiberTenths.value : this.fiberTenths,
+    sugarTenths: sugarTenths.present ? sugarTenths.value : this.sugarTenths,
+    sodiumMg: sodiumMg.present ? sodiumMg.value : this.sodiumMg,
   );
   FoodLogRow copyWithCompanion(FoodLogsCompanion data) {
     return FoodLogRow(
@@ -9897,6 +10617,13 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
           ? data.carbsTenths.value
           : this.carbsTenths,
       fatTenths: data.fatTenths.present ? data.fatTenths.value : this.fatTenths,
+      fiberTenths: data.fiberTenths.present
+          ? data.fiberTenths.value
+          : this.fiberTenths,
+      sugarTenths: data.sugarTenths.present
+          ? data.sugarTenths.value
+          : this.sugarTenths,
+      sodiumMg: data.sodiumMg.present ? data.sodiumMg.value : this.sodiumMg,
     );
   }
 
@@ -9914,7 +10641,10 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
           ..write('kcal: $kcal, ')
           ..write('proteinTenths: $proteinTenths, ')
           ..write('carbsTenths: $carbsTenths, ')
-          ..write('fatTenths: $fatTenths')
+          ..write('fatTenths: $fatTenths, ')
+          ..write('fiberTenths: $fiberTenths, ')
+          ..write('sugarTenths: $sugarTenths, ')
+          ..write('sodiumMg: $sodiumMg')
           ..write(')'))
         .toString();
   }
@@ -9933,6 +10663,9 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
     proteinTenths,
     carbsTenths,
     fatTenths,
+    fiberTenths,
+    sugarTenths,
+    sodiumMg,
   );
   @override
   bool operator ==(Object other) =>
@@ -9949,7 +10682,10 @@ class FoodLogRow extends DataClass implements Insertable<FoodLogRow> {
           other.kcal == this.kcal &&
           other.proteinTenths == this.proteinTenths &&
           other.carbsTenths == this.carbsTenths &&
-          other.fatTenths == this.fatTenths);
+          other.fatTenths == this.fatTenths &&
+          other.fiberTenths == this.fiberTenths &&
+          other.sugarTenths == this.sugarTenths &&
+          other.sodiumMg == this.sodiumMg);
 }
 
 class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
@@ -9965,6 +10701,9 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
   final Value<int> proteinTenths;
   final Value<int> carbsTenths;
   final Value<int> fatTenths;
+  final Value<int?> fiberTenths;
+  final Value<int?> sugarTenths;
+  final Value<int?> sodiumMg;
   const FoodLogsCompanion({
     this.id = const Value.absent(),
     this.day = const Value.absent(),
@@ -9978,6 +10717,9 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
     this.proteinTenths = const Value.absent(),
     this.carbsTenths = const Value.absent(),
     this.fatTenths = const Value.absent(),
+    this.fiberTenths = const Value.absent(),
+    this.sugarTenths = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
   });
   FoodLogsCompanion.insert({
     this.id = const Value.absent(),
@@ -9992,6 +10734,9 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
     this.proteinTenths = const Value.absent(),
     this.carbsTenths = const Value.absent(),
     this.fatTenths = const Value.absent(),
+    this.fiberTenths = const Value.absent(),
+    this.sugarTenths = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
   }) : day = Value(day),
        meal = Value(meal),
        loggedAt = Value(loggedAt),
@@ -10010,6 +10755,9 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
     Expression<int>? proteinTenths,
     Expression<int>? carbsTenths,
     Expression<int>? fatTenths,
+    Expression<int>? fiberTenths,
+    Expression<int>? sugarTenths,
+    Expression<int>? sodiumMg,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -10024,6 +10772,9 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
       if (proteinTenths != null) 'protein_tenths': proteinTenths,
       if (carbsTenths != null) 'carbs_tenths': carbsTenths,
       if (fatTenths != null) 'fat_tenths': fatTenths,
+      if (fiberTenths != null) 'fiber_tenths': fiberTenths,
+      if (sugarTenths != null) 'sugar_tenths': sugarTenths,
+      if (sodiumMg != null) 'sodium_mg': sodiumMg,
     });
   }
 
@@ -10040,6 +10791,9 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
     Value<int>? proteinTenths,
     Value<int>? carbsTenths,
     Value<int>? fatTenths,
+    Value<int?>? fiberTenths,
+    Value<int?>? sugarTenths,
+    Value<int?>? sodiumMg,
   }) {
     return FoodLogsCompanion(
       id: id ?? this.id,
@@ -10054,6 +10808,9 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
       proteinTenths: proteinTenths ?? this.proteinTenths,
       carbsTenths: carbsTenths ?? this.carbsTenths,
       fatTenths: fatTenths ?? this.fatTenths,
+      fiberTenths: fiberTenths ?? this.fiberTenths,
+      sugarTenths: sugarTenths ?? this.sugarTenths,
+      sodiumMg: sodiumMg ?? this.sodiumMg,
     );
   }
 
@@ -10098,6 +10855,15 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
     if (fatTenths.present) {
       map['fat_tenths'] = Variable<int>(fatTenths.value);
     }
+    if (fiberTenths.present) {
+      map['fiber_tenths'] = Variable<int>(fiberTenths.value);
+    }
+    if (sugarTenths.present) {
+      map['sugar_tenths'] = Variable<int>(sugarTenths.value);
+    }
+    if (sodiumMg.present) {
+      map['sodium_mg'] = Variable<int>(sodiumMg.value);
+    }
     return map;
   }
 
@@ -10115,7 +10881,10 @@ class FoodLogsCompanion extends UpdateCompanion<FoodLogRow> {
           ..write('kcal: $kcal, ')
           ..write('proteinTenths: $proteinTenths, ')
           ..write('carbsTenths: $carbsTenths, ')
-          ..write('fatTenths: $fatTenths')
+          ..write('fatTenths: $fatTenths, ')
+          ..write('fiberTenths: $fiberTenths, ')
+          ..write('sugarTenths: $sugarTenths, ')
+          ..write('sodiumMg: $sodiumMg')
           ..write(')'))
         .toString();
   }
@@ -11383,6 +12152,28 @@ class $BikeRidesTable extends BikeRides
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _avgHeartRateMeta = const VerificationMeta(
+    'avgHeartRate',
+  );
+  @override
+  late final GeneratedColumn<int> avgHeartRate = GeneratedColumn<int>(
+    'avg_heart_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _maxHeartRateMeta = const VerificationMeta(
+    'maxHeartRate',
+  );
+  @override
+  late final GeneratedColumn<int> maxHeartRate = GeneratedColumn<int>(
+    'max_heart_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -11394,6 +12185,8 @@ class $BikeRidesTable extends BikeRides
     kcal,
     route,
     auto,
+    avgHeartRate,
+    maxHeartRate,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11479,6 +12272,24 @@ class $BikeRidesTable extends BikeRides
         auto.isAcceptableOrUnknown(data['auto']!, _autoMeta),
       );
     }
+    if (data.containsKey('avg_heart_rate')) {
+      context.handle(
+        _avgHeartRateMeta,
+        avgHeartRate.isAcceptableOrUnknown(
+          data['avg_heart_rate']!,
+          _avgHeartRateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('max_heart_rate')) {
+      context.handle(
+        _maxHeartRateMeta,
+        maxHeartRate.isAcceptableOrUnknown(
+          data['max_heart_rate']!,
+          _maxHeartRateMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -11524,6 +12335,14 @@ class $BikeRidesTable extends BikeRides
         DriftSqlType.bool,
         data['${effectivePrefix}auto'],
       )!,
+      avgHeartRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}avg_heart_rate'],
+      ),
+      maxHeartRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_heart_rate'],
+      ),
     );
   }
 
@@ -11554,6 +12373,10 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
   /// Logged by itself: noticed from the pedalling, or recorded in ExoMaps.
   /// Schema v26.
   final bool auto;
+
+  /// From a Bluetooth heart-rate strap, when one was connected. Schema v28.
+  final int? avgHeartRate;
+  final int? maxHeartRate;
   const BikeRideRow({
     required this.id,
     required this.startedAt,
@@ -11564,6 +12387,8 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
     required this.kcal,
     this.route,
     required this.auto,
+    this.avgHeartRate,
+    this.maxHeartRate,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11579,6 +12404,12 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
       map['route'] = Variable<String>(route);
     }
     map['auto'] = Variable<bool>(auto);
+    if (!nullToAbsent || avgHeartRate != null) {
+      map['avg_heart_rate'] = Variable<int>(avgHeartRate);
+    }
+    if (!nullToAbsent || maxHeartRate != null) {
+      map['max_heart_rate'] = Variable<int>(maxHeartRate);
+    }
     return map;
   }
 
@@ -11595,6 +12426,12 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
           ? const Value.absent()
           : Value(route),
       auto: Value(auto),
+      avgHeartRate: avgHeartRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(avgHeartRate),
+      maxHeartRate: maxHeartRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(maxHeartRate),
     );
   }
 
@@ -11613,6 +12450,8 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
       kcal: serializer.fromJson<int>(json['kcal']),
       route: serializer.fromJson<String?>(json['route']),
       auto: serializer.fromJson<bool>(json['auto']),
+      avgHeartRate: serializer.fromJson<int?>(json['avgHeartRate']),
+      maxHeartRate: serializer.fromJson<int?>(json['maxHeartRate']),
     );
   }
   @override
@@ -11628,6 +12467,8 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
       'kcal': serializer.toJson<int>(kcal),
       'route': serializer.toJson<String?>(route),
       'auto': serializer.toJson<bool>(auto),
+      'avgHeartRate': serializer.toJson<int?>(avgHeartRate),
+      'maxHeartRate': serializer.toJson<int?>(maxHeartRate),
     };
   }
 
@@ -11641,6 +12482,8 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
     int? kcal,
     Value<String?> route = const Value.absent(),
     bool? auto,
+    Value<int?> avgHeartRate = const Value.absent(),
+    Value<int?> maxHeartRate = const Value.absent(),
   }) => BikeRideRow(
     id: id ?? this.id,
     startedAt: startedAt ?? this.startedAt,
@@ -11651,6 +12494,8 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
     kcal: kcal ?? this.kcal,
     route: route.present ? route.value : this.route,
     auto: auto ?? this.auto,
+    avgHeartRate: avgHeartRate.present ? avgHeartRate.value : this.avgHeartRate,
+    maxHeartRate: maxHeartRate.present ? maxHeartRate.value : this.maxHeartRate,
   );
   BikeRideRow copyWithCompanion(BikeRidesCompanion data) {
     return BikeRideRow(
@@ -11669,6 +12514,12 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
       kcal: data.kcal.present ? data.kcal.value : this.kcal,
       route: data.route.present ? data.route.value : this.route,
       auto: data.auto.present ? data.auto.value : this.auto,
+      avgHeartRate: data.avgHeartRate.present
+          ? data.avgHeartRate.value
+          : this.avgHeartRate,
+      maxHeartRate: data.maxHeartRate.present
+          ? data.maxHeartRate.value
+          : this.maxHeartRate,
     );
   }
 
@@ -11683,7 +12534,9 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
           ..write('distanceMeters: $distanceMeters, ')
           ..write('kcal: $kcal, ')
           ..write('route: $route, ')
-          ..write('auto: $auto')
+          ..write('auto: $auto, ')
+          ..write('avgHeartRate: $avgHeartRate, ')
+          ..write('maxHeartRate: $maxHeartRate')
           ..write(')'))
         .toString();
   }
@@ -11699,6 +12552,8 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
     kcal,
     route,
     auto,
+    avgHeartRate,
+    maxHeartRate,
   );
   @override
   bool operator ==(Object other) =>
@@ -11712,7 +12567,9 @@ class BikeRideRow extends DataClass implements Insertable<BikeRideRow> {
           other.distanceMeters == this.distanceMeters &&
           other.kcal == this.kcal &&
           other.route == this.route &&
-          other.auto == this.auto);
+          other.auto == this.auto &&
+          other.avgHeartRate == this.avgHeartRate &&
+          other.maxHeartRate == this.maxHeartRate);
 }
 
 class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
@@ -11725,6 +12582,8 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
   final Value<int> kcal;
   final Value<String?> route;
   final Value<bool> auto;
+  final Value<int?> avgHeartRate;
+  final Value<int?> maxHeartRate;
   const BikeRidesCompanion({
     this.id = const Value.absent(),
     this.startedAt = const Value.absent(),
@@ -11735,6 +12594,8 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
     this.kcal = const Value.absent(),
     this.route = const Value.absent(),
     this.auto = const Value.absent(),
+    this.avgHeartRate = const Value.absent(),
+    this.maxHeartRate = const Value.absent(),
   });
   BikeRidesCompanion.insert({
     this.id = const Value.absent(),
@@ -11746,6 +12607,8 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
     required int kcal,
     this.route = const Value.absent(),
     this.auto = const Value.absent(),
+    this.avgHeartRate = const Value.absent(),
+    this.maxHeartRate = const Value.absent(),
   }) : startedAt = Value(startedAt),
        endedAt = Value(endedAt),
        movingSeconds = Value(movingSeconds),
@@ -11762,6 +12625,8 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
     Expression<int>? kcal,
     Expression<String>? route,
     Expression<bool>? auto,
+    Expression<int>? avgHeartRate,
+    Expression<int>? maxHeartRate,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -11773,6 +12638,8 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
       if (kcal != null) 'kcal': kcal,
       if (route != null) 'route': route,
       if (auto != null) 'auto': auto,
+      if (avgHeartRate != null) 'avg_heart_rate': avgHeartRate,
+      if (maxHeartRate != null) 'max_heart_rate': maxHeartRate,
     });
   }
 
@@ -11786,6 +12653,8 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
     Value<int>? kcal,
     Value<String?>? route,
     Value<bool>? auto,
+    Value<int?>? avgHeartRate,
+    Value<int?>? maxHeartRate,
   }) {
     return BikeRidesCompanion(
       id: id ?? this.id,
@@ -11797,6 +12666,8 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
       kcal: kcal ?? this.kcal,
       route: route ?? this.route,
       auto: auto ?? this.auto,
+      avgHeartRate: avgHeartRate ?? this.avgHeartRate,
+      maxHeartRate: maxHeartRate ?? this.maxHeartRate,
     );
   }
 
@@ -11830,6 +12701,12 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
     if (auto.present) {
       map['auto'] = Variable<bool>(auto.value);
     }
+    if (avgHeartRate.present) {
+      map['avg_heart_rate'] = Variable<int>(avgHeartRate.value);
+    }
+    if (maxHeartRate.present) {
+      map['max_heart_rate'] = Variable<int>(maxHeartRate.value);
+    }
     return map;
   }
 
@@ -11844,7 +12721,9 @@ class BikeRidesCompanion extends UpdateCompanion<BikeRideRow> {
           ..write('distanceMeters: $distanceMeters, ')
           ..write('kcal: $kcal, ')
           ..write('route: $route, ')
-          ..write('auto: $auto')
+          ..write('auto: $auto, ')
+          ..write('avgHeartRate: $avgHeartRate, ')
+          ..write('maxHeartRate: $maxHeartRate')
           ..write(')'))
         .toString();
   }
@@ -13717,6 +14596,39 @@ class $RepeatFoodsTable extends RepeatFoods
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _fiberTenthsMeta = const VerificationMeta(
+    'fiberTenths',
+  );
+  @override
+  late final GeneratedColumn<int> fiberTenths = GeneratedColumn<int>(
+    'fiber_tenths',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sugarTenthsMeta = const VerificationMeta(
+    'sugarTenths',
+  );
+  @override
+  late final GeneratedColumn<int> sugarTenths = GeneratedColumn<int>(
+    'sugar_tenths',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sodiumMgMeta = const VerificationMeta(
+    'sodiumMg',
+  );
+  @override
+  late final GeneratedColumn<int> sodiumMg = GeneratedColumn<int>(
+    'sodium_mg',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastDayMeta = const VerificationMeta(
     'lastDay',
   );
@@ -13753,6 +14665,9 @@ class $RepeatFoodsTable extends RepeatFoods
     proteinTenths,
     carbsTenths,
     fatTenths,
+    fiberTenths,
+    sugarTenths,
+    sodiumMg,
     lastDay,
     createdAt,
   ];
@@ -13841,6 +14756,30 @@ class $RepeatFoodsTable extends RepeatFoods
         fatTenths.isAcceptableOrUnknown(data['fat_tenths']!, _fatTenthsMeta),
       );
     }
+    if (data.containsKey('fiber_tenths')) {
+      context.handle(
+        _fiberTenthsMeta,
+        fiberTenths.isAcceptableOrUnknown(
+          data['fiber_tenths']!,
+          _fiberTenthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sugar_tenths')) {
+      context.handle(
+        _sugarTenthsMeta,
+        sugarTenths.isAcceptableOrUnknown(
+          data['sugar_tenths']!,
+          _sugarTenthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sodium_mg')) {
+      context.handle(
+        _sodiumMgMeta,
+        sodiumMg.isAcceptableOrUnknown(data['sodium_mg']!, _sodiumMgMeta),
+      );
+    }
     if (data.containsKey('last_day')) {
       context.handle(
         _lastDayMeta,
@@ -13908,6 +14847,18 @@ class $RepeatFoodsTable extends RepeatFoods
         DriftSqlType.int,
         data['${effectivePrefix}fat_tenths'],
       )!,
+      fiberTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fiber_tenths'],
+      ),
+      sugarTenths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sugar_tenths'],
+      ),
+      sodiumMg: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sodium_mg'],
+      ),
       lastDay: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}last_day'],
@@ -13943,6 +14894,12 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
   final int carbsTenths;
   final int fatTenths;
 
+  /// Fibre and sugar in tenths of a gram, salt as sodium in mg; null when
+  /// not known. Schema v28.
+  final int? fiberTenths;
+  final int? sugarTenths;
+  final int? sodiumMg;
+
   /// The last day (a `dayKey`) it was logged on — so it goes in once a day,
   /// and not again after being deleted that day.
   final String? lastDay;
@@ -13959,6 +14916,9 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
     required this.proteinTenths,
     required this.carbsTenths,
     required this.fatTenths,
+    this.fiberTenths,
+    this.sugarTenths,
+    this.sodiumMg,
     this.lastDay,
     required this.createdAt,
   });
@@ -13986,6 +14946,15 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
     map['protein_tenths'] = Variable<int>(proteinTenths);
     map['carbs_tenths'] = Variable<int>(carbsTenths);
     map['fat_tenths'] = Variable<int>(fatTenths);
+    if (!nullToAbsent || fiberTenths != null) {
+      map['fiber_tenths'] = Variable<int>(fiberTenths);
+    }
+    if (!nullToAbsent || sugarTenths != null) {
+      map['sugar_tenths'] = Variable<int>(sugarTenths);
+    }
+    if (!nullToAbsent || sodiumMg != null) {
+      map['sodium_mg'] = Variable<int>(sodiumMg);
+    }
     if (!nullToAbsent || lastDay != null) {
       map['last_day'] = Variable<String>(lastDay);
     }
@@ -14012,6 +14981,15 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
       proteinTenths: Value(proteinTenths),
       carbsTenths: Value(carbsTenths),
       fatTenths: Value(fatTenths),
+      fiberTenths: fiberTenths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fiberTenths),
+      sugarTenths: sugarTenths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sugarTenths),
+      sodiumMg: sodiumMg == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sodiumMg),
       lastDay: lastDay == null && nullToAbsent
           ? const Value.absent()
           : Value(lastDay),
@@ -14038,6 +15016,9 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
       proteinTenths: serializer.fromJson<int>(json['proteinTenths']),
       carbsTenths: serializer.fromJson<int>(json['carbsTenths']),
       fatTenths: serializer.fromJson<int>(json['fatTenths']),
+      fiberTenths: serializer.fromJson<int?>(json['fiberTenths']),
+      sugarTenths: serializer.fromJson<int?>(json['sugarTenths']),
+      sodiumMg: serializer.fromJson<int?>(json['sodiumMg']),
       lastDay: serializer.fromJson<String?>(json['lastDay']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -14059,6 +15040,9 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
       'proteinTenths': serializer.toJson<int>(proteinTenths),
       'carbsTenths': serializer.toJson<int>(carbsTenths),
       'fatTenths': serializer.toJson<int>(fatTenths),
+      'fiberTenths': serializer.toJson<int?>(fiberTenths),
+      'sugarTenths': serializer.toJson<int?>(sugarTenths),
+      'sodiumMg': serializer.toJson<int?>(sodiumMg),
       'lastDay': serializer.toJson<String?>(lastDay),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -14076,6 +15060,9 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
     int? proteinTenths,
     int? carbsTenths,
     int? fatTenths,
+    Value<int?> fiberTenths = const Value.absent(),
+    Value<int?> sugarTenths = const Value.absent(),
+    Value<int?> sodiumMg = const Value.absent(),
     Value<String?> lastDay = const Value.absent(),
     DateTime? createdAt,
   }) => RepeatFoodRow(
@@ -14092,6 +15079,9 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
     proteinTenths: proteinTenths ?? this.proteinTenths,
     carbsTenths: carbsTenths ?? this.carbsTenths,
     fatTenths: fatTenths ?? this.fatTenths,
+    fiberTenths: fiberTenths.present ? fiberTenths.value : this.fiberTenths,
+    sugarTenths: sugarTenths.present ? sugarTenths.value : this.sugarTenths,
+    sodiumMg: sodiumMg.present ? sodiumMg.value : this.sodiumMg,
     lastDay: lastDay.present ? lastDay.value : this.lastDay,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -14116,6 +15106,13 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
           ? data.carbsTenths.value
           : this.carbsTenths,
       fatTenths: data.fatTenths.present ? data.fatTenths.value : this.fatTenths,
+      fiberTenths: data.fiberTenths.present
+          ? data.fiberTenths.value
+          : this.fiberTenths,
+      sugarTenths: data.sugarTenths.present
+          ? data.sugarTenths.value
+          : this.sugarTenths,
+      sodiumMg: data.sodiumMg.present ? data.sodiumMg.value : this.sodiumMg,
       lastDay: data.lastDay.present ? data.lastDay.value : this.lastDay,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -14135,6 +15132,9 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
           ..write('proteinTenths: $proteinTenths, ')
           ..write('carbsTenths: $carbsTenths, ')
           ..write('fatTenths: $fatTenths, ')
+          ..write('fiberTenths: $fiberTenths, ')
+          ..write('sugarTenths: $sugarTenths, ')
+          ..write('sodiumMg: $sodiumMg, ')
           ..write('lastDay: $lastDay, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -14154,6 +15154,9 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
     proteinTenths,
     carbsTenths,
     fatTenths,
+    fiberTenths,
+    sugarTenths,
+    sodiumMg,
     lastDay,
     createdAt,
   );
@@ -14172,6 +15175,9 @@ class RepeatFoodRow extends DataClass implements Insertable<RepeatFoodRow> {
           other.proteinTenths == this.proteinTenths &&
           other.carbsTenths == this.carbsTenths &&
           other.fatTenths == this.fatTenths &&
+          other.fiberTenths == this.fiberTenths &&
+          other.sugarTenths == this.sugarTenths &&
+          other.sodiumMg == this.sodiumMg &&
           other.lastDay == this.lastDay &&
           other.createdAt == this.createdAt);
 }
@@ -14188,6 +15194,9 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
   final Value<int> proteinTenths;
   final Value<int> carbsTenths;
   final Value<int> fatTenths;
+  final Value<int?> fiberTenths;
+  final Value<int?> sugarTenths;
+  final Value<int?> sodiumMg;
   final Value<String?> lastDay;
   final Value<DateTime> createdAt;
   const RepeatFoodsCompanion({
@@ -14202,6 +15211,9 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
     this.proteinTenths = const Value.absent(),
     this.carbsTenths = const Value.absent(),
     this.fatTenths = const Value.absent(),
+    this.fiberTenths = const Value.absent(),
+    this.sugarTenths = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
     this.lastDay = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
@@ -14217,6 +15229,9 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
     this.proteinTenths = const Value.absent(),
     this.carbsTenths = const Value.absent(),
     this.fatTenths = const Value.absent(),
+    this.fiberTenths = const Value.absent(),
+    this.sugarTenths = const Value.absent(),
+    this.sodiumMg = const Value.absent(),
     this.lastDay = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
@@ -14234,6 +15249,9 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
     Expression<int>? proteinTenths,
     Expression<int>? carbsTenths,
     Expression<int>? fatTenths,
+    Expression<int>? fiberTenths,
+    Expression<int>? sugarTenths,
+    Expression<int>? sodiumMg,
     Expression<String>? lastDay,
     Expression<DateTime>? createdAt,
   }) {
@@ -14249,6 +15267,9 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
       if (proteinTenths != null) 'protein_tenths': proteinTenths,
       if (carbsTenths != null) 'carbs_tenths': carbsTenths,
       if (fatTenths != null) 'fat_tenths': fatTenths,
+      if (fiberTenths != null) 'fiber_tenths': fiberTenths,
+      if (sugarTenths != null) 'sugar_tenths': sugarTenths,
+      if (sodiumMg != null) 'sodium_mg': sodiumMg,
       if (lastDay != null) 'last_day': lastDay,
       if (createdAt != null) 'created_at': createdAt,
     });
@@ -14266,6 +15287,9 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
     Value<int>? proteinTenths,
     Value<int>? carbsTenths,
     Value<int>? fatTenths,
+    Value<int?>? fiberTenths,
+    Value<int?>? sugarTenths,
+    Value<int?>? sodiumMg,
     Value<String?>? lastDay,
     Value<DateTime>? createdAt,
   }) {
@@ -14281,6 +15305,9 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
       proteinTenths: proteinTenths ?? this.proteinTenths,
       carbsTenths: carbsTenths ?? this.carbsTenths,
       fatTenths: fatTenths ?? this.fatTenths,
+      fiberTenths: fiberTenths ?? this.fiberTenths,
+      sugarTenths: sugarTenths ?? this.sugarTenths,
+      sodiumMg: sodiumMg ?? this.sodiumMg,
       lastDay: lastDay ?? this.lastDay,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -14324,6 +15351,15 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
     if (fatTenths.present) {
       map['fat_tenths'] = Variable<int>(fatTenths.value);
     }
+    if (fiberTenths.present) {
+      map['fiber_tenths'] = Variable<int>(fiberTenths.value);
+    }
+    if (sugarTenths.present) {
+      map['sugar_tenths'] = Variable<int>(sugarTenths.value);
+    }
+    if (sodiumMg.present) {
+      map['sodium_mg'] = Variable<int>(sodiumMg.value);
+    }
     if (lastDay.present) {
       map['last_day'] = Variable<String>(lastDay.value);
     }
@@ -14347,8 +15383,968 @@ class RepeatFoodsCompanion extends UpdateCompanion<RepeatFoodRow> {
           ..write('proteinTenths: $proteinTenths, ')
           ..write('carbsTenths: $carbsTenths, ')
           ..write('fatTenths: $fatTenths, ')
+          ..write('fiberTenths: $fiberTenths, ')
+          ..write('sugarTenths: $sugarTenths, ')
+          ..write('sodiumMg: $sodiumMg, ')
           ..write('lastDay: $lastDay, ')
           ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FoodUnitsTable extends FoodUnits
+    with TableInfo<$FoodUnitsTable, FoodUnitRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FoodUnitsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _foodIdMeta = const VerificationMeta('foodId');
+  @override
+  late final GeneratedColumn<int> foodId = GeneratedColumn<int>(
+    'food_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES foods (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _servingsHundredthsMeta =
+      const VerificationMeta('servingsHundredths');
+  @override
+  late final GeneratedColumn<int> servingsHundredths = GeneratedColumn<int>(
+    'servings_hundredths',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, foodId, label, servingsHundredths];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'food_units';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FoodUnitRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('food_id')) {
+      context.handle(
+        _foodIdMeta,
+        foodId.isAcceptableOrUnknown(data['food_id']!, _foodIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_foodIdMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('servings_hundredths')) {
+      context.handle(
+        _servingsHundredthsMeta,
+        servingsHundredths.isAcceptableOrUnknown(
+          data['servings_hundredths']!,
+          _servingsHundredthsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_servingsHundredthsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FoodUnitRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FoodUnitRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      foodId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}food_id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      servingsHundredths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}servings_hundredths'],
+      )!,
+    );
+  }
+
+  @override
+  $FoodUnitsTable createAlias(String alias) {
+    return $FoodUnitsTable(attachedDatabase, alias);
+  }
+}
+
+class FoodUnitRow extends DataClass implements Insertable<FoodUnitRow> {
+  final int id;
+  final int foodId;
+  final String label;
+
+  /// How many of the food's servings one of these is, in hundredths.
+  final int servingsHundredths;
+  const FoodUnitRow({
+    required this.id,
+    required this.foodId,
+    required this.label,
+    required this.servingsHundredths,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['food_id'] = Variable<int>(foodId);
+    map['label'] = Variable<String>(label);
+    map['servings_hundredths'] = Variable<int>(servingsHundredths);
+    return map;
+  }
+
+  FoodUnitsCompanion toCompanion(bool nullToAbsent) {
+    return FoodUnitsCompanion(
+      id: Value(id),
+      foodId: Value(foodId),
+      label: Value(label),
+      servingsHundredths: Value(servingsHundredths),
+    );
+  }
+
+  factory FoodUnitRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FoodUnitRow(
+      id: serializer.fromJson<int>(json['id']),
+      foodId: serializer.fromJson<int>(json['foodId']),
+      label: serializer.fromJson<String>(json['label']),
+      servingsHundredths: serializer.fromJson<int>(json['servingsHundredths']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'foodId': serializer.toJson<int>(foodId),
+      'label': serializer.toJson<String>(label),
+      'servingsHundredths': serializer.toJson<int>(servingsHundredths),
+    };
+  }
+
+  FoodUnitRow copyWith({
+    int? id,
+    int? foodId,
+    String? label,
+    int? servingsHundredths,
+  }) => FoodUnitRow(
+    id: id ?? this.id,
+    foodId: foodId ?? this.foodId,
+    label: label ?? this.label,
+    servingsHundredths: servingsHundredths ?? this.servingsHundredths,
+  );
+  FoodUnitRow copyWithCompanion(FoodUnitsCompanion data) {
+    return FoodUnitRow(
+      id: data.id.present ? data.id.value : this.id,
+      foodId: data.foodId.present ? data.foodId.value : this.foodId,
+      label: data.label.present ? data.label.value : this.label,
+      servingsHundredths: data.servingsHundredths.present
+          ? data.servingsHundredths.value
+          : this.servingsHundredths,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodUnitRow(')
+          ..write('id: $id, ')
+          ..write('foodId: $foodId, ')
+          ..write('label: $label, ')
+          ..write('servingsHundredths: $servingsHundredths')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, foodId, label, servingsHundredths);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FoodUnitRow &&
+          other.id == this.id &&
+          other.foodId == this.foodId &&
+          other.label == this.label &&
+          other.servingsHundredths == this.servingsHundredths);
+}
+
+class FoodUnitsCompanion extends UpdateCompanion<FoodUnitRow> {
+  final Value<int> id;
+  final Value<int> foodId;
+  final Value<String> label;
+  final Value<int> servingsHundredths;
+  const FoodUnitsCompanion({
+    this.id = const Value.absent(),
+    this.foodId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.servingsHundredths = const Value.absent(),
+  });
+  FoodUnitsCompanion.insert({
+    this.id = const Value.absent(),
+    required int foodId,
+    required String label,
+    required int servingsHundredths,
+  }) : foodId = Value(foodId),
+       label = Value(label),
+       servingsHundredths = Value(servingsHundredths);
+  static Insertable<FoodUnitRow> custom({
+    Expression<int>? id,
+    Expression<int>? foodId,
+    Expression<String>? label,
+    Expression<int>? servingsHundredths,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (foodId != null) 'food_id': foodId,
+      if (label != null) 'label': label,
+      if (servingsHundredths != null) 'servings_hundredths': servingsHundredths,
+    });
+  }
+
+  FoodUnitsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? foodId,
+    Value<String>? label,
+    Value<int>? servingsHundredths,
+  }) {
+    return FoodUnitsCompanion(
+      id: id ?? this.id,
+      foodId: foodId ?? this.foodId,
+      label: label ?? this.label,
+      servingsHundredths: servingsHundredths ?? this.servingsHundredths,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (foodId.present) {
+      map['food_id'] = Variable<int>(foodId.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (servingsHundredths.present) {
+      map['servings_hundredths'] = Variable<int>(servingsHundredths.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FoodUnitsCompanion(')
+          ..write('id: $id, ')
+          ..write('foodId: $foodId, ')
+          ..write('label: $label, ')
+          ..write('servingsHundredths: $servingsHundredths')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaylistsTable extends Playlists
+    with TableInfo<$PlaylistsTable, PlaylistRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaylistsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 60,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'playlists';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaylistRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlaylistRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaylistRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaylistsTable createAlias(String alias) {
+    return $PlaylistsTable(attachedDatabase, alias);
+  }
+}
+
+class PlaylistRow extends DataClass implements Insertable<PlaylistRow> {
+  final int id;
+  final String name;
+  final DateTime createdAt;
+  const PlaylistRow({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PlaylistsCompanion toCompanion(bool nullToAbsent) {
+    return PlaylistsCompanion(
+      id: Value(id),
+      name: Value(name),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PlaylistRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaylistRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PlaylistRow copyWith({int? id, String? name, DateTime? createdAt}) =>
+      PlaylistRow(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  PlaylistRow copyWithCompanion(PlaylistsCompanion data) {
+    return PlaylistRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaylistRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt);
+}
+
+class PlaylistsCompanion extends UpdateCompanion<PlaylistRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<DateTime> createdAt;
+  const PlaylistsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  PlaylistsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.createdAt = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<PlaylistRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  PlaylistsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<DateTime>? createdAt,
+  }) {
+    return PlaylistsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaylistSongsTable extends PlaylistSongs
+    with TableInfo<$PlaylistSongsTable, PlaylistSongRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaylistSongsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _playlistIdMeta = const VerificationMeta(
+    'playlistId',
+  );
+  @override
+  late final GeneratedColumn<int> playlistId = GeneratedColumn<int>(
+    'playlist_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES playlists (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _uriMeta = const VerificationMeta('uri');
+  @override
+  late final GeneratedColumn<String> uri = GeneratedColumn<String>(
+    'uri',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _artistMeta = const VerificationMeta('artist');
+  @override
+  late final GeneratedColumn<String> artist = GeneratedColumn<String>(
+    'artist',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortMeta = const VerificationMeta('sort');
+  @override
+  late final GeneratedColumn<int> sort = GeneratedColumn<int>(
+    'sort',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    playlistId,
+    uri,
+    title,
+    artist,
+    sort,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'playlist_songs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaylistSongRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('playlist_id')) {
+      context.handle(
+        _playlistIdMeta,
+        playlistId.isAcceptableOrUnknown(data['playlist_id']!, _playlistIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_playlistIdMeta);
+    }
+    if (data.containsKey('uri')) {
+      context.handle(
+        _uriMeta,
+        uri.isAcceptableOrUnknown(data['uri']!, _uriMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uriMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('artist')) {
+      context.handle(
+        _artistMeta,
+        artist.isAcceptableOrUnknown(data['artist']!, _artistMeta),
+      );
+    }
+    if (data.containsKey('sort')) {
+      context.handle(
+        _sortMeta,
+        sort.isAcceptableOrUnknown(data['sort']!, _sortMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlaylistSongRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaylistSongRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      playlistId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}playlist_id'],
+      )!,
+      uri: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uri'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      artist: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artist'],
+      ),
+      sort: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaylistSongsTable createAlias(String alias) {
+    return $PlaylistSongsTable(attachedDatabase, alias);
+  }
+}
+
+class PlaylistSongRow extends DataClass implements Insertable<PlaylistSongRow> {
+  final int id;
+  final int playlistId;
+  final String uri;
+  final String title;
+  final String? artist;
+  final int sort;
+  const PlaylistSongRow({
+    required this.id,
+    required this.playlistId,
+    required this.uri,
+    required this.title,
+    this.artist,
+    required this.sort,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['playlist_id'] = Variable<int>(playlistId);
+    map['uri'] = Variable<String>(uri);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || artist != null) {
+      map['artist'] = Variable<String>(artist);
+    }
+    map['sort'] = Variable<int>(sort);
+    return map;
+  }
+
+  PlaylistSongsCompanion toCompanion(bool nullToAbsent) {
+    return PlaylistSongsCompanion(
+      id: Value(id),
+      playlistId: Value(playlistId),
+      uri: Value(uri),
+      title: Value(title),
+      artist: artist == null && nullToAbsent
+          ? const Value.absent()
+          : Value(artist),
+      sort: Value(sort),
+    );
+  }
+
+  factory PlaylistSongRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaylistSongRow(
+      id: serializer.fromJson<int>(json['id']),
+      playlistId: serializer.fromJson<int>(json['playlistId']),
+      uri: serializer.fromJson<String>(json['uri']),
+      title: serializer.fromJson<String>(json['title']),
+      artist: serializer.fromJson<String?>(json['artist']),
+      sort: serializer.fromJson<int>(json['sort']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'playlistId': serializer.toJson<int>(playlistId),
+      'uri': serializer.toJson<String>(uri),
+      'title': serializer.toJson<String>(title),
+      'artist': serializer.toJson<String?>(artist),
+      'sort': serializer.toJson<int>(sort),
+    };
+  }
+
+  PlaylistSongRow copyWith({
+    int? id,
+    int? playlistId,
+    String? uri,
+    String? title,
+    Value<String?> artist = const Value.absent(),
+    int? sort,
+  }) => PlaylistSongRow(
+    id: id ?? this.id,
+    playlistId: playlistId ?? this.playlistId,
+    uri: uri ?? this.uri,
+    title: title ?? this.title,
+    artist: artist.present ? artist.value : this.artist,
+    sort: sort ?? this.sort,
+  );
+  PlaylistSongRow copyWithCompanion(PlaylistSongsCompanion data) {
+    return PlaylistSongRow(
+      id: data.id.present ? data.id.value : this.id,
+      playlistId: data.playlistId.present
+          ? data.playlistId.value
+          : this.playlistId,
+      uri: data.uri.present ? data.uri.value : this.uri,
+      title: data.title.present ? data.title.value : this.title,
+      artist: data.artist.present ? data.artist.value : this.artist,
+      sort: data.sort.present ? data.sort.value : this.sort,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistSongRow(')
+          ..write('id: $id, ')
+          ..write('playlistId: $playlistId, ')
+          ..write('uri: $uri, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('sort: $sort')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, playlistId, uri, title, artist, sort);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaylistSongRow &&
+          other.id == this.id &&
+          other.playlistId == this.playlistId &&
+          other.uri == this.uri &&
+          other.title == this.title &&
+          other.artist == this.artist &&
+          other.sort == this.sort);
+}
+
+class PlaylistSongsCompanion extends UpdateCompanion<PlaylistSongRow> {
+  final Value<int> id;
+  final Value<int> playlistId;
+  final Value<String> uri;
+  final Value<String> title;
+  final Value<String?> artist;
+  final Value<int> sort;
+  const PlaylistSongsCompanion({
+    this.id = const Value.absent(),
+    this.playlistId = const Value.absent(),
+    this.uri = const Value.absent(),
+    this.title = const Value.absent(),
+    this.artist = const Value.absent(),
+    this.sort = const Value.absent(),
+  });
+  PlaylistSongsCompanion.insert({
+    this.id = const Value.absent(),
+    required int playlistId,
+    required String uri,
+    required String title,
+    this.artist = const Value.absent(),
+    required int sort,
+  }) : playlistId = Value(playlistId),
+       uri = Value(uri),
+       title = Value(title),
+       sort = Value(sort);
+  static Insertable<PlaylistSongRow> custom({
+    Expression<int>? id,
+    Expression<int>? playlistId,
+    Expression<String>? uri,
+    Expression<String>? title,
+    Expression<String>? artist,
+    Expression<int>? sort,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (playlistId != null) 'playlist_id': playlistId,
+      if (uri != null) 'uri': uri,
+      if (title != null) 'title': title,
+      if (artist != null) 'artist': artist,
+      if (sort != null) 'sort': sort,
+    });
+  }
+
+  PlaylistSongsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? playlistId,
+    Value<String>? uri,
+    Value<String>? title,
+    Value<String?>? artist,
+    Value<int>? sort,
+  }) {
+    return PlaylistSongsCompanion(
+      id: id ?? this.id,
+      playlistId: playlistId ?? this.playlistId,
+      uri: uri ?? this.uri,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      sort: sort ?? this.sort,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (playlistId.present) {
+      map['playlist_id'] = Variable<int>(playlistId.value);
+    }
+    if (uri.present) {
+      map['uri'] = Variable<String>(uri.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (artist.present) {
+      map['artist'] = Variable<String>(artist.value);
+    }
+    if (sort.present) {
+      map['sort'] = Variable<int>(sort.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistSongsCompanion(')
+          ..write('id: $id, ')
+          ..write('playlistId: $playlistId, ')
+          ..write('uri: $uri, ')
+          ..write('title: $title, ')
+          ..write('artist: $artist, ')
+          ..write('sort: $sort')
           ..write(')'))
         .toString();
   }
@@ -14387,6 +16383,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TripsTable trips = $TripsTable(this);
   late final $FastsTable fasts = $FastsTable(this);
   late final $RepeatFoodsTable repeatFoods = $RepeatFoodsTable(this);
+  late final $FoodUnitsTable foodUnits = $FoodUnitsTable(this);
+  late final $PlaylistsTable playlists = $PlaylistsTable(this);
+  late final $PlaylistSongsTable playlistSongs = $PlaylistSongsTable(this);
   late final Index routineExercisesRoutine = Index(
     'routine_exercises_routine',
     'CREATE INDEX routine_exercises_routine ON routine_exercises (routine_id)',
@@ -14451,6 +16450,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'fasts_time',
     'CREATE INDEX fasts_time ON fasts (started_at)',
   );
+  late final Index foodUnitsFood = Index(
+    'food_units_food',
+    'CREATE INDEX food_units_food ON food_units (food_id)',
+  );
+  late final Index playlistSongsList = Index(
+    'playlist_songs_list',
+    'CREATE INDEX playlist_songs_list ON playlist_songs (playlist_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -14482,6 +16489,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     trips,
     fasts,
     repeatFoods,
+    foodUnits,
+    playlists,
+    playlistSongs,
     routineExercisesRoutine,
     workoutsEndedStarted,
     workoutExercisesWorkout,
@@ -14498,6 +16508,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     momentsTime,
     tripsTime,
     fastsTime,
+    foodUnitsFood,
+    playlistSongsList,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -14571,6 +16583,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       ),
       result: [TableUpdate('repeat_foods', kind: UpdateKind.update)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'foods',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('food_units', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'playlists',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('playlist_songs', kind: UpdateKind.delete)],
+    ),
   ]);
 }
 
@@ -14635,6 +16661,12 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<DateTime?> fastStartedAt,
       Value<int> fastHours,
       Value<bool> voiceCues,
+      Value<String?> sleepPending,
+      Value<String> energyUnit,
+      Value<int?> photoReminderMinute,
+      Value<String?> heartRateDevice,
+      Value<String?> heartRateName,
+      Value<String?> musicSound,
       Value<String?> musicTracks,
       Value<bool> conectrAi,
       Value<String> aiAnswers,
@@ -14702,6 +16734,12 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<DateTime?> fastStartedAt,
       Value<int> fastHours,
       Value<bool> voiceCues,
+      Value<String?> sleepPending,
+      Value<String> energyUnit,
+      Value<int?> photoReminderMinute,
+      Value<String?> heartRateDevice,
+      Value<String?> heartRateName,
+      Value<String?> musicSound,
       Value<String?> musicTracks,
       Value<bool> conectrAi,
       Value<String> aiAnswers,
@@ -15015,6 +17053,36 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<bool> get voiceCues => $composableBuilder(
     column: $table.voiceCues,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sleepPending => $composableBuilder(
+    column: $table.sleepPending,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get energyUnit => $composableBuilder(
+    column: $table.energyUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get photoReminderMinute => $composableBuilder(
+    column: $table.photoReminderMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get heartRateDevice => $composableBuilder(
+    column: $table.heartRateDevice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get heartRateName => $composableBuilder(
+    column: $table.heartRateName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get musicSound => $composableBuilder(
+    column: $table.musicSound,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15348,6 +17416,36 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sleepPending => $composableBuilder(
+    column: $table.sleepPending,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get energyUnit => $composableBuilder(
+    column: $table.energyUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get photoReminderMinute => $composableBuilder(
+    column: $table.photoReminderMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get heartRateDevice => $composableBuilder(
+    column: $table.heartRateDevice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get heartRateName => $composableBuilder(
+    column: $table.heartRateName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get musicSound => $composableBuilder(
+    column: $table.musicSound,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get musicTracks => $composableBuilder(
     column: $table.musicTracks,
     builder: (column) => ColumnOrderings(column),
@@ -15647,6 +17745,36 @@ class $$SettingsTableAnnotationComposer
   GeneratedColumn<bool> get voiceCues =>
       $composableBuilder(column: $table.voiceCues, builder: (column) => column);
 
+  GeneratedColumn<String> get sleepPending => $composableBuilder(
+    column: $table.sleepPending,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get energyUnit => $composableBuilder(
+    column: $table.energyUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get photoReminderMinute => $composableBuilder(
+    column: $table.photoReminderMinute,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get heartRateDevice => $composableBuilder(
+    column: $table.heartRateDevice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get heartRateName => $composableBuilder(
+    column: $table.heartRateName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get musicSound => $composableBuilder(
+    column: $table.musicSound,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get musicTracks => $composableBuilder(
     column: $table.musicTracks,
     builder: (column) => column,
@@ -15759,6 +17887,12 @@ class $$SettingsTableTableManager
                 Value<DateTime?> fastStartedAt = const Value.absent(),
                 Value<int> fastHours = const Value.absent(),
                 Value<bool> voiceCues = const Value.absent(),
+                Value<String?> sleepPending = const Value.absent(),
+                Value<String> energyUnit = const Value.absent(),
+                Value<int?> photoReminderMinute = const Value.absent(),
+                Value<String?> heartRateDevice = const Value.absent(),
+                Value<String?> heartRateName = const Value.absent(),
+                Value<String?> musicSound = const Value.absent(),
                 Value<String?> musicTracks = const Value.absent(),
                 Value<bool> conectrAi = const Value.absent(),
                 Value<String> aiAnswers = const Value.absent(),
@@ -15824,6 +17958,12 @@ class $$SettingsTableTableManager
                 fastStartedAt: fastStartedAt,
                 fastHours: fastHours,
                 voiceCues: voiceCues,
+                sleepPending: sleepPending,
+                energyUnit: energyUnit,
+                photoReminderMinute: photoReminderMinute,
+                heartRateDevice: heartRateDevice,
+                heartRateName: heartRateName,
+                musicSound: musicSound,
                 musicTracks: musicTracks,
                 conectrAi: conectrAi,
                 aiAnswers: aiAnswers,
@@ -15891,6 +18031,12 @@ class $$SettingsTableTableManager
                 Value<DateTime?> fastStartedAt = const Value.absent(),
                 Value<int> fastHours = const Value.absent(),
                 Value<bool> voiceCues = const Value.absent(),
+                Value<String?> sleepPending = const Value.absent(),
+                Value<String> energyUnit = const Value.absent(),
+                Value<int?> photoReminderMinute = const Value.absent(),
+                Value<String?> heartRateDevice = const Value.absent(),
+                Value<String?> heartRateName = const Value.absent(),
+                Value<String?> musicSound = const Value.absent(),
                 Value<String?> musicTracks = const Value.absent(),
                 Value<bool> conectrAi = const Value.absent(),
                 Value<String> aiAnswers = const Value.absent(),
@@ -15956,6 +18102,12 @@ class $$SettingsTableTableManager
                 fastStartedAt: fastStartedAt,
                 fastHours: fastHours,
                 voiceCues: voiceCues,
+                sleepPending: sleepPending,
+                energyUnit: energyUnit,
+                photoReminderMinute: photoReminderMinute,
+                heartRateDevice: heartRateDevice,
+                heartRateName: heartRateName,
+                musicSound: musicSound,
                 musicTracks: musicTracks,
                 conectrAi: conectrAi,
                 aiAnswers: aiAnswers,
@@ -18365,6 +20517,8 @@ typedef $$WorkoutsTableCreateCompanionBuilder =
       Value<String?> notes,
       Value<bool> inSetup,
       Value<int?> programDayId,
+      Value<int?> avgHeartRate,
+      Value<int?> maxHeartRate,
     });
 typedef $$WorkoutsTableUpdateCompanionBuilder =
     WorkoutsCompanion Function({
@@ -18376,6 +20530,8 @@ typedef $$WorkoutsTableUpdateCompanionBuilder =
       Value<String?> notes,
       Value<bool> inSetup,
       Value<int?> programDayId,
+      Value<int?> avgHeartRate,
+      Value<int?> maxHeartRate,
     });
 
 final class $$WorkoutsTableReferences
@@ -18497,6 +20653,16 @@ class $$WorkoutsTableFilterComposer
 
   ColumnFilters<bool> get inSetup => $composableBuilder(
     column: $table.inSetup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get avgHeartRate => $composableBuilder(
+    column: $table.avgHeartRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxHeartRate => $composableBuilder(
+    column: $table.maxHeartRate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18636,6 +20802,16 @@ class $$WorkoutsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get avgHeartRate => $composableBuilder(
+    column: $table.avgHeartRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxHeartRate => $composableBuilder(
+    column: $table.maxHeartRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RoutinesTableOrderingComposer get routineId {
     final $$RoutinesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -18709,6 +20885,16 @@ class $$WorkoutsTableAnnotationComposer
 
   GeneratedColumn<bool> get inSetup =>
       $composableBuilder(column: $table.inSetup, builder: (column) => column);
+
+  GeneratedColumn<int> get avgHeartRate => $composableBuilder(
+    column: $table.avgHeartRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxHeartRate => $composableBuilder(
+    column: $table.maxHeartRate,
+    builder: (column) => column,
+  );
 
   $$RoutinesTableAnnotationComposer get routineId {
     final $$RoutinesTableAnnotationComposer composer = $composerBuilder(
@@ -18848,6 +21034,8 @@ class $$WorkoutsTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<bool> inSetup = const Value.absent(),
                 Value<int?> programDayId = const Value.absent(),
+                Value<int?> avgHeartRate = const Value.absent(),
+                Value<int?> maxHeartRate = const Value.absent(),
               }) => WorkoutsCompanion(
                 id: id,
                 routineId: routineId,
@@ -18857,6 +21045,8 @@ class $$WorkoutsTableTableManager
                 notes: notes,
                 inSetup: inSetup,
                 programDayId: programDayId,
+                avgHeartRate: avgHeartRate,
+                maxHeartRate: maxHeartRate,
               ),
           createCompanionCallback:
               ({
@@ -18868,6 +21058,8 @@ class $$WorkoutsTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<bool> inSetup = const Value.absent(),
                 Value<int?> programDayId = const Value.absent(),
+                Value<int?> avgHeartRate = const Value.absent(),
+                Value<int?> maxHeartRate = const Value.absent(),
               }) => WorkoutsCompanion.insert(
                 id: id,
                 routineId: routineId,
@@ -18877,6 +21069,8 @@ class $$WorkoutsTableTableManager
                 notes: notes,
                 inSetup: inSetup,
                 programDayId: programDayId,
+                avgHeartRate: avgHeartRate,
+                maxHeartRate: maxHeartRate,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -20939,6 +23133,9 @@ typedef $$FoodsTableCreateCompanionBuilder =
       Value<int> fatTenths,
       Value<DateTime> createdAt,
       Value<String?> barcode,
+      Value<int?> fiberTenths,
+      Value<int?> sugarTenths,
+      Value<int?> sodiumMg,
     });
 typedef $$FoodsTableUpdateCompanionBuilder =
     FoodsCompanion Function({
@@ -20951,6 +23148,9 @@ typedef $$FoodsTableUpdateCompanionBuilder =
       Value<int> fatTenths,
       Value<DateTime> createdAt,
       Value<String?> barcode,
+      Value<int?> fiberTenths,
+      Value<int?> sugarTenths,
+      Value<int?> sodiumMg,
     });
 
 final class $$FoodsTableReferences
@@ -20988,6 +23188,24 @@ final class $$FoodsTableReferences
     ).filter((f) => f.foodId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_repeatFoodsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$FoodUnitsTable, List<FoodUnitRow>>
+  _foodUnitsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.foodUnits,
+    aliasName: $_aliasNameGenerator(db.foods.id, db.foodUnits.foodId),
+  );
+
+  $$FoodUnitsTableProcessedTableManager get foodUnitsRefs {
+    final manager = $$FoodUnitsTableTableManager(
+      $_db,
+      $_db.foodUnits,
+    ).filter((f) => f.foodId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_foodUnitsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -21047,6 +23265,21 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> foodLogsRefs(
     Expression<bool> Function($$FoodLogsTableFilterComposer f) f,
   ) {
@@ -21088,6 +23321,31 @@ class $$FoodsTableFilterComposer extends Composer<_$AppDatabase, $FoodsTable> {
           }) => $$RepeatFoodsTableFilterComposer(
             $db: $db,
             $table: $db.repeatFoods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> foodUnitsRefs(
+    Expression<bool> Function($$FoodUnitsTableFilterComposer f) f,
+  ) {
+    final $$FoodUnitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.foodUnits,
+      getReferencedColumn: (t) => t.foodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodUnitsTableFilterComposer(
+            $db: $db,
+            $table: $db.foodUnits,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -21151,6 +23409,21 @@ class $$FoodsTableOrderingComposer
     column: $table.barcode,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FoodsTableAnnotationComposer
@@ -21194,6 +23467,19 @@ class $$FoodsTableAnnotationComposer
 
   GeneratedColumn<String> get barcode =>
       $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sodiumMg =>
+      $composableBuilder(column: $table.sodiumMg, builder: (column) => column);
 
   Expression<T> foodLogsRefs<T extends Object>(
     Expression<T> Function($$FoodLogsTableAnnotationComposer a) f,
@@ -21244,6 +23530,31 @@ class $$FoodsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> foodUnitsRefs<T extends Object>(
+    Expression<T> Function($$FoodUnitsTableAnnotationComposer a) f,
+  ) {
+    final $$FoodUnitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.foodUnits,
+      getReferencedColumn: (t) => t.foodId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodUnitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foodUnits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FoodsTableTableManager
@@ -21259,7 +23570,11 @@ class $$FoodsTableTableManager
           $$FoodsTableUpdateCompanionBuilder,
           (FoodRow, $$FoodsTableReferences),
           FoodRow,
-          PrefetchHooks Function({bool foodLogsRefs, bool repeatFoodsRefs})
+          PrefetchHooks Function({
+            bool foodLogsRefs,
+            bool repeatFoodsRefs,
+            bool foodUnitsRefs,
+          })
         > {
   $$FoodsTableTableManager(_$AppDatabase db, $FoodsTable table)
     : super(
@@ -21283,6 +23598,9 @@ class $$FoodsTableTableManager
                 Value<int> fatTenths = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> barcode = const Value.absent(),
+                Value<int?> fiberTenths = const Value.absent(),
+                Value<int?> sugarTenths = const Value.absent(),
+                Value<int?> sodiumMg = const Value.absent(),
               }) => FoodsCompanion(
                 id: id,
                 name: name,
@@ -21293,6 +23611,9 @@ class $$FoodsTableTableManager
                 fatTenths: fatTenths,
                 createdAt: createdAt,
                 barcode: barcode,
+                fiberTenths: fiberTenths,
+                sugarTenths: sugarTenths,
+                sodiumMg: sodiumMg,
               ),
           createCompanionCallback:
               ({
@@ -21305,6 +23626,9 @@ class $$FoodsTableTableManager
                 Value<int> fatTenths = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> barcode = const Value.absent(),
+                Value<int?> fiberTenths = const Value.absent(),
+                Value<int?> sugarTenths = const Value.absent(),
+                Value<int?> sodiumMg = const Value.absent(),
               }) => FoodsCompanion.insert(
                 id: id,
                 name: name,
@@ -21315,6 +23639,9 @@ class $$FoodsTableTableManager
                 fatTenths: fatTenths,
                 createdAt: createdAt,
                 barcode: barcode,
+                fiberTenths: fiberTenths,
+                sugarTenths: sugarTenths,
+                sodiumMg: sodiumMg,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -21323,12 +23650,17 @@ class $$FoodsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({foodLogsRefs = false, repeatFoodsRefs = false}) {
+              ({
+                foodLogsRefs = false,
+                repeatFoodsRefs = false,
+                foodUnitsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (foodLogsRefs) db.foodLogs,
                     if (repeatFoodsRefs) db.repeatFoods,
+                    if (foodUnitsRefs) db.foodUnits,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -21375,6 +23707,27 @@ class $$FoodsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (foodUnitsRefs)
+                        await $_getPrefetchedData<
+                          FoodRow,
+                          $FoodsTable,
+                          FoodUnitRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FoodsTableReferences
+                              ._foodUnitsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FoodsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).foodUnitsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.foodId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -21395,7 +23748,11 @@ typedef $$FoodsTableProcessedTableManager =
       $$FoodsTableUpdateCompanionBuilder,
       (FoodRow, $$FoodsTableReferences),
       FoodRow,
-      PrefetchHooks Function({bool foodLogsRefs, bool repeatFoodsRefs})
+      PrefetchHooks Function({
+        bool foodLogsRefs,
+        bool repeatFoodsRefs,
+        bool foodUnitsRefs,
+      })
     >;
 typedef $$FoodLogsTableCreateCompanionBuilder =
     FoodLogsCompanion Function({
@@ -21411,6 +23768,9 @@ typedef $$FoodLogsTableCreateCompanionBuilder =
       Value<int> proteinTenths,
       Value<int> carbsTenths,
       Value<int> fatTenths,
+      Value<int?> fiberTenths,
+      Value<int?> sugarTenths,
+      Value<int?> sodiumMg,
     });
 typedef $$FoodLogsTableUpdateCompanionBuilder =
     FoodLogsCompanion Function({
@@ -21426,6 +23786,9 @@ typedef $$FoodLogsTableUpdateCompanionBuilder =
       Value<int> proteinTenths,
       Value<int> carbsTenths,
       Value<int> fatTenths,
+      Value<int?> fiberTenths,
+      Value<int?> sugarTenths,
+      Value<int?> sodiumMg,
     });
 
 final class $$FoodLogsTableReferences
@@ -21513,6 +23876,21 @@ class $$FoodLogsTableFilterComposer
 
   ColumnFilters<int> get fatTenths => $composableBuilder(
     column: $table.fatTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21604,6 +23982,21 @@ class $$FoodLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FoodsTableOrderingComposer get foodId {
     final $$FoodsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -21678,6 +24071,19 @@ class $$FoodLogsTableAnnotationComposer
   GeneratedColumn<int> get fatTenths =>
       $composableBuilder(column: $table.fatTenths, builder: (column) => column);
 
+  GeneratedColumn<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sodiumMg =>
+      $composableBuilder(column: $table.sodiumMg, builder: (column) => column);
+
   $$FoodsTableAnnotationComposer get foodId {
     final $$FoodsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -21742,6 +24148,9 @@ class $$FoodLogsTableTableManager
                 Value<int> proteinTenths = const Value.absent(),
                 Value<int> carbsTenths = const Value.absent(),
                 Value<int> fatTenths = const Value.absent(),
+                Value<int?> fiberTenths = const Value.absent(),
+                Value<int?> sugarTenths = const Value.absent(),
+                Value<int?> sodiumMg = const Value.absent(),
               }) => FoodLogsCompanion(
                 id: id,
                 day: day,
@@ -21755,6 +24164,9 @@ class $$FoodLogsTableTableManager
                 proteinTenths: proteinTenths,
                 carbsTenths: carbsTenths,
                 fatTenths: fatTenths,
+                fiberTenths: fiberTenths,
+                sugarTenths: sugarTenths,
+                sodiumMg: sodiumMg,
               ),
           createCompanionCallback:
               ({
@@ -21770,6 +24182,9 @@ class $$FoodLogsTableTableManager
                 Value<int> proteinTenths = const Value.absent(),
                 Value<int> carbsTenths = const Value.absent(),
                 Value<int> fatTenths = const Value.absent(),
+                Value<int?> fiberTenths = const Value.absent(),
+                Value<int?> sugarTenths = const Value.absent(),
+                Value<int?> sodiumMg = const Value.absent(),
               }) => FoodLogsCompanion.insert(
                 id: id,
                 day: day,
@@ -21783,6 +24198,9 @@ class $$FoodLogsTableTableManager
                 proteinTenths: proteinTenths,
                 carbsTenths: carbsTenths,
                 fatTenths: fatTenths,
+                fiberTenths: fiberTenths,
+                sugarTenths: sugarTenths,
+                sodiumMg: sodiumMg,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -22537,6 +24955,8 @@ typedef $$BikeRidesTableCreateCompanionBuilder =
       required int kcal,
       Value<String?> route,
       Value<bool> auto,
+      Value<int?> avgHeartRate,
+      Value<int?> maxHeartRate,
     });
 typedef $$BikeRidesTableUpdateCompanionBuilder =
     BikeRidesCompanion Function({
@@ -22549,6 +24969,8 @@ typedef $$BikeRidesTableUpdateCompanionBuilder =
       Value<int> kcal,
       Value<String?> route,
       Value<bool> auto,
+      Value<int?> avgHeartRate,
+      Value<int?> maxHeartRate,
     });
 
 class $$BikeRidesTableFilterComposer
@@ -22602,6 +25024,16 @@ class $$BikeRidesTableFilterComposer
 
   ColumnFilters<bool> get auto => $composableBuilder(
     column: $table.auto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get avgHeartRate => $composableBuilder(
+    column: $table.avgHeartRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxHeartRate => $composableBuilder(
+    column: $table.maxHeartRate,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -22659,6 +25091,16 @@ class $$BikeRidesTableOrderingComposer
     column: $table.auto,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get avgHeartRate => $composableBuilder(
+    column: $table.avgHeartRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxHeartRate => $composableBuilder(
+    column: $table.maxHeartRate,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$BikeRidesTableAnnotationComposer
@@ -22702,6 +25144,16 @@ class $$BikeRidesTableAnnotationComposer
 
   GeneratedColumn<bool> get auto =>
       $composableBuilder(column: $table.auto, builder: (column) => column);
+
+  GeneratedColumn<int> get avgHeartRate => $composableBuilder(
+    column: $table.avgHeartRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxHeartRate => $composableBuilder(
+    column: $table.maxHeartRate,
+    builder: (column) => column,
+  );
 }
 
 class $$BikeRidesTableTableManager
@@ -22744,6 +25196,8 @@ class $$BikeRidesTableTableManager
                 Value<int> kcal = const Value.absent(),
                 Value<String?> route = const Value.absent(),
                 Value<bool> auto = const Value.absent(),
+                Value<int?> avgHeartRate = const Value.absent(),
+                Value<int?> maxHeartRate = const Value.absent(),
               }) => BikeRidesCompanion(
                 id: id,
                 startedAt: startedAt,
@@ -22754,6 +25208,8 @@ class $$BikeRidesTableTableManager
                 kcal: kcal,
                 route: route,
                 auto: auto,
+                avgHeartRate: avgHeartRate,
+                maxHeartRate: maxHeartRate,
               ),
           createCompanionCallback:
               ({
@@ -22766,6 +25222,8 @@ class $$BikeRidesTableTableManager
                 required int kcal,
                 Value<String?> route = const Value.absent(),
                 Value<bool> auto = const Value.absent(),
+                Value<int?> avgHeartRate = const Value.absent(),
+                Value<int?> maxHeartRate = const Value.absent(),
               }) => BikeRidesCompanion.insert(
                 id: id,
                 startedAt: startedAt,
@@ -22776,6 +25234,8 @@ class $$BikeRidesTableTableManager
                 kcal: kcal,
                 route: route,
                 auto: auto,
+                avgHeartRate: avgHeartRate,
+                maxHeartRate: maxHeartRate,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -23822,6 +26282,9 @@ typedef $$RepeatFoodsTableCreateCompanionBuilder =
       Value<int> proteinTenths,
       Value<int> carbsTenths,
       Value<int> fatTenths,
+      Value<int?> fiberTenths,
+      Value<int?> sugarTenths,
+      Value<int?> sodiumMg,
       Value<String?> lastDay,
       Value<DateTime> createdAt,
     });
@@ -23838,6 +26301,9 @@ typedef $$RepeatFoodsTableUpdateCompanionBuilder =
       Value<int> proteinTenths,
       Value<int> carbsTenths,
       Value<int> fatTenths,
+      Value<int?> fiberTenths,
+      Value<int?> sugarTenths,
+      Value<int?> sodiumMg,
       Value<String?> lastDay,
       Value<DateTime> createdAt,
     });
@@ -23922,6 +26388,21 @@ class $$RepeatFoodsTableFilterComposer
 
   ColumnFilters<int> get fatTenths => $composableBuilder(
     column: $table.fatTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -24018,6 +26499,21 @@ class $$RepeatFoodsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sodiumMg => $composableBuilder(
+    column: $table.sodiumMg,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get lastDay => $composableBuilder(
     column: $table.lastDay,
     builder: (column) => ColumnOrderings(column),
@@ -24099,6 +26595,19 @@ class $$RepeatFoodsTableAnnotationComposer
   GeneratedColumn<int> get fatTenths =>
       $composableBuilder(column: $table.fatTenths, builder: (column) => column);
 
+  GeneratedColumn<int> get fiberTenths => $composableBuilder(
+    column: $table.fiberTenths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sugarTenths => $composableBuilder(
+    column: $table.sugarTenths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sodiumMg =>
+      $composableBuilder(column: $table.sodiumMg, builder: (column) => column);
+
   GeneratedColumn<String> get lastDay =>
       $composableBuilder(column: $table.lastDay, builder: (column) => column);
 
@@ -24168,6 +26677,9 @@ class $$RepeatFoodsTableTableManager
                 Value<int> proteinTenths = const Value.absent(),
                 Value<int> carbsTenths = const Value.absent(),
                 Value<int> fatTenths = const Value.absent(),
+                Value<int?> fiberTenths = const Value.absent(),
+                Value<int?> sugarTenths = const Value.absent(),
+                Value<int?> sodiumMg = const Value.absent(),
                 Value<String?> lastDay = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => RepeatFoodsCompanion(
@@ -24182,6 +26694,9 @@ class $$RepeatFoodsTableTableManager
                 proteinTenths: proteinTenths,
                 carbsTenths: carbsTenths,
                 fatTenths: fatTenths,
+                fiberTenths: fiberTenths,
+                sugarTenths: sugarTenths,
+                sodiumMg: sodiumMg,
                 lastDay: lastDay,
                 createdAt: createdAt,
               ),
@@ -24198,6 +26713,9 @@ class $$RepeatFoodsTableTableManager
                 Value<int> proteinTenths = const Value.absent(),
                 Value<int> carbsTenths = const Value.absent(),
                 Value<int> fatTenths = const Value.absent(),
+                Value<int?> fiberTenths = const Value.absent(),
+                Value<int?> sugarTenths = const Value.absent(),
+                Value<int?> sodiumMg = const Value.absent(),
                 Value<String?> lastDay = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => RepeatFoodsCompanion.insert(
@@ -24212,6 +26730,9 @@ class $$RepeatFoodsTableTableManager
                 proteinTenths: proteinTenths,
                 carbsTenths: carbsTenths,
                 fatTenths: fatTenths,
+                fiberTenths: fiberTenths,
+                sugarTenths: sugarTenths,
+                sodiumMg: sodiumMg,
                 lastDay: lastDay,
                 createdAt: createdAt,
               ),
@@ -24282,6 +26803,897 @@ typedef $$RepeatFoodsTableProcessedTableManager =
       RepeatFoodRow,
       PrefetchHooks Function({bool foodId})
     >;
+typedef $$FoodUnitsTableCreateCompanionBuilder =
+    FoodUnitsCompanion Function({
+      Value<int> id,
+      required int foodId,
+      required String label,
+      required int servingsHundredths,
+    });
+typedef $$FoodUnitsTableUpdateCompanionBuilder =
+    FoodUnitsCompanion Function({
+      Value<int> id,
+      Value<int> foodId,
+      Value<String> label,
+      Value<int> servingsHundredths,
+    });
+
+final class $$FoodUnitsTableReferences
+    extends BaseReferences<_$AppDatabase, $FoodUnitsTable, FoodUnitRow> {
+  $$FoodUnitsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $FoodsTable _foodIdTable(_$AppDatabase db) => db.foods.createAlias(
+    $_aliasNameGenerator(db.foodUnits.foodId, db.foods.id),
+  );
+
+  $$FoodsTableProcessedTableManager get foodId {
+    final $_column = $_itemColumn<int>('food_id')!;
+
+    final manager = $$FoodsTableTableManager(
+      $_db,
+      $_db.foods,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_foodIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FoodUnitsTableFilterComposer
+    extends Composer<_$AppDatabase, $FoodUnitsTable> {
+  $$FoodUnitsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get servingsHundredths => $composableBuilder(
+    column: $table.servingsHundredths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FoodsTableFilterComposer get foodId {
+    final $$FoodsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableFilterComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodUnitsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FoodUnitsTable> {
+  $$FoodUnitsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get servingsHundredths => $composableBuilder(
+    column: $table.servingsHundredths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FoodsTableOrderingComposer get foodId {
+    final $$FoodsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableOrderingComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodUnitsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FoodUnitsTable> {
+  $$FoodUnitsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get servingsHundredths => $composableBuilder(
+    column: $table.servingsHundredths,
+    builder: (column) => column,
+  );
+
+  $$FoodsTableAnnotationComposer get foodId {
+    final $$FoodsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodId,
+      referencedTable: $db.foods,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foods,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FoodUnitsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FoodUnitsTable,
+          FoodUnitRow,
+          $$FoodUnitsTableFilterComposer,
+          $$FoodUnitsTableOrderingComposer,
+          $$FoodUnitsTableAnnotationComposer,
+          $$FoodUnitsTableCreateCompanionBuilder,
+          $$FoodUnitsTableUpdateCompanionBuilder,
+          (FoodUnitRow, $$FoodUnitsTableReferences),
+          FoodUnitRow,
+          PrefetchHooks Function({bool foodId})
+        > {
+  $$FoodUnitsTableTableManager(_$AppDatabase db, $FoodUnitsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FoodUnitsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FoodUnitsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FoodUnitsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> foodId = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<int> servingsHundredths = const Value.absent(),
+              }) => FoodUnitsCompanion(
+                id: id,
+                foodId: foodId,
+                label: label,
+                servingsHundredths: servingsHundredths,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int foodId,
+                required String label,
+                required int servingsHundredths,
+              }) => FoodUnitsCompanion.insert(
+                id: id,
+                foodId: foodId,
+                label: label,
+                servingsHundredths: servingsHundredths,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$FoodUnitsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({foodId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (foodId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.foodId,
+                                referencedTable: $$FoodUnitsTableReferences
+                                    ._foodIdTable(db),
+                                referencedColumn: $$FoodUnitsTableReferences
+                                    ._foodIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FoodUnitsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FoodUnitsTable,
+      FoodUnitRow,
+      $$FoodUnitsTableFilterComposer,
+      $$FoodUnitsTableOrderingComposer,
+      $$FoodUnitsTableAnnotationComposer,
+      $$FoodUnitsTableCreateCompanionBuilder,
+      $$FoodUnitsTableUpdateCompanionBuilder,
+      (FoodUnitRow, $$FoodUnitsTableReferences),
+      FoodUnitRow,
+      PrefetchHooks Function({bool foodId})
+    >;
+typedef $$PlaylistsTableCreateCompanionBuilder =
+    PlaylistsCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<DateTime> createdAt,
+    });
+typedef $$PlaylistsTableUpdateCompanionBuilder =
+    PlaylistsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<DateTime> createdAt,
+    });
+
+final class $$PlaylistsTableReferences
+    extends BaseReferences<_$AppDatabase, $PlaylistsTable, PlaylistRow> {
+  $$PlaylistsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$PlaylistSongsTable, List<PlaylistSongRow>>
+  _playlistSongsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.playlistSongs,
+    aliasName: $_aliasNameGenerator(
+      db.playlists.id,
+      db.playlistSongs.playlistId,
+    ),
+  );
+
+  $$PlaylistSongsTableProcessedTableManager get playlistSongsRefs {
+    final manager = $$PlaylistSongsTableTableManager(
+      $_db,
+      $_db.playlistSongs,
+    ).filter((f) => f.playlistId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_playlistSongsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$PlaylistsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaylistsTable> {
+  $$PlaylistsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> playlistSongsRefs(
+    Expression<bool> Function($$PlaylistSongsTableFilterComposer f) f,
+  ) {
+    final $$PlaylistSongsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.playlistSongs,
+      getReferencedColumn: (t) => t.playlistId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlaylistSongsTableFilterComposer(
+            $db: $db,
+            $table: $db.playlistSongs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PlaylistsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaylistsTable> {
+  $$PlaylistsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaylistsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaylistsTable> {
+  $$PlaylistsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> playlistSongsRefs<T extends Object>(
+    Expression<T> Function($$PlaylistSongsTableAnnotationComposer a) f,
+  ) {
+    final $$PlaylistSongsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.playlistSongs,
+      getReferencedColumn: (t) => t.playlistId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlaylistSongsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.playlistSongs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$PlaylistsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaylistsTable,
+          PlaylistRow,
+          $$PlaylistsTableFilterComposer,
+          $$PlaylistsTableOrderingComposer,
+          $$PlaylistsTableAnnotationComposer,
+          $$PlaylistsTableCreateCompanionBuilder,
+          $$PlaylistsTableUpdateCompanionBuilder,
+          (PlaylistRow, $$PlaylistsTableReferences),
+          PlaylistRow,
+          PrefetchHooks Function({bool playlistSongsRefs})
+        > {
+  $$PlaylistsTableTableManager(_$AppDatabase db, $PlaylistsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaylistsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaylistsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaylistsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) =>
+                  PlaylistsCompanion(id: id, name: name, createdAt: createdAt),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PlaylistsCompanion.insert(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PlaylistsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({playlistSongsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (playlistSongsRefs) db.playlistSongs,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (playlistSongsRefs)
+                    await $_getPrefetchedData<
+                      PlaylistRow,
+                      $PlaylistsTable,
+                      PlaylistSongRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PlaylistsTableReferences
+                          ._playlistSongsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$PlaylistsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).playlistSongsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.playlistId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlaylistsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaylistsTable,
+      PlaylistRow,
+      $$PlaylistsTableFilterComposer,
+      $$PlaylistsTableOrderingComposer,
+      $$PlaylistsTableAnnotationComposer,
+      $$PlaylistsTableCreateCompanionBuilder,
+      $$PlaylistsTableUpdateCompanionBuilder,
+      (PlaylistRow, $$PlaylistsTableReferences),
+      PlaylistRow,
+      PrefetchHooks Function({bool playlistSongsRefs})
+    >;
+typedef $$PlaylistSongsTableCreateCompanionBuilder =
+    PlaylistSongsCompanion Function({
+      Value<int> id,
+      required int playlistId,
+      required String uri,
+      required String title,
+      Value<String?> artist,
+      required int sort,
+    });
+typedef $$PlaylistSongsTableUpdateCompanionBuilder =
+    PlaylistSongsCompanion Function({
+      Value<int> id,
+      Value<int> playlistId,
+      Value<String> uri,
+      Value<String> title,
+      Value<String?> artist,
+      Value<int> sort,
+    });
+
+final class $$PlaylistSongsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PlaylistSongsTable, PlaylistSongRow> {
+  $$PlaylistSongsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PlaylistsTable _playlistIdTable(_$AppDatabase db) =>
+      db.playlists.createAlias(
+        $_aliasNameGenerator(db.playlistSongs.playlistId, db.playlists.id),
+      );
+
+  $$PlaylistsTableProcessedTableManager get playlistId {
+    final $_column = $_itemColumn<int>('playlist_id')!;
+
+    final manager = $$PlaylistsTableTableManager(
+      $_db,
+      $_db.playlists,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_playlistIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlaylistSongsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaylistSongsTable> {
+  $$PlaylistSongsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uri => $composableBuilder(
+    column: $table.uri,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get artist => $composableBuilder(
+    column: $table.artist,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PlaylistsTableFilterComposer get playlistId {
+    final $$PlaylistsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.playlistId,
+      referencedTable: $db.playlists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlaylistsTableFilterComposer(
+            $db: $db,
+            $table: $db.playlists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlaylistSongsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaylistSongsTable> {
+  $$PlaylistSongsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uri => $composableBuilder(
+    column: $table.uri,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get artist => $composableBuilder(
+    column: $table.artist,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sort => $composableBuilder(
+    column: $table.sort,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PlaylistsTableOrderingComposer get playlistId {
+    final $$PlaylistsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.playlistId,
+      referencedTable: $db.playlists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlaylistsTableOrderingComposer(
+            $db: $db,
+            $table: $db.playlists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlaylistSongsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaylistSongsTable> {
+  $$PlaylistSongsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uri =>
+      $composableBuilder(column: $table.uri, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get artist =>
+      $composableBuilder(column: $table.artist, builder: (column) => column);
+
+  GeneratedColumn<int> get sort =>
+      $composableBuilder(column: $table.sort, builder: (column) => column);
+
+  $$PlaylistsTableAnnotationComposer get playlistId {
+    final $$PlaylistsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.playlistId,
+      referencedTable: $db.playlists,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlaylistsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.playlists,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlaylistSongsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaylistSongsTable,
+          PlaylistSongRow,
+          $$PlaylistSongsTableFilterComposer,
+          $$PlaylistSongsTableOrderingComposer,
+          $$PlaylistSongsTableAnnotationComposer,
+          $$PlaylistSongsTableCreateCompanionBuilder,
+          $$PlaylistSongsTableUpdateCompanionBuilder,
+          (PlaylistSongRow, $$PlaylistSongsTableReferences),
+          PlaylistSongRow,
+          PrefetchHooks Function({bool playlistId})
+        > {
+  $$PlaylistSongsTableTableManager(_$AppDatabase db, $PlaylistSongsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaylistSongsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaylistSongsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaylistSongsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> playlistId = const Value.absent(),
+                Value<String> uri = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> artist = const Value.absent(),
+                Value<int> sort = const Value.absent(),
+              }) => PlaylistSongsCompanion(
+                id: id,
+                playlistId: playlistId,
+                uri: uri,
+                title: title,
+                artist: artist,
+                sort: sort,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int playlistId,
+                required String uri,
+                required String title,
+                Value<String?> artist = const Value.absent(),
+                required int sort,
+              }) => PlaylistSongsCompanion.insert(
+                id: id,
+                playlistId: playlistId,
+                uri: uri,
+                title: title,
+                artist: artist,
+                sort: sort,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PlaylistSongsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({playlistId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (playlistId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.playlistId,
+                                referencedTable: $$PlaylistSongsTableReferences
+                                    ._playlistIdTable(db),
+                                referencedColumn: $$PlaylistSongsTableReferences
+                                    ._playlistIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlaylistSongsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaylistSongsTable,
+      PlaylistSongRow,
+      $$PlaylistSongsTableFilterComposer,
+      $$PlaylistSongsTableOrderingComposer,
+      $$PlaylistSongsTableAnnotationComposer,
+      $$PlaylistSongsTableCreateCompanionBuilder,
+      $$PlaylistSongsTableUpdateCompanionBuilder,
+      (PlaylistSongRow, $$PlaylistSongsTableReferences),
+      PlaylistSongRow,
+      PrefetchHooks Function({bool playlistId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -24338,4 +27750,10 @@ class $AppDatabaseManager {
       $$FastsTableTableManager(_db, _db.fasts);
   $$RepeatFoodsTableTableManager get repeatFoods =>
       $$RepeatFoodsTableTableManager(_db, _db.repeatFoods);
+  $$FoodUnitsTableTableManager get foodUnits =>
+      $$FoodUnitsTableTableManager(_db, _db.foodUnits);
+  $$PlaylistsTableTableManager get playlists =>
+      $$PlaylistsTableTableManager(_db, _db.playlists);
+  $$PlaylistSongsTableTableManager get playlistSongs =>
+      $$PlaylistSongsTableTableManager(_db, _db.playlistSongs);
 }

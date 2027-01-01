@@ -11,6 +11,7 @@ import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../cycling/ride_shortcuts.dart';
+import '../../core/energy.dart';
 
 /// A setting search can find: its name, the page it's on, and other words
 /// people might type for it.
@@ -21,7 +22,7 @@ const _searchable = <_Found>[
     title: 'Units',
     page: 'You',
     route: '/settings/you',
-    words: 'metric imperial kg lb cm',
+    words: 'metric imperial kg lb cm kj kilojoules energy',
   ),
   (title: 'Height', page: 'You', route: '/settings/you', words: 'bmi tall'),
   (
@@ -437,7 +438,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           subtitle: [
             settings.weightGoal?.label ?? 'No goal yet',
             if (settings.calorieGoal != null)
-              '${number.format(settings.calorieGoal)} kcal',
+              '${number.format(inEnergy(settings.calorieGoal!))} $energyName',
             formatVolume(settings.waterGoalMl, units),
           ].join(' · '),
           route: '/settings/plan',

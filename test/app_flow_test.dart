@@ -187,6 +187,9 @@ void main() {
   ) async {
     final db = await pumpApp(tester);
 
+    // How far down they sit depends on the time of day's greeting.
+    await tester.ensureVisible(find.text('+250 ml'));
+    await settle(tester);
     await tester.tap(find.text('+250 ml'));
     await settle(tester);
     expect(find.text('Added 250 ml of water'), findsOneWidget);
@@ -204,12 +207,16 @@ void main() {
     await tester.pageBack();
     await settle(tester);
 
+    await tester.ensureVisible(find.text('Workout'));
+    await settle(tester);
     await tester.tap(find.text('Workout'));
     await settle(tester);
     expect(find.text('Add an exercise to start logging.'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
     // A workout is open: the action takes you back to it.
+    await tester.drag(pageScrollable, const Offset(0, 2000));
+    await settle(tester);
     expect(find.text('Continue'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
@@ -222,6 +229,10 @@ void main() {
       expect(find.text(action), findsOneWidget);
     }
 
+    await tester.ensureVisible(find.text('Workout'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Workout'));
+    await settle(tester);
     await tester.tap(find.text('Workout'));
     await settle(tester);
     expect(find.text('Add an exercise to start logging.'), findsOneWidget);
@@ -593,6 +604,10 @@ void main() {
     // Servings 1 → 2, half a serving per tap.
     await tester.tap(find.widgetWithIcon(IconButton, Icons.add));
     await tester.tap(find.widgetWithIcon(IconButton, Icons.add));
+    await settle(tester);
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Add to Lunch'),
+    );
     await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Add to Lunch'));
     await settle(tester);
@@ -1125,6 +1140,9 @@ void main() {
     await settle(tester);
     expect(find.text('Streaks'), findsOneWidget);
     expect(find.text('1 week'), findsOneWidget);
+    // Habit strength: one workout is a start.
+    await scrollToMiddle(tester, find.text('Habit strength'));
+    expect(find.text('Training'), findsWidgets);
     await scrollToMiddle(tester, find.text('Time training'));
     expect(find.text('40m'), findsOneWidget);
     await scrollToMiddle(tester, find.textContaining('Little or nothing'));
@@ -1623,6 +1641,12 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, '2'));
     await settle(tester);
     expect(find.text('240 kcal', findRichText: true), findsOneWidget);
+    // Fibre, sugar and sodium for the two.
+    expect(find.byKey(const Key('serving-micros')), findsOneWidget);
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Add to Lunch'),
+    );
+    await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, 'Add to Lunch'));
     await settle(tester);
     final logs = (await tester.runAsync(() => db.select(db.foodLogs).get()))!;
@@ -2477,13 +2501,14 @@ void main() {
       tester,
       seed: (db) async {
         await db.updateSettings(
-          const SettingsCompanion(
-            heightMm: Value(1800),
-            birthYear: Value(1996),
-            sex: Value(Sex.male),
-            weightGoal: Value(WeightGoal.gain),
-            weeklyChangeGrams: Value(500),
-            calorieGoal: Value(3000),
+          SettingsCompanion(
+            heightMm: const Value(1800),
+            // Thirty, whatever the year.
+            birthYear: Value(now.year - 30),
+            sex: const Value(Sex.male),
+            weightGoal: const Value(WeightGoal.gain),
+            weeklyChangeGrams: const Value(500),
+            calorieGoal: const Value(3000),
           ),
         );
         await db.addBodyEntries(now.subtract(const Duration(days: 1)), {

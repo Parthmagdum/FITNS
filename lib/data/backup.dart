@@ -63,7 +63,10 @@ class BackupService {
   /// 9 (0.1.22): adds activities.
   /// 10 (1.2.0): adds trips.
   /// 11 (1.3.0): adds fasts, repeatFoods and supersets.
-  static const formatVersion = 11;
+  /// 12 (1.3.0-beta.2): adds foodUnits; fibre, sugar and sodium on foods,
+  /// logs and repeating foods; heart rate on workouts and rides; the
+  /// energy unit. Playlists stay on the phone, like the songs.
+  static const formatVersion = 12;
 
   static String fileName(DateTime now) =>
       'fitns-backup-${now.year}-${_two(now.month)}-${_two(now.day)}.json';
@@ -107,6 +110,7 @@ class BackupService {
       'trips': await all(db.trips),
       'fasts': await all(db.fasts),
       'repeatFoods': await all(db.repeatFoods),
+      'foodUnits': await all(db.foodUnits),
     };
     return const JsonEncoder.withIndent(' ').convert(data);
   }
@@ -139,6 +143,7 @@ class BackupService {
     'trips',
     'fasts',
     'repeatFoods',
+    'foodUnits',
   ];
 
   /// Checks [text] is a FITNS backup this version can read.
@@ -207,6 +212,11 @@ class BackupService {
             'conectrAi',
             'conectrBackup',
             'conectrTrips',
+            // This phone's own: its Bluetooth strap, and nights still being
+            // pieced together.
+            'heartRateDevice',
+            'heartRateName',
+            'sleepPending',
           ])
             key: mine[key],
           // Suggestions answered on either phone stay answered.
@@ -214,6 +224,7 @@ class BackupService {
         };
         // Children before parents, for the foreign keys.
         for (final table in <TableInfo>[
+          db.foodUnits,
           db.repeatFoods,
           db.fasts,
           db.foodLogs,
@@ -331,6 +342,10 @@ class BackupService {
           b.insertAll(
             db.repeatFoods,
             rows('repeatFoods', db.repeatFoods).map(RepeatFoodRow.fromJson),
+          );
+          b.insertAll(
+            db.foodUnits,
+            rows('foodUnits', db.foodUnits).map(FoodUnitRow.fromJson),
           );
         });
         // A backup from an older FITNS lacks any built-ins added since.

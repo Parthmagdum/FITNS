@@ -5,6 +5,8 @@ import '../../features/breathing/breathing_screen.dart';
 import '../../features/fasting/fasting_screen.dart';
 import '../../features/freestyle/freestyle_screen.dart';
 import '../../features/moments/moments_screen.dart';
+import '../../features/music/music_screen.dart';
+import '../../features/music/now_playing.dart';
 import '../../features/about/about_screen.dart';
 import '../../features/body/body_screen.dart';
 import '../../data/database.dart' show Meal;
@@ -198,6 +200,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/moments', builder: (_, _) => const MomentsScreen()),
       GoRoute(path: '/breathing', builder: (_, _) => const BreathingScreen()),
       GoRoute(path: '/fasting', builder: (_, _) => const FastingScreen()),
+      GoRoute(path: '/music', builder: (_, _) => const MusicScreen()),
+      GoRoute(
+        path: '/music/playing',
+        builder: (_, _) => const NowPlayingScreen(),
+      ),
       GoRoute(path: '/freestyle', builder: (_, _) => const FreestyleScreen()),
       GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupScreen()),

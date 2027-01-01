@@ -8,6 +8,8 @@ import '../core/steps/step_math.dart';
 import '../core/training/supersets.dart';
 import '../core/training/swaps.dart';
 import '../core/units.dart';
+import 'food_library.dart';
+import 'food_micros.dart';
 import 'seed_exercises.dart';
 import 'seed_routines.dart';
 import 'tables.dart';
@@ -123,6 +125,9 @@ int setVolumeGrams(WorkoutSetRow s) => (s.weightGrams ?? 0) * (s.reps ?? 0);
     Trips,
     Fasts,
     RepeatFoods,
+    FoodUnits,
+    Playlists,
+    PlaylistSongs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -132,7 +137,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'fitns'));
 
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -291,6 +296,44 @@ class AppDatabase extends _$AppDatabase {
         // A table's indexes don't come with it.
         await m.createIndex(fastsTime);
       }
+      if (from < 28) {
+        for (final column in <GeneratedColumn>[
+          settings.sleepPending,
+          settings.energyUnit,
+          settings.photoReminderMinute,
+          settings.heartRateDevice,
+          settings.heartRateName,
+          settings.musicSound,
+        ]) {
+          await m.addColumn(settings, column);
+        }
+        // Tables made whole by an earlier step on older files already have
+        // these.
+        if (from >= 4) {
+          await m.addColumn(foods, foods.fiberTenths);
+          await m.addColumn(foods, foods.sugarTenths);
+          await m.addColumn(foods, foods.sodiumMg);
+          await m.addColumn(foodLogs, foodLogs.fiberTenths);
+          await m.addColumn(foodLogs, foodLogs.sugarTenths);
+          await m.addColumn(foodLogs, foodLogs.sodiumMg);
+        }
+        if (from >= 27) {
+          await m.addColumn(repeatFoods, repeatFoods.fiberTenths);
+          await m.addColumn(repeatFoods, repeatFoods.sugarTenths);
+          await m.addColumn(repeatFoods, repeatFoods.sodiumMg);
+        }
+        await m.addColumn(workouts, workouts.avgHeartRate);
+        await m.addColumn(workouts, workouts.maxHeartRate);
+        if (from >= 14) {
+          await m.addColumn(bikeRides, bikeRides.avgHeartRate);
+          await m.addColumn(bikeRides, bikeRides.maxHeartRate);
+        }
+        await m.createTable(foodUnits);
+        await m.createTable(playlists);
+        await m.createTable(playlistSongs);
+        await m.createIndex(foodUnitsFood);
+        await m.createIndex(playlistSongsList);
+      }
       if (from < 11) {
         for (final column in <GeneratedColumn>[
           settings.waterIntervalMinutes,
@@ -333,8 +376,50 @@ class AppDatabase extends _$AppDatabase {
       // Ready-made routines once only: a new install, or the update that
       // brings them (schema 8). After that they're the user's to delete.
       await seedStarterRoutines(after: details.versionBefore ?? 0);
+      // Fibre, sugar and sodium came with schema 28: fill them in for the
+      // built-in foods already saved and eaten.
+      if (details.hadUpgrade && (details.versionBefore ?? 28) < 28) {
+        await fillLibraryMicros();
+      }
     },
   );
+
+  /// Gives saved foods and food logs that came from the built-in list
+  /// (same name, same calories for the amount) their fibre, sugar and
+  /// sodium. Ones the user changed are left alone.
+  Future<void> fillLibraryMicros() => transaction(() async {
+    final library = {for (final f in foodLibrary) f.name: f};
+    for (final f in await (select(
+      foods,
+    )..where((f) => f.fiberTenths.isNull())).get()) {
+      final lib = library[f.name];
+      final m = foodMicros[f.name];
+      if (lib == null || m == null || (lib.kcal - f.kcal).abs() > 2) continue;
+      await (update(foods)..where((x) => x.id.equals(f.id))).write(
+        FoodsCompanion(
+          fiberTenths: Value((m.fiber * 10).round()),
+          sugarTenths: Value((m.sugar * 10).round()),
+          sodiumMg: Value(m.sodiumMg),
+        ),
+      );
+    }
+    for (final l in await (select(
+      foodLogs,
+    )..where((l) => l.fiberTenths.isNull())).get()) {
+      final lib = library[l.name];
+      final m = foodMicros[l.name];
+      if (lib == null || m == null) continue;
+      final servings = (l.servingsHundredths ?? 100) / 100;
+      if ((lib.kcal * servings - l.kcal).abs() > 2 + lib.kcal * 0.02) continue;
+      await (update(foodLogs)..where((x) => x.id.equals(l.id))).write(
+        FoodLogsCompanion(
+          fiberTenths: Value((m.fiber * 10 * servings).round()),
+          sugarTenths: Value((m.sugar * 10 * servings).round()),
+          sodiumMg: Value((m.sodiumMg * servings).round()),
+        ),
+      );
+    }
+  });
 
   /// Adds the [starterRoutines] that came with a schema newer than [after]
   /// — all of them on a new install — unless a routine of that name exists.
@@ -448,6 +533,9 @@ class AppDatabase extends _$AppDatabase {
     // Children before parents, for the foreign keys.
     for (final table in <TableInfo>[
       moments,
+      playlistSongs,
+      playlists,
+      foodUnits,
       repeatFoods,
       fasts,
       trips,
@@ -1999,6 +2087,44 @@ class AppDatabase extends _$AppDatabase {
 
   /// Done sets per muscle in workouts finished from [from] on — how evenly
   /// the body is being trained.
+  /// The exercises with the most done sets between [from] and [to], most
+  /// first: name and sets.
+  Future<List<({String name, int sets})>> topExercises(
+    DateTime from,
+    DateTime to, {
+    int limit = 3,
+  }) async {
+    final count = workoutSets.id.count();
+    final query =
+        selectOnly(workoutSets).join([
+            innerJoin(
+              workoutExercises,
+              workoutExercises.id.equalsExp(workoutSets.workoutExerciseId),
+            ),
+            innerJoin(
+              exercises,
+              exercises.id.equalsExp(workoutExercises.exerciseId),
+            ),
+            innerJoin(
+              workouts,
+              workouts.id.equalsExp(workoutExercises.workoutId),
+            ),
+          ])
+          ..addColumns([exercises.name, count])
+          ..where(
+            workoutSets.done.equals(true) &
+                workouts.startedAt.isBiggerOrEqualValue(from) &
+                workouts.startedAt.isSmallerThanValue(to),
+          )
+          ..groupBy([exercises.id])
+          ..orderBy([OrderingTerm.desc(count)])
+          ..limit(limit);
+    return [
+      for (final r in await query.get())
+        (name: r.read(exercises.name)!, sets: r.read(count) ?? 0),
+    ];
+  }
+
   Stream<Map<MuscleGroup, int>> watchSetsPerMuscle(DateTime from) {
     final count = workoutSets.id.count();
     final query =
@@ -2081,6 +2207,15 @@ class AppDatabase extends _$AppDatabase {
         SleepLogsCompanion(wokeAt: Value(wokeAt)),
       );
 
+  /// Moves a night's both ends — a night booked by itself that grew.
+  Future<void> updateSleepTimes(
+    int id, {
+    required DateTime sleptAt,
+    required DateTime wokeAt,
+  }) => (update(sleepLogs)..where((s) => s.id.equals(id))).write(
+    SleepLogsCompanion(sleptAt: Value(sleptAt), wokeAt: Value(wokeAt)),
+  );
+
   Future<void> deleteSleep(int id) =>
       (delete(sleepLogs)..where((s) => s.id.equals(id))).go();
 
@@ -2145,6 +2280,17 @@ class AppDatabase extends _$AppDatabase {
           .map((rows) => [for (final r in rows) DateTime.parse(r.day)]);
 
   // ── Water ──────────────────────────────────────────────────────────────────
+
+  /// Water drunk each day, by `dayKey`.
+  Stream<Map<String, int>> watchWaterByDay() =>
+      select(waterLogs).watch().map((rows) {
+        final byDay = <String, int>{};
+        for (final w in rows) {
+          final k = dayKey(w.loggedAt);
+          byDay[k] = (byDay[k] ?? 0) + w.ml;
+        }
+        return byDay;
+      });
 
   Future<int> addWater(int ml, {DateTime? at}) => into(
     waterLogs,
@@ -2254,6 +2400,9 @@ class AppDatabase extends _$AppDatabase {
     required int proteinTenths,
     required int carbsTenths,
     required int fatTenths,
+    Value<int?> fiberTenths = const Value.absent(),
+    Value<int?> sugarTenths = const Value.absent(),
+    Value<int?> sodiumMg = const Value.absent(),
   }) async {
     final row = FoodsCompanion(
       name: Value(name.trim()),
@@ -2262,6 +2411,9 @@ class AppDatabase extends _$AppDatabase {
       proteinTenths: Value(proteinTenths),
       carbsTenths: Value(carbsTenths),
       fatTenths: Value(fatTenths),
+      fiberTenths: fiberTenths,
+      sugarTenths: sugarTenths,
+      sodiumMg: sodiumMg,
     );
     if (id == null) return into(foods).insert(row);
     await (update(foods)..where((f) => f.id.equals(id))).write(row);
@@ -2301,6 +2453,8 @@ class AppDatabase extends _$AppDatabase {
   }) {
     int scale(int perServing) =>
         (perServing * servingsHundredths / 100).round();
+    int? maybe(int? perServing) =>
+        perServing == null ? null : scale(perServing);
     return into(foodLogs).insert(
       FoodLogsCompanion.insert(
         day: dayKey(day),
@@ -2314,6 +2468,9 @@ class AppDatabase extends _$AppDatabase {
         proteinTenths: Value(scale(food.proteinTenths)),
         carbsTenths: Value(scale(food.carbsTenths)),
         fatTenths: Value(scale(food.fatTenths)),
+        fiberTenths: Value(maybe(food.fiberTenths)),
+        sugarTenths: Value(maybe(food.sugarTenths)),
+        sodiumMg: Value(maybe(food.sodiumMg)),
       ),
     );
   }
@@ -2352,6 +2509,9 @@ class AppDatabase extends _$AppDatabase {
           proteinTenths: Value(l.proteinTenths),
           carbsTenths: Value(l.carbsTenths),
           fatTenths: Value(l.fatTenths),
+          fiberTenths: Value(l.fiberTenths),
+          sugarTenths: Value(l.sugarTenths),
+          sodiumMg: Value(l.sodiumMg),
         ),
       );
     }
@@ -2391,6 +2551,8 @@ class AppDatabase extends _$AppDatabase {
     final to = servingsHundredths;
     final rescale = from != null && from > 0 && to != null && to != from;
     int scale(int total) => (total * to! / from!).round();
+    Value<int?> maybe(int? total) =>
+        !rescale || total == null ? const Value.absent() : Value(scale(total));
     return (update(foodLogs)..where((f) => f.id.equals(log.id))).write(
       FoodLogsCompanion(
         meal: meal == null ? const Value.absent() : Value(meal),
@@ -2403,6 +2565,9 @@ class AppDatabase extends _$AppDatabase {
             ? Value(scale(log.carbsTenths))
             : const Value.absent(),
         fatTenths: rescale ? Value(scale(log.fatTenths)) : const Value.absent(),
+        fiberTenths: maybe(log.fiberTenths),
+        sugarTenths: maybe(log.sugarTenths),
+        sodiumMg: maybe(log.sodiumMg),
       ),
     );
   }
@@ -2478,6 +2643,15 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Everything eaten on [day], in the order it was logged.
+  /// Food logged on the days [from] to [to], both included.
+  Stream<List<FoodLogRow>> watchFoodLogsBetween(DateTime from, DateTime to) =>
+      (select(foodLogs)..where(
+            (f) =>
+                f.day.isBiggerOrEqualValue(dayKey(from)) &
+                f.day.isSmallerOrEqualValue(dayKey(to)),
+          ))
+          .watch();
+
   Stream<List<FoodLogRow>> watchFoodLogs(DateTime day) =>
       (select(foodLogs)
             ..where((f) => f.day.equals(dayKey(day)))
@@ -2486,6 +2660,130 @@ class AppDatabase extends _$AppDatabase {
               (f) => OrderingTerm.asc(f.id),
             ]))
           .watch();
+
+  // ── Food units ─────────────────────────────────────────────────────────────
+
+  /// [foodId]'s own measures ("1 katori" = 1.5 servings), smallest first.
+  Stream<List<FoodUnitRow>> watchFoodUnits(int foodId) =>
+      (select(foodUnits)
+            ..where((u) => u.foodId.equals(foodId))
+            ..orderBy([(u) => OrderingTerm.asc(u.servingsHundredths)]))
+          .watch();
+
+  Future<int> addFoodUnit(
+    int foodId, {
+    required String label,
+    required int servingsHundredths,
+  }) => into(foodUnits).insert(
+    FoodUnitsCompanion.insert(
+      foodId: foodId,
+      label: label.trim(),
+      servingsHundredths: servingsHundredths,
+    ),
+  );
+
+  /// Returns how to put it back.
+  Future<Future<void> Function()> deleteFoodUnit(int id) async {
+    final row = await (select(
+      foodUnits,
+    )..where((u) => u.id.equals(id))).getSingle();
+    await (delete(foodUnits)..where((u) => u.id.equals(id))).go();
+    return () => into(foodUnits).insert(row, mode: InsertMode.insertOrIgnore);
+  }
+
+  // ── Playlists ──────────────────────────────────────────────────────────────
+
+  Stream<List<PlaylistRow>> watchPlaylists() =>
+      (select(playlists)..orderBy([(p) => OrderingTerm.asc(p.name)])).watch();
+
+  Future<int> createPlaylist(String name) =>
+      into(playlists).insert(PlaylistsCompanion.insert(name: name.trim()));
+
+  Future<void> renamePlaylist(int id, String name) =>
+      (update(playlists)..where((p) => p.id.equals(id))).write(
+        PlaylistsCompanion(name: Value(name.trim())),
+      );
+
+  /// Deletes the playlist (its songs go with it); returns how to undo.
+  Future<Future<void> Function()> deletePlaylist(int id) async {
+    final list = await (select(
+      playlists,
+    )..where((p) => p.id.equals(id))).getSingle();
+    final songs = await (select(
+      playlistSongs,
+    )..where((s) => s.playlistId.equals(id))).get();
+    await (delete(playlists)..where((p) => p.id.equals(id))).go();
+    return () => transaction(() async {
+      await into(playlists).insert(list, mode: InsertMode.insertOrIgnore);
+      for (final s in songs) {
+        await into(playlistSongs).insert(s, mode: InsertMode.insertOrIgnore);
+      }
+    });
+  }
+
+  Stream<List<PlaylistSongRow>> watchPlaylistSongs(int id) =>
+      (select(playlistSongs)
+            ..where((s) => s.playlistId.equals(id))
+            ..orderBy([(s) => OrderingTerm.asc(s.sort)]))
+          .watch();
+
+  /// How many songs each playlist has, by id.
+  Stream<Map<int, int>> watchPlaylistCounts() {
+    final count = playlistSongs.id.count();
+    final q = selectOnly(playlistSongs)
+      ..addColumns([playlistSongs.playlistId, count])
+      ..groupBy([playlistSongs.playlistId]);
+    return q.watch().map(
+      (rows) => {
+        for (final r in rows)
+          r.read(playlistSongs.playlistId)!: r.read(count) ?? 0,
+      },
+    );
+  }
+
+  /// Adds [songs] at the end of playlist [id], skipping ones already in it.
+  /// Returns how many went in.
+  Future<int> addToPlaylist(
+    int id,
+    List<({String uri, String title, String? artist})> songs,
+  ) => transaction(() async {
+    final have = await (select(
+      playlistSongs,
+    )..where((s) => s.playlistId.equals(id))).get();
+    final known = {for (final s in have) s.uri};
+    var sort = have.fold<int>(0, (m, s) => s.sort >= m ? s.sort + 1 : m);
+    var added = 0;
+    for (final song in songs) {
+      if (!known.add(song.uri)) continue;
+      await into(playlistSongs).insert(
+        PlaylistSongsCompanion.insert(
+          playlistId: id,
+          uri: song.uri,
+          title: song.title,
+          artist: Value(song.artist),
+          sort: sort++,
+        ),
+      );
+      added++;
+    }
+    return added;
+  });
+
+  Future<void> removeFromPlaylist(int rowId) =>
+      (delete(playlistSongs)..where((s) => s.id.equals(rowId))).go();
+
+  Future<void> restorePlaylistSong(PlaylistSongRow row) =>
+      into(playlistSongs).insert(row, mode: InsertMode.insertOrIgnore);
+
+  /// Puts playlist [id]'s songs in the order of [rowIds].
+  Future<void> reorderPlaylist(int id, List<int> rowIds) =>
+      transaction(() async {
+        for (final (i, rowId) in rowIds.indexed) {
+          await (update(playlistSongs)
+                ..where((s) => s.id.equals(rowId) & s.playlistId.equals(id)))
+              .write(PlaylistSongsCompanion(sort: Value(i)));
+        }
+      });
 
   // ── Repeating food ─────────────────────────────────────────────────────────
 
@@ -2504,6 +2802,9 @@ class AppDatabase extends _$AppDatabase {
           proteinTenths: Value(log.proteinTenths),
           carbsTenths: Value(log.carbsTenths),
           fatTenths: Value(log.fatTenths),
+          fiberTenths: Value(log.fiberTenths),
+          sugarTenths: Value(log.sugarTenths),
+          sodiumMg: Value(log.sodiumMg),
           lastDay: Value(log.day),
         ),
       );
@@ -2556,6 +2857,9 @@ class AppDatabase extends _$AppDatabase {
               proteinTenths: Value(r.proteinTenths),
               carbsTenths: Value(r.carbsTenths),
               fatTenths: Value(r.fatTenths),
+              fiberTenths: Value(r.fiberTenths),
+              sugarTenths: Value(r.sugarTenths),
+              sodiumMg: Value(r.sodiumMg),
             ),
           );
           await (update(repeatFoods)..where((x) => x.id.equals(r.id))).write(

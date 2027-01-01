@@ -39,6 +39,8 @@ class MainActivity : FlutterActivity() {
 
     /** A progress photo being taken or picked, and the camera's target. */
     private var pendingPhoto: MethodChannel.Result? = null
+    private var pendingLibrary: MethodChannel.Result? = null
+    private var pendingHeart: MethodChannel.Result? = null
     private var cameraUri: Uri? = null
     private var pendingScan: MethodChannel.Result? = null
 
@@ -75,8 +77,11 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        // The music belongs to FITNS being open; it stops with it.
-        music?.release()
+        // The music plays on in its own service (MusicService.kt); only the
+        // line to Dart goes.
+        MusicEngine.onChange = null
+        HeartRate.onChange = null
+        HeartRate.onFound = null
         music = null
         conectr?.close()
         conectr = null
@@ -326,11 +331,54 @@ class MainActivity : FlutterActivity() {
 
         // Progress photos go through the phone's own camera app and photo
         // picker, so FITNS needs neither the camera nor storage permission.
-        MethodChannel(messenger, PHOTO_METHODS).setMethodCallHandler { call, result ->
+        val photos = MethodChannel(messenger, PHOTO_METHODS)
+        photos.setMethodCallHandler { call, result ->
             when (call.method) {
                 "canTake" -> result.success(canTakePhoto())
                 "take" -> takePhoto(result)
                 "pick" -> pickPhoto(result)
+                "hasCamera" -> result.success(packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
+                "poseCamera" -> {
+                    pendingPhoto?.success(null)
+                    pendingPhoto = result
+                    startActivityForResult(
+                        Intent(this, PoseCameraActivity::class.java)
+                            .putExtra(PoseCameraActivity.POSE, call.argument<String>("pose"))
+                            .putExtra(PoseCameraActivity.GHOST, call.argument<String>("ghost"))
+                            .putExtra(PoseCameraActivity.STEP, call.argument<String>("step")),
+                        POSE_CAMERA_REQUEST,
+                    )
+                }
+                "makeVideo" -> {
+                    val spec = TransformationVideo.parse(call.arguments as? Map<*, *> ?: emptyMap<String, Any>())
+                    Thread {
+                        try {
+                            val link = TransformationVideo.make(this, spec) { done ->
+                                runOnUiThread { photos.invokeMethod("videoProgress", done) }
+                            }
+                            runOnUiThread { result.success(link) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("video_failed", e.message, null) }
+                        }
+                    }.start()
+                }
+                "saveImage" -> {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    if (bytes == null) {
+                        result.success(null)
+                    } else {
+                        Thread {
+                            val link = try { saveImage(bytes) } catch (e: Exception) { null }
+                            runOnUiThread { result.success(link) }
+                        }.start()
+                    }
+                }
+                "share" -> result.success(
+                    shareFile(call.argument<String>("uri") ?: "", call.argument<String>("mime") ?: "*/*"),
+                )
+                "open" -> result.success(
+                    openFile(call.argument<String>("uri") ?: "", call.argument<String>("mime") ?: "*/*"),
+                )
                 else -> result.notImplemented()
             }
         }
@@ -385,11 +433,47 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        // A Bluetooth heart-rate strap: find it, keep it connected, and say
+        // the average and peak for a workout or ride afterwards.
+        val heartChannel = MethodChannel(messenger, HEART_METHODS)
+        HeartRate.onChange = { state -> heartChannel.invokeMethod("state", state) }
+        HeartRate.onFound = { found -> heartChannel.invokeMethod("found", found) }
+        heartChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "available" -> result.success(HeartRate.available(this))
+                "allowed" -> result.success(HeartRate.allowed(this))
+                "enabled" -> result.success(HeartRate.enabled(this))
+                "request" -> {
+                    if (HeartRate.allowed(this)) return@setMethodCallHandler result.success(true)
+                    pendingHeart?.success(false)
+                    pendingHeart = result
+                    requestPermissions(HeartRate.permissions(), HEART_REQUEST)
+                }
+                "scan" -> result.success(HeartRate.scan(this))
+                "stopScan" -> { HeartRate.stopScan(this); result.success(null) }
+                "connect" -> {
+                    HeartRate.connect(this, call.argument<String>("address") ?: "", call.argument<String>("name"))
+                    result.success(null)
+                }
+                "connectSaved" -> { HeartRate.connectSaved(this); result.success(null) }
+                "forget" -> { HeartRate.forget(this); result.success(null) }
+                "state" -> result.success(HeartRate.state())
+                "summary" -> result.success(
+                    HeartRate.summary(
+                        call.argument<Number>("from")?.toLong() ?: 0L,
+                        call.argument<Number>("to")?.toLong() ?: Long.MAX_VALUE,
+                    ),
+                )
+                else -> result.notImplemented()
+            }
+        }
+
         // Workout music: songs the user imported, played here, and shortcuts
         // into their streaming apps.
         val musicChannel = MethodChannel(messenger, MUSIC_METHODS)
         val player = MusicPlayer(this, musicChannel)
         music = player
+        MusicEngine.onChange = { state -> musicChannel.invokeMethod("state", state) }
         musicChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "pick" -> {
@@ -404,13 +488,87 @@ class MainActivity : FlutterActivity() {
                         PICK_MUSIC_REQUEST,
                     )
                 }
-                "play" -> result.success(player.play(call.argument<String>("uri") ?: ""))
-                "pause" -> { player.pause(); result.success(null) }
-                "resume" -> { player.resume(); result.success(null) }
-                "stop" -> { player.release(); result.success(null) }
-                "volume" -> {
-                    player.setVolume(call.argument<Double>("value") ?: 1.0)
+                // The player (MusicEngine.kt) holds the whole queue, in a
+                // media session: notification, lock screen and headset work
+                // with FITNS closed.
+                "setQueue" -> {
+                    MusicEngine.setQueue(
+                        this,
+                        call.argument<List<Any?>>("songs") ?: emptyList<Any?>(),
+                        call.argument<Number>("index")?.toInt() ?: 0,
+                        call.argument<Number>("positionMs")?.toLong() ?: 0L,
+                        call.argument<Boolean>("play") == true,
+                    )
+                    result.success(MusicEngine.state())
+                }
+                "play", "resume" -> { MusicEngine.play(this); result.success(null) }
+                "pause" -> { MusicEngine.pause(); result.success(null) }
+                "next" -> { MusicEngine.next(); result.success(null) }
+                "previous" -> { MusicEngine.previous(); result.success(null) }
+                "seekTo" -> {
+                    MusicEngine.seekTo(
+                        call.argument<Number>("index")?.toInt() ?: 0,
+                        call.argument<Number>("ms")?.toLong() ?: 0L,
+                    )
+                    MusicEngine.play(this)
                     result.success(null)
+                }
+                "stop" -> { MusicEngine.stop(); result.success(null) }
+                "volume" -> {
+                    MusicEngine.setVolume(call.argument<Double>("value") ?: 1.0)
+                    result.success(null)
+                }
+                "shuffle" -> { MusicEngine.setShuffle(call.argument<Boolean>("on") == true); result.success(null) }
+                "repeat" -> { MusicEngine.setRepeat(call.argument<String>("mode") ?: "all"); result.success(null) }
+                "speed" -> { MusicEngine.setSpeed(call.argument<Double>("value") ?: 1.0); result.success(null) }
+                "skipSilence" -> { MusicEngine.setSkipSilence(call.argument<Boolean>("on") == true); result.success(null) }
+                "pauseAtEnd" -> { MusicEngine.pauseAtEnd = call.argument<Boolean>("on") == true; result.success(null) }
+                "insert" -> {
+                    MusicEngine.insert(
+                        this,
+                        call.argument<Number>("at")?.toInt() ?: 0,
+                        call.argument<List<Any?>>("songs") ?: emptyList<Any?>(),
+                    )
+                    result.success(null)
+                }
+                "removeAt" -> { MusicEngine.removeAt(call.argument<Number>("index")?.toInt() ?: -1); result.success(null) }
+                "move" -> {
+                    MusicEngine.move(
+                        call.argument<Number>("from")?.toInt() ?: -1,
+                        call.argument<Number>("to")?.toInt() ?: -1,
+                    )
+                    result.success(null)
+                }
+                "state" -> result.success(MusicEngine.state())
+                "position" -> result.success(MusicEngine.position())
+                "seek" -> {
+                    MusicEngine.seek(call.argument<Number>("ms")?.toLong() ?: 0L)
+                    result.success(null)
+                }
+                "soundOptions" -> result.success(MusicEngine.soundOptions())
+                "sound" -> { MusicEngine.applySound(call.arguments as? Map<*, *>); result.success(null) }
+                // The songs on this phone (MusicLibrary.kt).
+                "libraryAllowed" -> result.success(MusicLibrary.allowed(this))
+                "requestLibrary" -> {
+                    if (MusicLibrary.allowed(this)) {
+                        result.success(true)
+                    } else {
+                        pendingLibrary?.success(false)
+                        pendingLibrary = result
+                        requestPermissions(arrayOf(MusicLibrary.permission), LIBRARY_REQUEST)
+                    }
+                }
+                "library" -> Thread {
+                    val songs = MusicLibrary.songs(this)
+                    runOnUiThread { result.success(songs) }
+                }.start()
+                "albumArt" -> {
+                    val album = call.argument<Number>("albumId")?.toLong() ?: 0L
+                    val size = call.argument<Number>("size")?.toInt() ?: 200
+                    Thread {
+                        val art = MusicLibrary.albumArt(this, album, size)
+                        runOnUiThread { result.success(art) }
+                    }.start()
                 }
                 "installed" -> result.success(
                     player.installed(call.argument<List<String>>("packages") ?: emptyList()),
@@ -522,6 +680,49 @@ class MainActivity : FlutterActivity() {
             Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri),
             CAMERA_REQUEST,
         )
+    }
+
+    /** PNG [bytes] into Pictures/FITNS; returns their link. */
+    private fun saveImage(bytes: ByteArray): String? {
+        val name = "FITNS ${System.currentTimeMillis()}.png"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/FITNS")
+            }
+            val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            return uri.toString()
+        }
+        val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: filesDir
+        val file = java.io.File(dir, name)
+        file.writeBytes(bytes)
+        return Uri.fromFile(file).toString()
+    }
+
+    /** The share sheet for a saved picture or video. */
+    private fun shareFile(link: String, mime: String): Boolean = try {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(mime)
+            .putExtra(Intent.EXTRA_STREAM, Uri.parse(link))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(Intent.createChooser(send, null))
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    /** A saved picture or video, in the phone's player or gallery. */
+    private fun openFile(link: String, mime: String): Boolean = try {
+        startActivity(
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(Uri.parse(link), mime)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+        )
+        true
+    } catch (e: Exception) {
+        false
     }
 
     private fun pickPhoto(result: MethodChannel.Result) {
@@ -694,6 +895,16 @@ class MainActivity : FlutterActivity() {
             pendingLocation = null
             return
         }
+        if (requestCode == HEART_REQUEST) {
+            pendingHeart?.success(HeartRate.allowed(this))
+            pendingHeart = null
+            return
+        }
+        if (requestCode == LIBRARY_REQUEST) {
+            pendingLibrary?.success(MusicLibrary.allowed(this))
+            pendingLibrary = null
+            return
+        }
         if (requestCode == NOTIFY_REQUEST) {
             pendingNotifications?.success(notificationsAllowed())
             pendingNotifications = null
@@ -719,6 +930,18 @@ class MainActivity : FlutterActivity() {
             val result = pendingMusic ?: return
             pendingMusic = null
             result.success(if (resultCode == RESULT_OK) importSongs(data) else emptyList<Any>())
+            return
+        }
+        if (requestCode == POSE_CAMERA_REQUEST) {
+            val result = pendingPhoto ?: return
+            pendingPhoto = null
+            val path = if (resultCode == RESULT_OK) data?.getStringExtra(PoseCameraActivity.RESULT_PATH) else null
+            if (path == null) {
+                val skipped = data?.getBooleanExtra(PoseCameraActivity.SKIPPED, false) == true
+                return result.success(if (skipped) "skip" else null)
+            }
+            val file = java.io.File(path)
+            savePhoto(Uri.fromFile(file), result, then = { file.delete(); Unit })
             return
         }
         val uri = if (resultCode == RESULT_OK) data?.data else null
@@ -835,11 +1058,15 @@ class MainActivity : FlutterActivity() {
         private const val BARCODE_METHODS = "fitns/barcode"
         private const val HEALTH_METHODS = "fitns/health"
         private const val MUSIC_METHODS = "fitns/music"
+        private const val HEART_METHODS = "fitns/heart"
         private const val CONECTR_METHODS = "fitns/conectr"
         private const val WATER_METHODS = "fitns/water"
         private const val RIDE_METHODS = "fitns/ride"
         // Request codes must differ from each other and from HealthBridge.REQUEST (4110).
         private const val PICK_MUSIC_REQUEST = 4111
+        private const val POSE_CAMERA_REQUEST = 4113
+        private const val LIBRARY_REQUEST = 4114
+        private const val HEART_REQUEST = 4115
         private const val CAMERA_REQUEST = 4108
         private const val PICK_PHOTO_REQUEST = 4109
         private const val PERMISSION_REQUEST = 4101

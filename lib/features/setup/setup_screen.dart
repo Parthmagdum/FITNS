@@ -15,6 +15,7 @@ import '../../data/providers.dart';
 import '../places/training_setup_card.dart';
 import '../settings/reminder_tiles.dart';
 import '../steps/steps_card.dart';
+import '../../core/energy.dart';
 
 /// The steps of the guide, in order. The first is a few swipeable welcome
 /// slides; then one question a screen, the plan they add up to, and the
@@ -777,7 +778,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
                           ChoiceChip(
                             label: Text(
                               '${['Gentle', 'Steady'][i]} · '
-                              '${p <= 250 ? 300 : 500} kcal a day',
+                              '${inEnergy(p <= 250 ? 300 : 500)} $energyName a day',
                             ),
                             selected: _pace == p,
                             onSelected: (_) => setState(() => _pace = p),

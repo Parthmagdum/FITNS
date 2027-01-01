@@ -193,6 +193,7 @@ Future<AppDatabase> pumpApp(
   bool setUp = true,
   Conectr? conectr,
   DateTime? now,
+  List<Override> overrides = const [],
 }) async {
   // A typical phone: 360 × 780 dp.
   tester.view.physicalSize = const Size(1080, 2340);
@@ -231,6 +232,7 @@ Future<AppDatabase> pumpApp(
           clockProvider.overrideWithValue(() => now),
           todayProvider.overrideWith((ref) => startOfDay(now)),
         ],
+        ...overrides,
       ],
       child: const FitnsApp(),
     ),

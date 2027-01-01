@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/energy.dart';
 import '../../core/notifications/rest_alerts.dart';
 import '../../core/platform/health_connect.dart';
 import '../../core/sleep/auto_sleep.dart';
@@ -15,6 +16,7 @@ import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../backup/backup_actions.dart';
 import '../cycling/ride_shortcuts.dart';
+import '../heart/heart_rate.dart';
 import '../steps/steps_card.dart';
 import '../workouts/set_format.dart';
 import 'health_connect_tile.dart';
@@ -86,6 +88,31 @@ class YouSettingsScreen extends ConsumerWidget {
           selected: {settings.unitSystem},
           onSelectionChanged: (s) =>
               save(SettingsCompanion(unitSystem: Value(s.first))),
+        ),
+        const SizedBox(height: 12),
+        SegmentedButton<EnergyUnit>(
+          key: const Key('energy-unit'),
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(
+              value: EnergyUnit.kcal,
+              label: Text('Calories (kcal)'),
+            ),
+            ButtonSegment(value: EnergyUnit.kj, label: Text('Kilojoules (kJ)')),
+          ],
+          selected: {EnergyUnit.fromName(settings.energyUnit)},
+          onSelectionChanged: (s) {
+            setEnergyUnit(s.first);
+            save(SettingsCompanion(energyUnit: Value(s.first.name)));
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            'How food and burned energy are shown. Goals and foods are typed '
+            'in kcal either way.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
         const SectionLabel('Body'),
         Card(
@@ -344,6 +371,21 @@ class WorkoutSettingsScreen extends ConsumerWidget {
     return SettingsSubpage(
       title: 'Workouts',
       children: [
+        const SectionLabel('Heart rate'),
+        Card(
+          child: ListTile(
+            key: const Key('heart-settings'),
+            leading: const Icon(Icons.monitor_heart_outlined),
+            title: const Text('Heart-rate strap'),
+            subtitle: Text(
+              settings.heartRateName ?? 'Bluetooth chest strap or watch',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const HeartRateScreen()),
+            ),
+          ),
+        ),
         const SectionLabel('Rest timer'),
         Card(
           child: Column(
@@ -491,7 +533,7 @@ class PlanSettingsScreen extends ConsumerWidget {
                 subtitle: Text(
                   settings.calorieGoal == null
                       ? 'Not set'
-                      : '${NumberFormat('#,##0').format(settings.calorieGoal)} kcal a day',
+                      : '${NumberFormat('#,##0').format(inEnergy(settings.calorieGoal!))} $energyName a day',
                 ),
                 onTap: () => context.push('/settings/goals'),
               ),
@@ -609,6 +651,16 @@ class DataSettingsScreen extends ConsumerWidget {
                 title: const Text('Restore'),
                 subtitle: const Text('Replace everything with a backup file.'),
                 onTap: () => restoreBackup(context, ref),
+              ),
+              ListTile(
+                key: const Key('export-csv'),
+                leading: const Icon(Icons.table_chart_outlined),
+                title: const Text('Export as spreadsheet'),
+                subtitle: const Text(
+                  'CSV files for Excel or Google Sheets: workouts, food, '
+                  'body, steps, sleep, water, rides.',
+                ),
+                onTap: () => showCsvExport(context, ref),
               ),
               ListTile(
                 leading: const Icon(Icons.cloud_outlined),

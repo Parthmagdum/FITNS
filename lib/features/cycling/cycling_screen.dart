@@ -13,9 +13,11 @@ import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../../core/cycling/route.dart';
+import 'ride_heatmap.dart';
 import 'ride_sheet.dart';
 import 'ride_shortcuts.dart';
 import 'route_view.dart';
+import '../../core/energy.dart';
 
 /// What to do about location before a ride.
 enum _Gps { allow, settings, without }
@@ -258,6 +260,9 @@ class CyclingScreen extends ConsumerWidget {
               ],
             ),
           ),
+          RideHeatmapCard(
+            rides: ref.watch(allBikeRidesProvider).valueOrNull ?? rides,
+          ),
           const SectionLabel('Rides'),
           if (rides.isEmpty)
             const EmptyHint(
@@ -478,7 +483,7 @@ class _TotalsRow extends StatelessWidget {
         ),
         Expanded(
           flex: 2,
-          child: StatTile(label: 'kcal', value: '${totals.kcal}'),
+          child: StatTile(label: energyName, value: '${inEnergy(totals.kcal)}'),
         ),
       ],
     );
@@ -547,7 +552,7 @@ class _RideTile extends ConsumerWidget {
                       '${DateFormat.MMMEd().add_jm().format(ride.startedAt)}'
                       ' · ${speed.toStringAsFixed(1)} '
                       '${units == UnitSystem.metric ? 'km/h' : 'mph'}'
-                      ' · $cadence rpm · ${ride.kcal} kcal',
+                      ' · $cadence rpm · ${inEnergy(ride.kcal)} $energyName',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.muted,
                       ),
@@ -603,7 +608,7 @@ class CyclingCard extends ConsumerWidget {
       line =
           '${formatRideDistance(totals.meters, units)} today · '
           '${formatDuration(Duration(seconds: totals.seconds))} · '
-          '${totals.kcal} kcal';
+          '${inEnergy(totals.kcal)} $energyName';
     } else {
       line = 'No rides today. Start one and FITNS counts your pedal turns.';
     }

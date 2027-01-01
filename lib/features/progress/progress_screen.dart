@@ -7,12 +7,15 @@ import '../../core/progress.dart';
 import '../../core/steps/step_stats.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/units.dart';
+import '../../core/wrapped.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
 import '../food/nutrition.dart';
 import '../sleep/sleep_card.dart';
 import '../workouts/set_format.dart';
+import '../wrapped/wrapped_screen.dart';
+import 'habit_strength.dart';
 
 /// Streaks, a month at a glance, how evenly the body is trained, and badges.
 class ProgressScreen extends ConsumerStatefulWidget {
@@ -81,6 +84,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: [
+          _WrappedBanner(year: reviewYear(today)),
           const SectionLabel('Streaks'),
           SectionCard(
             child: Row(
@@ -106,6 +110,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
               ],
             ),
           ),
+          const HabitStrengthCard(),
           SectionLabel(
             DateFormat('MMMM yyyy').format(_month),
             trailing: Row(
@@ -387,6 +392,68 @@ class _Badges extends StatelessWidget {
               subtitle: Text(b.detail),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens the year in review.
+class _WrappedBanner extends StatelessWidget {
+  const _WrappedBanner({required this.year});
+
+  final int year;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Material(
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('open-wrapped'),
+          onTap: () => openWrapped(context, year),
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xFFFF6B2C),
+                  Color(0xFF8B1E3F),
+                  Color(0xFF1E1B4B),
+                ],
+              ),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+            child: Row(
+              children: [
+                const Icon(Icons.auto_awesome, color: Colors.white),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your $year in FITNS',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        'The year in review, with a card to share',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.white),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -58,7 +58,11 @@ class StepCounterService : Service(), SensorEventListener {
                 }
                 Intent.ACTION_SHUTDOWN -> ScreenLog.off(context)
                 else -> {
-                    if (intent.action == Intent.ACTION_USER_PRESENT) ScreenLog.unlocked(context)
+                    if (intent.action == Intent.ACTION_USER_PRESENT) {
+                        ScreenLog.unlocked(context)
+                    } else {
+                        ScreenLog.on(context)
+                    }
                     // A walk that ended a while ago: logged now, at a glance.
                     AutoDetect.advance(context)
                     listen(live = true)

@@ -8,6 +8,7 @@ import '../../core/units.dart';
 import '../../core/widgets/app_page.dart';
 import '../../data/database.dart';
 import '../../data/providers.dart';
+import '../../core/energy.dart';
 
 /// With no goal set, asks for one — pointedly when BMI is outside the
 /// healthy range. With one, shows how far along it the user is.
@@ -151,7 +152,7 @@ class GoalCard extends ConsumerWidget {
           if (settings.calorieGoal != null) ...[
             const SizedBox(height: 4),
             Text(
-              'Plan: ${settings.calorieGoal} kcal · '
+              'Plan: ${inEnergy(settings.calorieGoal ?? 0)} $energyName · '
               '${settings.proteinGoalG ?? 0} g protein a day',
               style: theme.textTheme.bodySmall?.copyWith(color: theme.muted),
             ),

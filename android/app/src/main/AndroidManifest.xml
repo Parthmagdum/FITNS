@@ -43,6 +43,12 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <!-- Music: playing on in the background, and the songs on this phone. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"/>
     <uses-feature android:name="android.hardware.location.gps"
         android:required="false"/>
     <uses-feature android:name="android.hardware.sensor.gyroscope"
@@ -67,6 +73,15 @@
     <!-- Scanning food barcodes (ZXing). Asked for only when the user first
          taps Scan; the app works fully without it. -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- A Bluetooth heart-rate strap. Scanning never finds where you are:
+         FITNS only looks for heart-rate straps. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
     <uses-feature android:name="android.hardware.camera"
         android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus"
@@ -124,6 +139,21 @@
             android:exported="false"/>
         <!-- Start ride from the notification bar, widget or tile: checks
              location at the tap (RideStartActivity.kt). Invisible. -->
+        <!-- Music playing with FITNS closed: Media3's media notification. -->
+        <service
+            android:name=".MusicService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService"/>
+            </intent-filter>
+        </service>
+        <!-- The progress-photo camera: the last photo as a guide, a timer. -->
+        <activity
+            android:name=".PoseCameraActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
         <activity
             android:name=".RideStartActivity"
             android:exported="false"
