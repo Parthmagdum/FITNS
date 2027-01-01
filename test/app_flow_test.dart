@@ -187,6 +187,9 @@ void main() {
   ) async {
     final db = await pumpApp(tester);
 
+    // How far down they sit depends on the time of day's greeting.
+    await tester.ensureVisible(find.text('+250 ml'));
+    await settle(tester);
     await tester.tap(find.text('+250 ml'));
     await settle(tester);
     expect(find.text('Added 250 ml of water'), findsOneWidget);
@@ -204,12 +207,16 @@ void main() {
     await tester.pageBack();
     await settle(tester);
 
+    await tester.ensureVisible(find.text('Workout'));
+    await settle(tester);
     await tester.tap(find.text('Workout'));
     await settle(tester);
     expect(find.text('Add an exercise to start logging.'), findsOneWidget);
     await tester.pageBack();
     await settle(tester);
     // A workout is open: the action takes you back to it.
+    await tester.drag(pageScrollable, const Offset(0, 2000));
+    await settle(tester);
     expect(find.text('Continue'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await unmount(tester);
@@ -222,6 +229,10 @@ void main() {
       expect(find.text(action), findsOneWidget);
     }
 
+    await tester.ensureVisible(find.text('Workout'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Workout'));
+    await settle(tester);
     await tester.tap(find.text('Workout'));
     await settle(tester);
     expect(find.text('Add an exercise to start logging.'), findsOneWidget);
@@ -2490,13 +2501,14 @@ void main() {
       tester,
       seed: (db) async {
         await db.updateSettings(
-          const SettingsCompanion(
-            heightMm: Value(1800),
-            birthYear: Value(1996),
-            sex: Value(Sex.male),
-            weightGoal: Value(WeightGoal.gain),
-            weeklyChangeGrams: Value(500),
-            calorieGoal: Value(3000),
+          SettingsCompanion(
+            heightMm: const Value(1800),
+            // Thirty, whatever the year.
+            birthYear: Value(now.year - 30),
+            sex: const Value(Sex.male),
+            weightGoal: const Value(WeightGoal.gain),
+            weeklyChangeGrams: const Value(500),
+            calorieGoal: const Value(3000),
           ),
         );
         await db.addBodyEntries(now.subtract(const Duration(days: 1)), {
